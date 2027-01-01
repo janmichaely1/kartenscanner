@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 834</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -744,6 +744,19 @@ button.mv.on{border-color:var(--acc)}
 #clx .scr{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px}
 #clx #clPop.reveal{animation:clReveal .7s cubic-bezier(.2,1.5,.4,1) both}
 #clMid:has(.hainP){align-items:flex-end}#clx .scr:has(.hainP){padding:5px 8px 6px}.hainP{text-align:center}#clx .hainP p{margin:0 0 5px;font-size:13px;line-height:1.3}#clx #clPop .hainP .clBtns{margin:0}#clx #clPop .hainP button{min-height:44px;white-space:nowrap;padding:6px 8px;font-size:14px}
+/* Die falsche Karte (zorua.js): Suchspiel auf der Spielmatte */
+#clZo{position:absolute;inset:0;z-index:7;overflow:hidden;background:#120a20;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:foAuf .35s ease-out}#clZo[hidden]{display:none}#clZo .zoM{position:absolute;inset:0;width:100%;height:100%}
+#clZo .zoH{position:absolute;z-index:3;left:0;right:0;top:0;max-width:460px;margin:auto;padding:calc(var(--safe-t,0px) + 20px) 22px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;pointer-events:none}#clZo .zoZ{height:13px;padding:3px;box-sizing:border-box;background:#120f0ce0;clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%)}#clZo .zoZ i{display:block;height:100%;background:linear-gradient(90deg,#b06aff,#f0c8ff);transform-origin:0 50%;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}#clZo .zoZ i.knapp{background:linear-gradient(90deg,#b8241c,#ff7a4a)}
+#clZo .zoL{display:flex;gap:5px}#clZo .zoL i{width:26px;height:26px;border-radius:50%;background:#120f0cb0}#clZo .zoL i[hidden]{display:none}#clZo .zoL svg{display:block;width:100%;height:100%;padding:3px;box-sizing:border-box;fill:none;stroke:#8d7aa6;stroke-width:3;stroke-linecap:round}#clZo .zoL i.da{background:#ffd257;animation:foTx .35s cubic-bezier(.2,1.8,.4,1)}#clZo .zoL i.da svg{stroke:#3a1c05}
+#clZo .zoT{grid-column:1/-1;margin:0;min-height:28px;text-align:center;font:800 clamp(16px,5.4vw,22px)/28px Archivo,system-ui,sans-serif;color:#fff;-webkit-text-stroke:5px #1c0c30;paint-order:stroke fill;white-space:nowrap}#clZo .zoT.da{animation:foTx .3s cubic-bezier(.2,1.5,.4,1)}#clZo .zoT.gut{color:#ffe27a}#clZo .zoT.frage{color:#e6c8ff}#clZo .zoT.schlecht{color:#ff9a8a}
+#clx #clZo .zoK{position:absolute;z-index:1;display:block;min-height:0;padding:0;margin:0;border:0;border-image:none;border-radius:4.3%/3.1%;background:none;box-shadow:none;opacity:0;filter:none;color:inherit;transform-style:preserve-3d;clip-path:none}#clZo .zoK>span{position:absolute;inset:0;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .5s ease-in-out;border-radius:4.3%/3.1%;box-shadow:0 8px 20px #0009}#clZo .zoK>.h{transform:perspective(900px) rotateY(180deg);overflow:hidden}#clZo .zoK.zu>span:first-child{transform:perspective(900px) rotateY(-180deg)}#clZo .zoK.zu>.h{transform:perspective(900px) rotateY(0)}#clx #clZo .pkBk{animation:none;opacity:1;visibility:visible}#clx #clZo .pkBk svg{transform:none}
+#clZo .zoK canvas{pointer-events:none;position:absolute;left:-11.6667%;top:-8.4848%;width:123.3333%;height:116.9697%}#clx #clZo .zoK.weg>span{opacity:0;transition:opacity .15s}#clZo[data-ph="wahl"] .zoK{cursor:pointer}#clZo[data-ph="wahl"] .zoK>span{box-shadow:0 8px 20px #0009,0 0 0 3px #e0b8ff,0 0 26px #b06aff}#clZo[data-ph="such"] .zoK{cursor:crosshair}
+#clZo .zoR{position:absolute;pointer-events:none;aspect-ratio:1;border:4px solid #ffe14a;border-radius:50%;box-shadow:0 0 0 2px #3a1c05,inset 0 0 0 2px #3a1c05,0 0 14px #ffd257;box-sizing:border-box;animation:zoR .35s cubic-bezier(.2,1.5,.4,1)}@keyframes zoR{from{transform:scale(2.2);opacity:0}}
+#clZo .zoX{position:absolute;z-index:4;transform:translate(-50%,-50%);font:800 22px/1 Archivo,system-ui,sans-serif;color:#ff8a78;-webkit-text-stroke:5px #2a0808;paint-order:stroke fill;pointer-events:none;animation:zoX .8s ease-out both}@keyframes zoX{to{transform:translate(-50%,-190%);opacity:0}}
+#clZo .zoW{position:absolute;z-index:3;border-radius:50%;background:radial-gradient(circle at 42% 38%,#b98aee 0,#6a3aa8 42%,#3a1c66b0 68%,#3a1c6600 72%);pointer-events:none}#clZo .zoF{position:absolute;z-index:4;pointer-events:none;filter:drop-shadow(0 8px 10px #000a)}#clZo .zoB{position:absolute;z-index:5;width:60px;height:60px;pointer-events:none;filter:drop-shadow(0 4px 6px #000a)}#clZo .zoB>*{width:100%;height:100%}
+.zoEv{display:grid;place-items:center}.zoEv img{display:block;height:min(30vh,240px);filter:drop-shadow(0 10px 14px #000a)}
+@media (orientation:landscape) and (max-height:560px){#clZo .zoH{padding-top:calc(var(--safe-t,0px) + 14px);max-width:min(70vw,620px);grid-template-columns:minmax(110px,1fr) auto auto}#clZo .zoZ{grid-area:1/1}#clZo .zoL{grid-area:1/3}#clZo .zoT{grid-area:1/2;min-width:0;font-size:16px}.zoEv img{height:52vh}}
+@media (prefers-reduced-motion:reduce){#clZo,#clZo .zoT.da,#clZo .zoR,#clZo .zoL i.da{animation:none}#clZo .zoK>span{transition:none}}
 /* Safari-Zone (safari-bild.js): Zeichenfläche über alles, Anzeigen im Stil der Knopfleiste */
 #clSaf{position:absolute;inset:0;z-index:0;overflow:hidden;background:#7fb8d8;color:var(--parch);-webkit-user-select:none;user-select:none}#clSaf[hidden]{display:none}#clx.safSpiel #clSaf{z-index:7}#clSaf>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #clx.safOn :is(#clDmgP,#clDmgE,#clTrainer,.clAufS){visibility:hidden}
@@ -1594,6 +1607,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clFotN" hidden role="status"></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
+  <div id="clZo" hidden role="application" aria-label="Die falsche Karte"></div>
   <div id="clFo" hidden role="application" aria-label="Fossil-Labor"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
@@ -1726,7 +1740,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=820"></script>
-<script src="battle.js?v=827"></script>
+<script src="battle.js?v=834"></script>
 <script src="effekte.js?v=820"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
@@ -1745,18 +1759,19 @@ button.mv.on{border-color:var(--acc)}
 <script src="fossil.js?v=812"></script>
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
+<script src="zorua.js?v=834"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=834"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=834"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=834"></script>
 </body>
 </html>

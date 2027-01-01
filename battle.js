@@ -1034,6 +1034,7 @@
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
   const poisonT = a => (a && a.sk && a.sk.D2 ? 60 : 5.2); // Finsternis-Skill: Gift hält den ganzen Kampf
   const RES_CUT = 0.9;
+  const TRUG_AB = 0.5, TRUG_EV = 0.5; // Zoruas Verkleidung: ab diesem KP-Anteil eines eigenen Pokémon, Ausweichchance solange es anhält
   const STAND = 0.5; // Standfest (Skilltree): Schaden beim Ausholen
   const DOT_KINDS = new Set(['seed', 'tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen', 'spore', 'bite', 'stomp', 'crash', 'shatter', 'fluch']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -2157,6 +2158,14 @@
       const t = this.t, H = this.hidBy = this.hidBy || new Set(), k = f.team || f; if (H.has(k) || !f.alive || f.sh || f.hole || f.hop || f.flyUntil > t || (f.liftUntil > t && !(f.floatUntil > t))) return;
       H.add(k); this.clearSt(f); f.sh = { t0: t, until: t + f.hideT, x: f.x, y: f.y, heal: 0, lola: true }; f.moving = false; this.events.push({ e: 'hide', f, x: f.x, y: f.y, t });
     }
+    // Zorua aus dem Event „Die falsche Karte“ (Jan, 01.01.2027): Sobald ein eigenes Pokémon unter die Hälfte seiner KP fällt, sieht Zorua einmal im Kampf aus wie das stärkste eigene Pokémon und alle Gegner greifen es an. trug = Dauer in Sekunden
+    trugbild(team) {
+      const t = this.t, L = this.slots.filter(f => f && f.alive && f.team === team), z = L.find(f => f.trug && !f.trugAls && !f.sh && !f.hole); if (!z) return;
+      const als = L.filter(f => f !== z && !f.trug).sort((a, b) => b.maxHp * b.dmg - a.maxHp * a.dmg)[0]; if (!als) return;
+      z.trugAls = als; z.trugBis = t + z.trug; z.st.evade = { until: z.trugBis, p: TRUG_EV };
+      for (const f of this.foesOf(z)) { f.taunt = { by: z, until: t + fxDur(f, z.trug) }; f.tgt = z; f.retgt = f.taunt.until; }
+      this.events.push({ e: 'trug', f: z, x: z.x, y: z.y, t });
+    }
     clearSt(f) { const q = f.st; q.burn = null; q.poison = null; q.fluch = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.sleep = q.tired = q.frost = q.iced = 0; q.conf = false; f.taunt = null; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; }
     ready(f) { const t = this.t; f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); } // alle Attacken sofort bereit
     // Kettenblitz: eine Blitzkugel (zip: Tempo) springt von Gegner zu Gegner, Schaden erst beim Ankommen
@@ -2964,6 +2973,7 @@
       if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre
       this.nibble(b);
       if (b.hideAt && b.hp > 0 && b.hp < b.maxHp * b.hideAt) this.hide(b); // Lola
+      if (this.teams && b.hp < b.maxHp * TRUG_AB) this.trugbild(b.team); // Zorua
       if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25 && !(this.hand && this.hand.potion)) this.trinke(b); // Trank bis Top-Genesung (Traineritem)
@@ -3374,6 +3384,7 @@
         } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.stoss(ev.x, 0.6); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
+        } else if (ev.e === 'trug') { this.burst(ev.x, ev.y - 6, 34, ['#2a1040', '#7a3ad8', '#c98aff', '#ff5a7a'], 60, 0.7, -14, 2); this.num(ev.x, ev.y - 34, 'VERKLEIDET', '#d8bcff'); this.strikes.push({ vis: 'taunt', k: 'dark', x: ev.x, y: ev.y, r: 60, t0: t, dur: 0.6 }); // Zorua
         } else if (ev.e === 'hide') { this.burst(ev.x, ev.y - 6, 22, ['#150820', '#6a2ec8', '#c98aff', '#ff9ad8'], 45, 0.6, -20, 2); this.num(ev.x, ev.y - 34, 'VERSCHWUNDEN', '#d8bcff'); // Lola
         } else if (ev.e === 'rise') {
           this.burst(ev.x, ev.y, 22, ['#150820', '#2b1240', '#6a2ec8', '#8a4dff'], 45, 0.6, 30, 2);
@@ -3895,20 +3906,22 @@
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive && !f.wild) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
-      ctx.fillStyle = f.alive || f.exDraw ? (f.elite && !f.wild ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
+      const g = f.alive && f.trugAls && f.trugBis > t ? f.trugAls : f; // Zoruas Verkleidung: sieht aus wie das stärkste eigene Pokémon
+      if (f.alive && f.trugAls && g === f && !f.trugAus) { f.trugAus = true; this.burst(f.x, f.y - 6, 20, ['#2a1040', '#7a3ad8', '#c98aff'], 45, 0.55, -14, 2); }
+      ctx.fillStyle = f.alive || f.exDraw ? (f.elite && !f.wild ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[g.ck || g.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (g.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[g.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
-      const im = this.img(f);
+      const im = this.img(g);
       if (this.da(im)) {
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         // Full Arts (Bild über die ganze Karte): weiter herausgezoomt; sonst nur das Bildfenster der Karte
-        const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), FK = root.Fokus, F = f.fokus || (f.fokus = FK.von(f.cid || f.id, FK.art(f, full))); // Ausschnitt je Karte, damit das Gesicht zu sehen ist (fokus.js)
-        if (f.animatic && f.alive) { const B = FK.bild(im, F), r = FK.rect(F, IW / IH, B.w / B.h); this.drawAlive(B, B.w * r.x, B.h * r.y, B.w * r.w, B.h * r.h, x + 1, y + 1, IW, IH, t, f.slot); } // Animatic: Bild lebt
+        const full = g.fullArt ?? (g.fullArt = (g.stars || 0) > 0 || rarTier(g.rar || g.rarEn) >= 4), FK = root.Fokus, F = g.fokus || (g.fokus = FK.von(g.cid || g.id, FK.art(g, full))); // Ausschnitt je Karte, damit das Gesicht zu sehen ist (fokus.js)
+        if (g.animatic && f.alive) { const B = FK.bild(im, F), r = FK.rect(F, IW / IH, B.w / B.h); this.drawAlive(B, B.w * r.x, B.h * r.y, B.w * r.w, B.h * r.h, x + 1, y + 1, IW, IH, t, f.slot); } // Animatic: Bild lebt
         else this.karte(im, F, FK, x + 1, y + 1, IW, IH);
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
-      if (f.alive && !f.elite && (f.gold ?? (f.gold = rarTier(f.rar || f.rarEn) >= 5))) this.goldRand(x, y, FW, FH, t, f.slot); // Goldkarte: Goldrahmen um die Typfarbe
-      if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
-      if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
+      if (f.alive && !f.elite && (g.gold ?? (g.gold = rarTier(g.rar || g.rarEn) >= 5))) this.goldRand(x, y, FW, FH, t, f.slot); // Goldkarte: Goldrahmen um die Typfarbe
+      if (g.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
+      if (g.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
       if (f.elite && f.alive && !f.wild) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
       if (f.alive && this.sim.env && this.sim.env.grass.length && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && !(f.hopT1 > t && t >= f.hopT0) && !f.hop && this.sim.env.grass.some(g => g.st === 'norm' && inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive && !f.exDraw) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
