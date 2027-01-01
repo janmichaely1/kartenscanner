@@ -6,7 +6,7 @@
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
   const RIP_DUR = 0.95; // s, so lange fliegen die Fetzen, wenn die Seelenketten eine Karte in der Luft zerreißen
   const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
-  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
+  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.04;
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
@@ -993,9 +993,9 @@
     if (c.sk) c = SK.card(c); // Skilltree
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     c = mitTafel(c); const lv = Math.max(1, c.level || 1), ck = kindOf(c), k = c.typ0 ? kindOf({ ...c, type: c.typ0 }) : ck; // k: Typ der eigenen Attacke, ck: Typ des Pokémon (nur bei Arceus mit Tafel verschieden)
-    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
+    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +4 % pro Level (Jan, 01.01.2027, vorher 5 %)
     const d0 = effDmg(c);
-    const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 5 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
+    const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 4 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
@@ -1440,6 +1440,7 @@
       const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       if (this.gast) this.gast.step(); // Raikou, Entei oder Suicune platzt herein (trio.js)
+      if (this.lati) this.lati.step(); // Latias oder Latios schaut zu und fliegt über die Map (lati.js)
       const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
       if (this.teams && this.limit && !teamEnd && t >= this.limit) this.timeUp = this.standing();
       if ((teamEnd || this.timeUp) && this.gast && this.gast.halt()) return; // erst flieht der wilde Gast
@@ -1926,7 +1927,7 @@
       if (d.sunR && this.env && this.env.wx && this.env.wx.k === 'sun') d = { ...d, r: d.r * d.sunR, vis: 'bloomSun' }; // Riesenblüte: bei Sonne größer, blüht prächtiger
       if (d.wetterT && this.env && this.env.wx && /^(rain|storm)$/.test(this.env.wx.k)) d = { ...d, chargeT: d.wetterT }; // Donner: bei Regen und Gewitter schneller geladen
       if (a.sk) d = this.skCast(a, d);
-      let b = a.tgt; a.lastD = a.def;
+      let b = a.tgt; a.lastD = a.def; (a.einsatz = a.einsatz || {})[d.n] = 0; // so viele Gegner hat dieser Einsatz schon besiegt (Auftrag Doppelschlag)
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
       if (d.sunCd && this.env && this.env.wx && this.env.wx.k === 'sun') more -= Math.min(d.sunCd, a.cd - 1); // Solarstrahl: bei Sonne kürzer
       a.next = t + (a.cd + more) * (a.sk ? this.skCd(a) : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + rnd() * 0.1); // Lähmung: 30 % längere Abklingzeit
@@ -2976,7 +2977,7 @@
       }
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
-        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
+        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; const E = a.einsatz, n = (kind === 'hit' || kind === 'crit') && this.hitDef && this.hitDef.n; if (E && n in E && this.isFoe(a, b) && ++E[n] % 2 === 0) a.doppelN = (a.doppelN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
         if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
@@ -3286,6 +3287,7 @@
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'king') { this.burst(ev.x, ev.y - 14, 30, ['#ffffff', '#ffe98a', '#ffcc33', '#ff9a3c'], 80, 0.6, -40, 2); this.num(ev.x, ev.y - 34, 'KILL-KING!', '#ffd84a'); }
         else if (ev.e === 'gast') { if (root.Trio) root.Trio.ereignis(this, ev, t); }
+        else if (ev.e === 'lati') { if (root.Lati) root.Lati.ereignis(this, ev, t); }
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
         else if (ev.e === 'mirHit' && ev.fort) { this.strikes.push({ vis: 'fortHit', k: 'metal', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#ffd23f', '#c8d2e4'], 80, 0.35, 60, 1); }
@@ -3451,7 +3453,7 @@
         } else if (ev.e === 'ko') {
           const B = this.center(ev.b), ex = ev.b.exec && !ev.b.exec.back; // Seelenketten: Stempel und Splitter kommen erst beim Zerreißen
           if (!ex && (this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall && !ex) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
-          if (this.opts.ghosts && ev.b.team === 'p') this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
+          if (this.opts.ghosts && ev.b.team === 'p' && this.opts.ghosts(ev.b)) this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
           this.opts.onKo?.(ev);
         } else if (ev.e === 'enter' && ev.f.ausBaum) this.img(ev.f);
         else if (ev.e === 'enter') {
@@ -3631,6 +3633,7 @@
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       const smooth = this.sm; this.sm = false;
       if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Geister, Wetter, Ereignisname
+      if (this.sim.lati && root.Lati) root.Lati.malen(this, t); // schaut vom Rand aus zu oder fliegt über allem vorbei
       this.drawParts(false, this.hd || smooth);
       ctx.globalAlpha = 1;
       for (const n of this.nums) { const p = (t - n.t0) / 0.9; text(ctx, n.s, n.x - textW(n.s) / 2, n.y - p * 12, n.c); }
@@ -3868,7 +3871,8 @@
       }
       if (f.alive && f.leapT1 > t && t >= f.leapT0) { const u = (t - f.leapT0) / (f.leapT1 - f.leapT0); y -= Math.round((f.leapOben === f.leapT0 ? (u < 0.65 ? 1 : Math.cos((u - 0.65) / 0.35 * Math.PI / 2)) : Math.sin(u * Math.PI)) * 34); } // Bauchplatscher: Sprung. Drachenflug: ist schon oben und landet am Ende
       if (f.alive && f.hopT1 > t && t >= f.hopT0) { const h = Math.sin((t - f.hopT0) / (f.hopT1 - f.hopT0) * Math.PI), ga = ctx.globalAlpha; y -= Math.round(h * 19); ctx.globalAlpha = ga * 0.4; this.disc(P.x, P.y + 1, 15 - 5 * h, '#0a1024', 5 - 1.5 * h); ctx.globalAlpha = ga; } // Platscher: kleiner Hüpfer mit Schatten
-      if (f.alive && f.hop) y -= Math.round(Math.sin(Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)) * Math.PI) * 62); // Sprungpilz: hoher Bogen
+      if (f.alive && f.hop && f.hop.h) { const u = Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)), h = 4 * u * (1 - u), ga = ctx.globalAlpha; y -= Math.round(h * f.hop.h); x += Math.round(Math.sin(u * Math.PI * 4) * 3 * (1 - u)); ctx.globalAlpha = ga * (0.5 - 0.25 * h); this.disc(P.x, P.y + 1, 15 - 6 * h, '#0a1024', 5 - 2 * h); ctx.globalAlpha = ga; } // Fontäne: hoch in die Luft, der Schatten bleibt am Boden
+      else if (f.alive && f.hop) y -= Math.round(Math.sin(Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)) * Math.PI) * 62); // Sprungpilz: hoher Bogen
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
       else if (f.alive && f.st.fear && f.st.fear.until > t) x += Math.floor(t * 22) % 2 ? 1 : -1; // zittert vor Angst
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
@@ -3886,14 +3890,14 @@
         }
       }
       f.bx = x; f.by = y; f.bw = FW; f.bh = FH; // wo die Karte gerade zu sehen ist (zum Antippen)
-      ctx.fillStyle = '#0007'; if (f.flyQ != null) { /* im Nichts kein Schatten */ } else if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
+      ctx.fillStyle = '#0007'; if (f.flyQ != null || f.zuschauer) { /* im Nichts kein Schatten, Latias und Latios schweben */ } else if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
       if (this.sel === f && f.alive) this.drawSel(x, y, FW, FH + 5, t);
       const hoops = f.alive && FX() ? this.sim.rings.filter(q => q.f === f && q.on) : []; hoops.forEach((q, i) => PT().hoopOn(this, q, x + FW / 2, y + FH / 2, FW, FH, t, i, true)); // Feenringe: hintere Hälfte
       if (f.alive && f.st.star && f.st.star.until > t && FX()) PT().starlit(this, x, y, FW, FH, t, f.slot, Math.min(1, (f.st.star.until - t) / 0.4)); // Sternenregen: Sternenlicht hinter der Karte
       if (f.alive && f.st.rally && f.st.rally.until > t && FX()) PT().fury(this, x, y, FW, FH, t, f.slot, Math.min(1, (f.st.rally.until - t) / 0.4)); // Drachenbrüllen: Drachenwut lodert hinter der Karte
       else if (f.alive && f.soulUp && FX()) PT().fury(this, x, y, FW, FH, t, f.slot, 0.8, true); // Seelenraub: geraubte Seele lodert bis zum Kampfende
       if (f.alive && boosted(f, t)) this.windTrail(x + FW / 2, y + FH / 2, FW, FH, f, t); // Temposchub: Windbänder hinter der Karte
-      if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : f.wild ? COL[f.ck] : '#ff4d4d', 0.85); // Team-Ring
+      if (this.sim.teams && f.alive && !f.zuschauer) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : f.wild ? COL[f.ck] : '#ff4d4d', 0.85); // Team-Ring
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive && !f.wild) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
@@ -3948,7 +3952,7 @@
       if (f.alive && f.st.poison && f.st.poison.until > t && f.st.poison.stacks > 1) { const lb = 'X' + f.st.poison.stacks, lw = textW(lb) + 3; ctx.fillStyle = '#2a0a3acc'; ctx.fillRect(x + FW - lw - 1, y + 1, lw, 7); text(ctx, lb, x + FW - lw + 1, y + 2, '#d89aff'); } // Giftstapel
       if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + FW / 2 + Math.cos(a) * 8), Math.round(y - (this.sim.teams && f.team !== 'p' ? 10 : 3) + Math.sin(a) * 2), 1, 1); } }
       const r = f.hp / f.maxHp, foeTop = this.sim.teams && f.team !== 'p', up = foeTop ? 6 : 0; // Teamkampf: Gegner roter Balken über der Karte
-      if (!f.hud || foeTop) { // f.hud: KP stehen schon im HUD unten, kein Balken auf dem Feld
+      if ((!f.hud || foeTop) && !f.zuschauer) { // f.hud: KP stehen schon im HUD unten, kein Balken auf dem Feld
         const by = foeTop ? y - 6 : y + FH + 1;
         ctx.fillStyle = '#000'; ctx.fillRect(x, by, FW, 4);
         ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, by + 1, FW - 2, 2);
@@ -3956,7 +3960,7 @@
       }
       // Level als Plakette im Bild unten links
       const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;
-      ctx.fillStyle = '#000c'; ctx.fillRect(x + 1, y + FH - 8, lw, 7); text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
+      if (!f.zuschauer) ctx.fillStyle = '#000c', ctx.fillRect(x + 1, y + FH - 8, lw, 7), text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
       if (f.elite && f.alive && !f.wild) { const lb = 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8 - up, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7 - up, Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }
       if (f.owner) { const lbl = f.owner.slice(0, 4); text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7 - up, '#d0d0e0'); }
       if (this.sim.teams && f.team === 'p' && f.alive) { // eigenes Pokémon: kleiner blauer Pfeil darüber
