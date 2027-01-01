@@ -12,8 +12,10 @@ if (require.main !== module) return;
 const neu = Object.keys(SK.LIST).filter(k => /^(Fe|W[fg]|P[ef]|Ye|K[ef]|De|M[ef]|Cf)$/.test(k)); ok(neu.length === 12, '12 neue Skills in der Liste, da sind ' + neu.length);
 const ohneStd = T => Object.fromEntries(TY.map(t => { const n = T[t].filter(x => !x.z).length; return [t, T[t].slice(0, n).map(x => ({ ...x, k: x.k.filter(j => j < n) }))]; })); // z: am 01.01.2027 angehängt, liegt immer ganz am Ende des Zweigs
 const ohne3 = T => Object.fromEntries(TY.map(t => [t, T[t].filter(x => x.s !== 'Ns2')])); // Ns2 (g: 3) kommt erst nach den Knospen dazu, immer als letzter Skill des Zweigs
+const G4 = Object.keys(SK.NEUT).filter(k => SK.NEUT[k].g === 4), ohne4 = T => Object.fromEntries(TY.map(t => { const N = T[t]; let n = N.length; while (G4.includes(N[n - 1].s)) n--; return [t, N.slice(0, n).map(x => ({ ...x, k: x.k.filter(i => i < n) }))]; })); // neutrale Skills mit g: 4 kommen als Allerletztes dazu
+const baum = (...a) => { const T = ST.build(...a), U = ohne4(T), da = []; for (const t of TY) T[t].slice(U[t].length).forEach((e, q) => { const p = T[t][e.p]; da.push(e.s); if (!e.n || e.k.length || !p.k.includes(U[t].length + q) || p.n || p.m || p.s === 'Qm') ok(false, e.s + ' falsch gesetzt, Startwert ' + a[0]); }); if (da.sort().join() !== [...G4].sort().join()) ok(false, 'g: 4 nicht jeder genau einmal, Startwert ' + a[0] + ': ' + da); return U; };
 const art = {}; const zahl = {}; for (let s = 0; s < 3000; s++) {
-  const seed = s * 7919 + 13, T0 = ohne3(ohneStd(ST.build(seed))), ganz = ST.build(seed, 1), V = ohneStd(ganz), T = ohne3(V); let kn = 0;
+  const seed = s * 7919 + 13, T0 = ohne3(ohneStd(baum(seed))), ganz = baum(seed, 1), V = ohneStd(ganz), T = ohne3(V); let kn = 0;
   for (const t of TY) {
     const N = T[t], da = N.map(x => x.s); for (const k of Object.keys(SK.LIST).filter(k => SK.LIST[k].t === t)) if (da.filter(x => x === k).length !== 1) ok(false, 'Startwert ' + seed + ': ' + k + ' liegt ' + da.filter(x => x === k).length + '-mal im Baum');
     const Q = N.filter(x => x.s === 'Qm'); kn += Q.length; if (Q.length > 1) ok(false, 'zwei Knospen in einem Zweig');
@@ -33,7 +35,7 @@ const art = {}; const zahl = {}; for (let s = 0; s < 3000; s++) {
 }
 ok(zahl[5] > 2850 && Object.keys(zahl).every(k => k >= 3 && k <= 5), 'fast immer 5 Knospen, gefunden: ' + JSON.stringify(zahl));
 console.log('Hinter Ebene 5:', JSON.stringify(art)); ok(Math.abs(art.sieben / art.sechs - 0.2) < 0.01, 'Ebene 7 hinter jedem fünften');
-if (alt) { const S0 = require(alt + '/skilltree.js'), L0 = require(alt + '/skills.js'); for (let s = 0; s < 500; s++) { const a = ohne3(ohneStd(S0.build(s * 31 + 7))), b = ohne3(ohneStd(ST.build(s * 31 + 7))); for (const t of TY) { const D = a[t].map((x, i) => [x, b[t][i]]).filter(([x, y]) => x.s !== y.s); if (a[t].length !== b[t].length || D.some(([x, y]) => !L0.STD[x.s] || !neu.includes(y.s))) ok(false, 'laufender Run: im Zweig ' + t + ' ändert sich mehr als Standard-Skills'); } } }
+if (alt) { const S0 = require(alt + '/skilltree.js'), L0 = require(alt + '/skills.js'); for (let s = 0; s < 500; s++) { const a = ohne3(ohneStd(ohne4(S0.build(s * 31 + 7)))), b = ohne3(ohneStd(baum(s * 31 + 7))); for (const t of TY) { const D = a[t].map((x, i) => [x, b[t][i]]).filter(([x, y]) => x.s !== y.s); if (a[t].length !== b[t].length || D.some(([x, y]) => !L0.STD[x.s] || !neu.includes(y.s))) ok(false, 'laufender Run: im Zweig ' + t + ' ändert sich mehr als Standard-Skills'); } } }
 
 // 2. Kämpfe ohne Skills: genau wie vorher
 if (alt) { const B0 = require(alt + '/battle.js'); let g = 0; for (let s = 0; s < 150; s++) { const R = ST.rng(s + 5), C = Array.from({ length: 6 }, (_, i) => karte(Math.floor(R() * 11), i < 3 ? 'p' : 'e', { id: 'k' + s + i })), f = X => { const q = X.simulate(C, ST.rng(s), { teams: true }); return JSON.stringify([q.t, q.slots.map(x => x && [x.hp, x.x, x.y])]); }; if (f(B) === f(B0)) g++; } ok(g === 150, 'Kämpfe ohne Skills gleich: ' + g + ' von 150'); }

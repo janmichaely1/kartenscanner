@@ -9,10 +9,12 @@
   };
   // Besondere Skills je Typ. at = Attacke, die er stärkt
   const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}), ...(v[2] ? { g: v[2] } : {}) }])); // g: 2 = später dazugekommen, siehe spaeter in skilltree.js
-  // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal
+  // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal, manche Wirkung gibt es unter zwei Schlüsseln, also zweimal
   const NEUT = {
+    // g: 4 (Jan, 01.01.2027). Was es zweimal gibt, zählt zusammen: Events Nev und Ne2, legendäre Karten Nlg und Nl2, epische Nep und Np2
+    Ne2: { n: 'Entdeckergeist', d: 'Events kommen öfter', g: 4 }, Nl2: { n: 'Goldader', d: 'Legendäre Karten 50 % häufiger', g: 4 }, Nep: { n: 'Kunstsammler', d: 'Epische Karten 50 % häufiger', g: 4 }, Np2: { n: 'Farbenpracht', d: 'Epische Karten 50 % häufiger', g: 4 }, Nko: { n: 'Kampferfahrung', d: '+1 Erfahrung je K.o.', g: 4 },
     Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
-    Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Karten mit goldenem Rahmen doppelt so oft' },
+    Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Legendäre Karten 50 % häufiger' },
     Nxp: { d: '+10 % Erfahrung für alle' }, N3l: { d: 'Sofort +3 Level für dein Team und den Pokéball', jetzt: true }, Nal: { d: 'Arenaleiter: 3 statt 2 Traineritems zur Wahl' }, Nri: { d: 'Besiegte Rivalen geben zusätzlich eine Energie' },
     New: { d: 'Wird eins deiner Pokémon besiegt, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Shop: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
     Nei: { d: 'Glücks-Ei: 2 statt 1 Erfahrung mehr je K.o.', g: 2 },
