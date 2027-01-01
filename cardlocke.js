@@ -834,8 +834,8 @@
     if (ph === 'champ') { const k = selten(mix(Object.keys(CHAMPS), rnd), x => oft(run.champs, x))[0]; return run.gym = { champ: k, n: CHAMPS[k].n, pick: [] }; }
     if (ph === 'top') { run.top4 = run.top4 || { who: selten(mix(Object.keys(TOP4), rnd), k => oft(run.tops, k)).slice(0, 4), won: 0 }; return run.gym = { top: run.top4.who[run.top4.won], n: TOP_N, pick: [], deko: 1 + Math.floor(rnd() * 1e9) }; } // nach einer Niederlage kommt dasselbe Mitglied wieder
     const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
-    const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), types = neu.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist
-    const leiter = t => [t, ...Object.keys(GYMS2).filter(k => GYMS2[k].type === t)], z = t => Math.min(...leiter(t).map(k => oft(run.leiter, k))), W = types.length ? types : neu, min = Math.min(...W.map(z));
+    const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), ok = gymPasst(run, ranked, ranked), fit = neu.filter(t => ok.some(c => c.type === t) || ok.some(c => echt(c, spielTyp(t)))), types = fit.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist · fit: hat Pokémon, die zur Stufe passen
+    const leiter = t => [t, ...Object.keys(GYMS2).filter(k => GYMS2[k].type === t)], z = t => Math.min(...leiter(t).map(k => oft(run.leiter, k))), W = types.length ? types : fit.length ? fit : neu, min = Math.min(...W.map(z));
     const type = pickOne(W.filter(t => z(t) === min), rnd), w = pickOne(leiter(type).filter(k => oft(run.leiter, k) === min), rnd), who = w !== type && w; // alle Leiter eines Typs gleich oft
     return run.gym = { type, ...(who ? { who } : {}), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
   }
@@ -927,13 +927,30 @@
   function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
-    const g = run.gym, G = GYMS2[g.who], c = curve(run.stage, run), lo = clamp01(c.lo + 0.1), hi = clamp01(c.hi + 0.1), fest = x => G.pair.some(f => f(x));
+    const g = run.gym, G = GYMS2[g.who], [lo, hi] = gymFenster(run), fest = x => G.pair.some(f => f(x));
     const zwei = G.pair.map(f => {
-      const L = ranked.filter(x => f(x) && !isExV(x) && cardOpen(x, run.stage, GATE_FOE)); if (L.length) return pickIn(L, lo, hi, 1, rnd, null, false, null, run.stage, GATE_FOE)[0];
-      const E = G.extra.filter(f).sort((a, b) => power(b) - power(a)), top = ranked.length ? power(ranked[Math.floor(hi * (ranked.length - 1))]) : Infinity, ok = E.filter(x => power(x) <= top); return ok.length ? pickOne(ok.slice(0, 2), rnd) : E[E.length - 1]; // höchstens so stark wie die übrigen Gegner der Stufe
+      const L = gymPasst(run, ranked, ranked.filter(x => f(x) && !isExV(x))); if (L.length) return pickIn(L, lo, hi, 1, rnd)[0];
+      const E = G.extra.filter(f).sort((a, b) => power(b) - power(a)), ok = E.filter(x => power(x) <= gymGrenze(run, ranked)); if (ok.length) return pickOne(ok.slice(0, 2), rnd);
+      return E[E.length - 1]; // alle zu stark: das schwächste, gymDruck drückt es auf die Grenze
     });
-    const l = typPool(ranked, G.type, 3, G.real).filter(x => !fest(x)), n = Math.max(0, (g.n || 2) - zwei.length);
-    return [...zwei, ...(n ? pickIn(l.length ? l : ranked, lo, hi, n, rnd, null, true, null, run.stage, GATE_FOE) : [])].map(x => gymMon(run, x, rnd));
+    return [...zwei, ...gymPick(run, ranked, gymListen(run, ranked, G).map(l => l.filter(x => !fest(x))), Math.max(0, (g.n || 2) - zwei.length), rnd)].map(x => gymDruck(run, ranked, x, rnd));
+  }
+  // Wie gymMon. Ist ein Pokémon, das dabei sein muss, zu stark (Lunastein, Sonnfel, Miltank, Qurtel), hat es so viel weniger KP und Schaden, dass es zur Stufe passt
+  function gymDruck(run, ranked, x, rnd) { const e = gymMon(run, x, rnd), m = Math.sqrt(gymGrenze(run, ranked) / Math.max(1, power(x))); return m < 1 ? { ...e, hpMul: m, dmgMul: m } : e; }
+  // Obergrenze (Jan, 01.01.2027): Kein Pokémon eines Arenaleiters ist stärker, als es zur Stufe passt, auch kein „früher Fund“. Es zählt die volle Stärke, bei Super Art Rares also mit ihrem Bonus.
+  // Hat sein Typ zu wenige passende Karten (oft Drache), kommen Pokémon dazu, die ihn in den Spielen haben. Reicht auch das nicht, hat er weniger Pokémon. Gilt nicht für Top 4 und Champions
+  const gymFenster = run => { const c = curve(run.stage, run); return [clamp01(c.lo + 0.1), clamp01(c.hi + 0.1)]; };
+  const gymGrenze = (run, ranked) => { const hi = gymFenster(run)[1]; return hi >= 1 || !ranked.length ? Infinity : rankPower(ranked[Math.floor(hi * (ranked.length - 1))]); };
+  const gymPasst = (run, ranked, L) => { const top = gymGrenze(run, ranked); return L.filter(x => power(x) <= top && cardOpen(x, run.stage, GATE_FOE)); };
+  // Passende Karten in der Reihenfolge, in der sie drankommen: sein Typ (bei real erst die mit diesem Typ aus den Spielen), dann der Typ aus den Spielen
+  function gymListen(run, ranked, G) {
+    const kt = ranked.filter(x => x.type === G.type), t = spielTyp(G.type), real = G.real ? kt.filter(x => echt(x, G.real)) : [];
+    return [...(arten(real) >= 9 ? [real] : []), kt, ranked.filter(x => x.type !== G.type && echt(x, t))].map(l => gymPasst(run, ranked, l));
+  }
+  function gymPick(run, ranked, listen, n, rnd) {
+    const [lo, hi] = gymFenster(run), out = [], da = new Set();
+    for (const l of listen) for (const x of out.length < n ? pickIn(l, lo, hi, n - out.length, rnd, da) : []) { out.push(x); da.add(x.id); }
+    return out;
   }
   // Items der Gegner (Jan, 29.12.2026): Rivalen, Arenaleiter, Top 4 und Champion. Je im Run besiegtem Champion trägt ein Pokémon mehr eins, höchstens 6. Nicht: normale Gegner, Elite-Gegner, Team Rocket
   // Welche Pokémon, lost der Zufall. Jedes Item höchstens einmal je Team und nur, wenn es dem Träger etwas bringt
@@ -968,15 +985,17 @@
   function gymTeam(run, ranked, rnd) {
     const g = run.gym; if (g.team && g.team.length) return g.team;
     const f = ligaMild(ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
-    return g.team = f < 1 ? team.map(e => ({ ...e, dmgMul: f })) : team;
+    if (g.type && team.length && team.length < g.n) { g.n = team.length; g.pick = (g.pick || []).slice(0, g.n); } // weniger passende Pokémon als geplant: auch der Spieler wählt weniger
+    return g.team = f < 1 ? team.map(e => ({ ...e, dmgMul: f * (e.dmgMul || 1) })) : team;
   }
   function gymMons(run, ranked, rnd) {
     const g = run.gym;
     if (g.champ) return giveStyles(run, [...ranked, ...champCards(run)], champTeam(run, ranked, rnd), rnd);
     if (g.top) return giveStyles(run, ranked, topTeam(run, ranked, rnd), rnd);
     if (GYMS2[g.who]) return giveStyles(run, [...ranked, ...champCards(run)], pairTeam(run, ranked, rnd), rnd);
-    const c = curve(run.stage, run), kt = ranked.filter(x => x.type === g.type), list = kt.length >= 3 ? kt : typPool(ranked, g.type, 3);
-    return giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => gymMon(run, x, rnd)), rnd);
+    const n = g.n || curve(run.stage, run).n, got = gymPick(run, ranked, gymListen(run, ranked, g), n, rnd);
+    if (!got.length) got.push(ranked.find(x => x.type === g.type) || ranked.find(x => echt(x, spielTyp(g.type))) || ranked[0]); // gar keins passt (nur, wenn kein anderer Leiter übrig ist): sein schwächstes, auf die Grenze gedrückt
+    return giveStyles(run, ranked, got.map(x => gymDruck(run, ranked, x, rnd)), rnd);
   }
   function eliteFoe(run, e, rnd) { // Karte e als Elite-Pokémon, mit einer zweiten, starken Attacke
     const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) };
@@ -2342,7 +2361,7 @@
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
     BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, JI_LV, JI_SK, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiKann, jiWunsch, jiItem, jiEnergie, jiRette, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, LATI_AB, LATI_P, LATI_ANI, latiLos, latiGast, latiRuf, latiZurueck, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
-    BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
