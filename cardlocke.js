@@ -834,7 +834,8 @@
     return gymNeed(run) > 0 && g.pick.length === gymNeed(run);
   }
   // Pokémon von Arenaleitern (v258, seit v528 10 bis 28 statt 30 %): höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
-  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
+  const LIGA_LV = 0.95; // Level von Arenaleitern, Top 4 und Champions steigen in allen Regionen nochmal 5 % langsamer als die der übrigen Gegner (Jan, 01.01.2027). Der Mindestabstand (+1 bzw. +2) bleibt
+  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * LIGA_LV * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
   // Kampfstil: eigene Karten stellt der Spieler ein (m.style, fehlt = Ausgewogen). Arenaleiter, Rivalen und Team Rocket bekommen passende
   function setStyle(run, idx, k) { const m = at(run, idx); if (!m) return false; if (B.STYLES[k]) m.style = k; else delete m.style; return true; }
@@ -865,7 +866,7 @@
     return mehr.length >= min ? mehr : ranked;
   }
   // Top 4: 5 verschiedene Pokémon ihres Typs, stärker als beim Arenaleiter, immer mit zweiter Attacke
-  const TOP_LV = [1.2, 1.36], TOP_POOL = 12, CHAMP_LV = 1.4, CHAMP_LV2 = 1.3, /* ab Region 2 nur 30 statt 40 % über normalen Gegnern (Jan) */ ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * f));
+  const TOP_LV = [1.2, 1.36], TOP_POOL = 12, CHAMP_LV = 1.4, CHAMP_LV2 = 1.3, /* ab Region 2 nur 30 statt 40 % über normalen Gegnern (Jan) */ ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * LIGA_LV * f));
   // Erste Runde (Jan, 29.12.2026): Solange im Run noch kein Champion besiegt ist, bringen sie keine legendären Pokémon und keine der stärksten 10 % aller Karten der Sets mit, damit nicht ein einzelnes alles besiegt.
   // Das Team soll dabei so stark bleiben wie sonst: Gelost wird aus so vielen der stärksten übrigen, dass ihr Schnitt dem sonstigen entspricht (mindestens TOP_MIN).
   // Reicht der Typ dafür nicht (oft Drache, Metall), kommen Pokémon dazu, die ihn in den Spielen haben
