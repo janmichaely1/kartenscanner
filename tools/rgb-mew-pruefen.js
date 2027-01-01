@@ -1,4 +1,4 @@
-// RGB-Mews in jedem Run (v892): Session ohne „30 Jahre“ lädt die drei Karten samt Bild mit, zeigt „RGB“ als Seltenheit und hält sie aus den Sets der Session heraus.  Aufruf: node tools/rgb-mew-pruefen.js [Bild.png]
+// RGB-Mews in jedem Run (v895): Session ohne „30 Jahre“ lädt die drei Karten samt Bild mit, zeigt „RGB“ als Seltenheit und hält sie aus den Sets der Session heraus.  Aufruf: node tools/rgb-mew-pruefen.js [Bild.png]
 // Braucht Playwright und das Netz (echte Kartenwerte von TCGdex)
 const assert = require('node:assert'), CL = require('../cardlocke.js'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' }, M = (id, x) => ({ id, level: 5, moves: [null], kos: 0, ...x });

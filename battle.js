@@ -827,7 +827,7 @@
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +300 % (v892, Jan, 01.01.2027, vorher +100 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +300 % (v895, Jan, 01.01.2027, vorher +100 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) und Delta Species +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 4;
   // V, VMAX, VSTAR, V-UNION (Icognito V ist nur ein Buchstabe)

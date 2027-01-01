@@ -46,7 +46,7 @@ for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4]
   for (let i = 0; i < 20000; i++) z[+CL.enemies({ stage: 1, team: [], bank: [] }, L, rnd)[0].id[3]]++;
   S.forEach(([rar, soll], s) => ok(Math.abs(z[s] / z[0] / soll - 1) < 0.12, 'Gegner ' + rar + ': ' + (z[s] / z[0]).toFixed(3) + ' statt ' + soll));
 }
-// RGB-Mews in jedem Run (v892): ohne „30 Jahre“ 0,1 % einer Common, nie in der Rangliste der Sets und nie, nur weil sonst nichts übrig ist
+// RGB-Mews in jedem Run (v895): ohne „30 Jahre“ 0,1 % einer Common, nie in der Rangliste der Sets und nie, nur weil sonst nichts übrig ist
 {
   const TY = ['Fire', 'Water', 'Psychic'], P = {}; for (let i = 0; i < 60; i++) P['x-' + i] = { ...K('x-' + i, 'Common', { name: 'Test' + i, en: 'Test' + i }), hp: 60 + i, type: TY[i % 3], stage: 'Basic' };
   for (const id of CL.RGB_IDS) P[id] = { ...K(id, 'RGB Rare', { hp: 60, dmg: 10 }), stage: 'Basic', noPool: true, rgbFremd: true };
@@ -57,6 +57,11 @@ for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4]
   const klein = CL.rank(Object.fromEntries(Object.entries(P).filter(([id]) => rgb(id) || +id.slice(2) < 2))); let w = 0; for (let i = 0; i < 2000; i++) w += CL.makeOffer(lauf(), klein, rnd).filter(o => rgb(o.id)).length;
   ok(w < 20, 'zu wenige Karten: RGB-Mew füllt nicht auf (' + w + ')'); ok(CL.legendPool(lauf(), R).length === 0 && CL.legendMeet(lauf(), R, rnd) === null, 'legendäre Begegnung: nur mit Legendären aus den Sets');
   const drin = CL.rank({ ...P, '30th-R': { ...P['30th-R'], noPool: false, rgbFremd: false } }); ok(Math.abs(CL.cardChance(drin.find(c => c.id === '30th-R')) - 0.005) < 1e-9, 'mit „30 Jahre“: 0,5 %');
+  // Gegner nie mit RGB-Mew: normale, Elite, Arenaleiter, Top 4, Rivalen, Team Rocket, auch wenn „30 Jahre“ gewählt ist
+  const nurRgb = CL.rank(Object.fromEntries(Object.entries(P).filter(([id, c]) => rgb(id) || c.type !== 'Psychic' || +id.slice(2) < 12).map(([id, c]) => [id, { ...c, noPool: false, rgbFremd: false }]))); ok(nurRgb.some(c => rgb(c.id)), 'RGB-Mews im Topf');
+  let da = 0; const zu = L => { da += L.length; ok(L.length && !L.some(e => rgb(e.id)), 'Gegner mit RGB-Mew'); };
+  for (let i = 0; i < 300; i++) { zu(CL.enemies(lauf(), nurRgb, rnd)); zu(CL.enemies(lauf({ elite: true }), nurRgb, rnd)); zu(CL.gymTeam(lauf({ gym: { type: 'Psychic', n: 5 }, champs: [] }), nurRgb, rnd)); zu(CL.gymTeam(lauf({ gym: { top: Object.keys(CL.TOP4).find(k => CL.TOP4[k].type === 'Psychic'), n: 5 }, champs: [] }), nurRgb, rnd)); zu(CL.rivalTeam(lauf(), nurRgb, 'lola', rnd)); zu(CL.rocketTeam(lauf(), nurRgb, rnd)); }
+  ok(da > 3000, 'Gegner gezogen: ' + da);
   ok(CL.makeOffer(lauf({ only: 'glow', team: [{ id: '30th-G', level: 3, moves: [null] }] }), R, rnd)[0].id === '30th-G', 'leuchtendes Booster: auch ein fremdes RGB-Mew aus dem Team');
 }
 console.log(n - bad + ' von ' + n + ' Prüfungen bestanden'); process.exit(bad ? 1 : 0);
