@@ -12,7 +12,7 @@ if (require.main !== module) return;
 const neu = Object.keys(SK.LIST).filter(k => /^(Fe|W[fg]|P[ef]|Ye|K[ef]|De|M[ef]|Cf)$/.test(k)); ok(neu.length === 12, '12 neue Skills in der Liste, da sind ' + neu.length);
 const ohneStd = T => Object.fromEntries(TY.map(t => { const n = T[t].filter(x => !x.z).length; return [t, T[t].slice(0, n).map(x => ({ ...x, k: x.k.filter(j => j < n) }))]; })); // z: am 01.01.2027 angehängt, liegt immer ganz am Ende des Zweigs
 const ohne3 = T => Object.fromEntries(TY.map(t => [t, T[t].filter(x => x.s !== 'Ns2')])); // Ns2 (g: 3) kommt erst nach den Knospen dazu, immer als letzter Skill des Zweigs
-const zahl = {}; for (let s = 0; s < 3000; s++) {
+const art = {}; const zahl = {}; for (let s = 0; s < 3000; s++) {
   const seed = s * 7919 + 13, T0 = ohne3(ohneStd(ST.build(seed))), ganz = ST.build(seed, 1), V = ohneStd(ganz), T = ohne3(V); let kn = 0;
   for (const t of TY) {
     const N = T[t], da = N.map(x => x.s); for (const k of Object.keys(SK.LIST).filter(k => SK.LIST[k].t === t)) if (da.filter(x => x === k).length !== 1) ok(false, 'Startwert ' + seed + ': ' + k + ' liegt ' + da.filter(x => x === k).length + '-mal im Baum');
@@ -25,12 +25,14 @@ const zahl = {}; for (let s = 0; s < 3000; s++) {
     const N = ganz[t], n0 = N.filter(x => !x.z).length, E = N.slice(n0, n0 + 3), F = t === 'Darkness' || t === 'Dragon', vier = N.filter(x => x.l < 5 && !x.n && x.k.length > 3).length;
     if (N.some((x, i) => !!x.z !== i >= n0) || E.some(x => x.l < 3 || x.l > 6) || new Set(E.map(x => x.s)).size !== 3 || N.filter(x => !x.n && x.l < 6).length !== 40 + E.filter(x => x.l < 6).length) ok(false, '3 Standard-Skills mehr: falsch gesetzt, Startwert ' + seed + ', ' + t);
     if (vier !== V[t].filter(x => x.l < 5 && !x.n && x.k.length > 3).length) ok(false, 'öfter 4 auf einmal als vorher, Startwert ' + seed + ', ' + t);
-    N.forEach((x, i) => { const q = x.k.filter(j => !N[j].n); if (x.l === 5 && !x.n && q.length !== 2 || x.l === 6 && x.k.length || new Set(x.z || x.l === 5 ? q.map(j => N[j].s) : []).size !== (x.z || x.l === 5 ? q.length : 0) || x.z && (!SK.STD[x.s] || F && x.s === 'S5' || N[x.p].n || N[x.p].m || N[x.p].s === 'Qm' || !N[x.p].k.includes(i) || N[x.p].l !== x.l - 1)) ok(false, 'Ebene 6 oder Anhang falsch, Startwert ' + seed + ', ' + t + ' ' + i); });
+    N.forEach((x, i) => { const q = x.k.filter(j => !N[j].n); if (x.l === 5 && !x.n && q.length > 3 || x.l === 6 && (x.n ? x.k.length : x.k.length > 1) || x.l === 7 && x.k.length || x.l > 7 || new Set(x.z || x.l === 5 ? q.map(j => N[j].s) : []).size !== (x.z || x.l === 5 ? q.length : 0) || x.z && (!SK.STD[x.s] || F && x.s === 'S5' || N[x.p].n || N[x.p].m || N[x.p].s === 'Qm' || !N[x.p].k.includes(i) || N[x.p].l !== x.l - 1)) ok(false, 'Ebene 6 oder Anhang falsch, Startwert ' + seed + ', ' + t + ' ' + i); });
   }
+  for (const t of TY) { const N = ganz[t], L = N.filter(x => x.l === 5 && !x.n).map(x => x.k.filter(j => !N[j].n).length), h = L.filter(Boolean).length; if (h !== Math.round(L.length / 2)) ok(false, 'nicht jeder zweite hat Ebene 6, Startwert ' + seed + ', ' + t); for (const z of L) art[z] = (art[z] || 0) + 1; const M = N.filter(x => x.l === 6 && !x.n); art.sechs = (art.sechs || 0) + M.length; art.sieben = (art.sieben || 0) + M.filter(x => x.k.length).length; }
   const zw = TY.filter(t => V[t].some(x => x.s === 'Ns2')); if (zw.length !== 1 || V[zw[0]].length !== T[zw[0]].length + 1 || V[zw[0]].at(-1).s !== 'Ns2' || V[zw[0]][V[zw[0]].at(-1).p].s === 'Qm') ok(false, 'Ns2 falsch gesetzt, Startwert ' + seed);
   zahl[kn] = (zahl[kn] || 0) + 1;
 }
 ok(zahl[5] > 2850 && Object.keys(zahl).every(k => k >= 3 && k <= 5), 'fast immer 5 Knospen, gefunden: ' + JSON.stringify(zahl));
+console.log('Hinter Ebene 5:', JSON.stringify(art)); ok(Math.abs(art.sieben / art.sechs - 0.2) < 0.01, 'Ebene 7 hinter jedem fünften');
 if (alt) { const S0 = require(alt + '/skilltree.js'), L0 = require(alt + '/skills.js'); for (let s = 0; s < 500; s++) { const a = ohne3(ohneStd(S0.build(s * 31 + 7))), b = ohne3(ohneStd(ST.build(s * 31 + 7))); for (const t of TY) { const D = a[t].map((x, i) => [x, b[t][i]]).filter(([x, y]) => x.s !== y.s); if (a[t].length !== b[t].length || D.some(([x, y]) => !L0.STD[x.s] || !neu.includes(y.s))) ok(false, 'laufender Run: im Zweig ' + t + ' ändert sich mehr als Standard-Skills'); } } }
 
 // 2. Kämpfe ohne Skills: genau wie vorher

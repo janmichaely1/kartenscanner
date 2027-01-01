@@ -5,7 +5,7 @@
   // a: Hauptfarbe, b: helle Farbe, c: dunkle Farbe
   const COL = { Fire: ['#ff5a2a', '#ffd257', '#5c1408'], Water: ['#2f95f0', '#a8e8ff', '#0a2c5e'], Grass: ['#46b83e', '#d4f06a', '#123f16'], Lightning: ['#f5c61c', '#fffbd0', '#5a4204'], Psychic: ['#b45be8', '#ff9ad8', '#3a1260'], Fighting: ['#d0702c', '#ffcf8a', '#4a2008'], Darkness: ['#6a5a96', '#c9a6ff', '#17131f'], Metal: ['#9fb0c2', '#f2f8ff', '#2a3440'], Dragon: ['#c9a02a', '#ffe99a', '#40300a'], Colorless: ['#d8d2c4', '#ffffff', '#4a463e'], Fairy: ['#f07fc0', '#ffe0f4', '#5e1c44'], Neutral: ['#37d6c0', '#e6fffa', '#0b4a4c'] }; // Neutral: neutrale Skills in jedem Zweig
   const farb = (n, ty) => n.n ? 'Neutral' : ty;
-  const RAD = 236, SIZE = [0, 46, 31, 30, 30, 30, 30];
+  const RAD = 236, SIZE = [0, 46, 31, 30, 30, 30, 30, 30];
   const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
   const hex = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
   const mix = (a, b, q) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), f = s => Math.round((x >> s & 255) * (1 - q) + (y >> s & 255) * q); return '#' + ((1 << 24) + (f(16) << 16) + (f(8) << 8) + f(0)).toString(16).slice(1); };
@@ -34,14 +34,14 @@
   const GAP = 92, ENG = 0.475; // Mindestabstand der Kugeln · Winkel für eine Energie ohne Skills
   function place(tree, have) {
     const out = {}, V = {}, W = {}; let frei = TAU, sum = 0;
-    for (const t of T.TYPES) { const H = have[t] || []; V[t] = new Set([...H, ...T.open(tree, have, t)]); const lv = [0, 0, 0, 0, 0, 0, 0]; for (const i of V[t]) lv[tree[t][i].l]++; W[t] = H.length ? Math.sqrt(Math.max(...lv.slice(2), 1)) : 0; frei -= ENG; sum += W[t]; }
+    for (const t of T.TYPES) { const H = have[t] || []; V[t] = new Set([...H, ...T.open(tree, have, t)]); const lv = [0, 0, 0, 0, 0, 0, 0, 0]; for (const i of V[t]) lv[tree[t][i].l]++; W[t] = H.length ? Math.sqrt(Math.max(...lv.slice(2), 1)) : 0; frei -= ENG; sum += W[t]; }
     const wid = t => ENG + (sum ? Math.min(1.35, Math.max(0, frei) * W[t] / sum) : Math.max(0, frei) / 11), rest = TAU - T.TYPES.reduce((a, t) => a + wid(t), 0);
     // Ein Skill, der bisher nur über eine Mutation aufgedeckt ist, hat noch keinen Ast zur Mitte: Er steht weiter außen als sein Ausgangspunkt (r4)
     function lege(t, w, mid, r4) {
       const N = tree[t], X = [], P = [], zeigt = i => V[t].has(i) || N[i].k.some(zeigt); let k = 0;
       (function go(i) { const c = N[i].k.filter(zeigt); if (!c.length) { X[i] = k; k += 1; return; } c.forEach(go); X[i] = c.reduce((a, j) => a + X[j], 0) / c.length; })(0);
-      const byL = [[], [], [], [], [], [], []]; for (const i of V[t]) byL[N[i].l].push(i); let ro = 0; const m = Math.max(1, k - 1), sp = Math.min(w * 0.88, 0.42 + k * 0.2);
-      for (let l = 1; l <= 6; l++) { // Ring 6: Skills der Ebene 6 und neutrale Skills an Ebene 5
+      const byL = [[], [], [], [], [], [], [], []]; for (const i of V[t]) byL[N[i].l].push(i); let ro = 0; const m = Math.max(1, k - 1), sp = Math.min(w * 0.88, 0.42 + k * 0.2);
+      for (let l = 1; l <= 7; l++) { // Ring 6: Skills der Ebene 6 und neutrale Skills an Ebene 5
         const L = byL[l].sort((a, b) => X[a] - X[b]), n = L.length; if (!n) { ro += 165; continue; } if (l === 1) { P[0] = { x: Math.cos(mid) * RAD, y: Math.sin(mid) * RAD, a: mid }; ro = RAD; continue; }
         // Volle Ebenen stehen versetzt in zwei Reihen. Der Ring rückt so weit nach außen, dass alle nebeneinander passen, dann werden zu nahe Nachbarn auseinandergeschoben
         const zz = n > 4 ? 36 : 0, gap = zz ? 64 : GAP, r = Math.max(ro + 165 + zz, ((n - 1) * gap + 80) / w, l === 4 ? r4 + zz : 0), d = gap / r, A = L.map(i => k > 1 ? (X[i] / m - 0.5) * sp : 0), soll = A.reduce((a, b) => a + b, 0) / n;
@@ -84,7 +84,7 @@
     g.beginPath(); L.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); R.reverse().forEach(q => g.lineTo(q[0], q[1])); g.closePath(); g.fill();
   }
   function bough(g, a, b, l, c, z, t, grow = 1) { // freigeschaltet: dicker Ast mit leuchtendem Kern
-    let P = curve(a, b, [0, 15, 11, 8.5, 6.5, 5, 4][l], [0, 11, 8.5, 6.5, 5, 4, 3.5][l]); if (grow < 1) P = P.slice(0, Math.max(2, Math.ceil(P.length * grow)));
+    let P = curve(a, b, [0, 15, 11, 8.5, 6.5, 5, 4, 3.5][l], [0, 11, 8.5, 6.5, 5, 4, 3.5, 3][l]); if (grow < 1) P = P.slice(0, Math.max(2, Math.ceil(P.length * grow)));
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = hex(c[0], 0.035); for (const k of [5.2, 4.3, 3.5, 2.8, 2.2, 1.7]) ribbon(g, P, k); g.restore();
     g.fillStyle = mix(c[2], '#05060d', 0.35); ribbon(g, P, 1.35, true); g.fillStyle = mix(c[2], c[0], 0.42); ribbon(g, P, 1, true);
     g.save(); g.translate(-1.5, -1.5); g.fillStyle = mix(c[0], c[2], 0.2); ribbon(g, P, 0.55); g.restore();
@@ -180,7 +180,7 @@
     const O = { x: 0, y: 0 }, all = [], W = w / 2 / v.z + 90, H2 = h / 2 / v.z + 90, da = (a, b) => Math.min(a.x, b.x) < v.x + W && Math.max(a.x, b.x) > v.x - W && Math.min(a.y, b.y) < v.y + H2 && Math.max(a.y, b.y) > v.y - H2;
     const ast = (ty, i) => st.tree[ty][i].p < 0 || T.hat(st.have, ty, st.tree[ty][i].p), von = (ty, i) => { const n = st.tree[ty][i]; return n.p < 0 ? O : ast(ty, i) || !n.q ? st.pos[ty][n.p] : st.pos[n.q[0]][n.q[1]]; }, q = o.neu == null ? 1 : o.neu, frisch = (ty, i) => q < 1 && o.neuK && o.neuK.has(ty + i);
     for (const ty of T.TYPES) { const P = st.pos[ty], H = st.have[ty] || []; for (const i of T.open(st.tree, st.have, ty)) { const a = von(ty, i), b = P[i]; if (!da(a, b)) continue; const f = frisch(ty, i); if (f && q <= 0) continue; if (f) { g.save(); g.globalAlpha = q; } if (ast(ty, i)) twig(g, a, f ? { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q } : b, COL[farb(st.tree[ty][i], ty)], v.z); if (f) g.restore(); all.push([ty, i, false]); } for (const i of H) if (da(von(ty, i), P[i])) all.push([ty, i, true]); }
-    for (const l of [6, 5, 4, 3, 2, 1]) for (const [ty, i, on] of all) if (on && st.tree[ty][i].l === l && ast(ty, i)) bough(g, von(ty, i), st.pos[ty][i], l, COL[farb(st.tree[ty][i], ty)], v.z, t, o.fx && o.fx.ty === ty && o.fx.i === i ? Math.min(1, o.fx.p * 3) : 1);
+    for (const l of [7, 6, 5, 4, 3, 2, 1]) for (const [ty, i, on] of all) if (on && st.tree[ty][i].l === l && ast(ty, i)) bough(g, von(ty, i), st.pos[ty][i], l, COL[farb(st.tree[ty][i], ty)], v.z, t, o.fx && o.fx.ty === ty && o.fx.i === i ? Math.min(1, o.fx.p * 3) : 1);
     for (const [ty, i, on] of all) { const m = st.tree[ty][i].q; if (!m || !T.hat(st.have, ...m)) continue; const a = st.pos[m[0]][m[1]], b = st.pos[ty][i], ist = (x, y) => o.fx && o.fx.ty === x && o.fx.i === y, k = [g, a, b, COL[m[0]], COL[ty]]; // Mutationsstränge
       const neu = ist(...m) ? q : 1; if (neu <= 0) continue; if (!on || ist(ty, i)) strang(...k, false, v.z, t, neu); if (on) strang(...k, true, v.z, t, ist(ty, i) ? Math.min(1, o.fx.p * 3) : neu); }
     if (da(O, O)) heart(g, v.z, t);

@@ -1,4 +1,4 @@
-// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit rund 87 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
+// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit rund 67 Skills auf 7 Ebenen, in jedem Run neu ausgelost.
 (function (root) {
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
@@ -83,13 +83,19 @@
     });
     return tree;
   }
-  // Ebene 6 als reguläre Ebene (Jan, 01.01.2027): hinter jedem Skill der Ebene 5 liegen 2 Standard-Skills, neutrale nicht mitgezählt. Die 5 von v608 zählen mit
-  function voll6(tree, seed) {
-    TYPES.forEach((t, x) => { const N = tree[t], R = rng(seed + 313137 + x * 7919), S = stdVon(t); for (const n of [...N]) if (n.l === 5 && !n.n) while (n.k.filter(j => !N[j].n).length < 2) dazu(N, N.indexOf(n), S, R); });
+  // Ebenen 6 und 7 (Jan, 01.01.2027): Jeder zweite Skill der Ebene 5 hat 1 bis 3 Standard-Skills hinter sich (neutrale zählen nicht mit), die 5 von v608 eingerechnet. Hinter manchen davon liegt noch ein einzelner auf Ebene 7, dann ist Schluss
+  const ZAHL6 = [1, 1, 2, 2, 3], P7 = 0.2; // Anteile von Claude: 40 % einer, 40 % zwei, 20 % drei
+  function aussen(tree, seed) {
+    TYPES.forEach((t, x) => {
+      const N = tree[t], R = rng(seed + 313137 + x * 7919), S = stdVon(t), L = N.filter(n => n.l === 5 && !n.n), da = n => n.k.filter(j => !N[j].n).length, hat = L.filter(da), frei = L.filter(n => !da(n));
+      while (hat.length < Math.round(L.length / 2)) hat.push(frei.splice(Math.floor(R() * frei.length), 1)[0]);
+      for (const n of hat) { const z = ZAHL6[Math.floor(R() * ZAHL6.length)]; while (da(n) < z) dazu(N, N.indexOf(n), S, R); }
+      for (const n of N.filter(n => n.l === 6 && !n.n)) if (R() < P7) dazu(N, N.indexOf(n), S, R);
+    });
     return tree;
   }
   // g: 3 kommt fast zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return voll6(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed); };
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
