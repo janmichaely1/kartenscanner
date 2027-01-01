@@ -8,7 +8,7 @@
     entei: karte('swsh9-022', 'swsh9/022', 'Entei', 'Fire', 230, 'Feuerrondo', 'Burning Rondo', 3, 'Water'),
     suicune: karte('swsh7-31', 'swsh7/31', 'Suicune', 'Water', 210, 'Blizzardrondo', 'Blizzard Rondo', 2, 'Lightning')
   };
-  const KOMMT = [4, 8], BLEIBT = [10, 14]; // Sekunden: Kampfbeginn bis zum Auftauchen, Ankunft bis zur Flucht (Jan, 01.01.2027: 2 s länger, vorher 8 bis 12)
+  const KOMMT = [4, 8], BLEIBT = [9, 13]; // Sekunden: Kampfbeginn bis zum Auftauchen, Ankunft bis zur Flucht (Jan, 01.01.2027: 1 s länger, vorher 8 bis 12)
   const REIN = 0.6, RAUS = 0.65, SPUR = 0.3; // Dauer des Laufs hinein und hinaus, so lange bleibt die Spur stehen
   const lerp = (a, b, u) => a + (b - a) * u, zw = (r, [a, b]) => a + r() * (b - a);
 
