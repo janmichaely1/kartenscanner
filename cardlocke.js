@@ -90,15 +90,15 @@
   // Trainer: genau einer pro Run, zu Beginn gewählt, unabhängig von den Sets. Der Effekt gilt den ganzen Run.
   // start: Startwahl {type, picks: wie viele Karten nacheinander, all: alle 3 des Angebots, level} · fixed: fester Starter statt Wahl
   const TCG = 'https://assets.tcgdex.net/';
-  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Mastrich und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
+  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Glutfried, Kate, Mastrich, Astor und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
   const GYM_FX = {
-    Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
-    Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
+    Fire: ['glutfried', 'Geht eins seiner Pokémon K.o., explodiert es und verbrennt alle Getroffenen.'],
+    Water: ['kate', 'Wasser-Attacken sind größer und mächtiger.'],
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
     Lightning: ['volkner', 'Treffer lösen zu 15\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
-    Fighting: ['mastrich', 'Attacken mit Rückstoß stoßen doppelt so weit.'],
-    Darkness: ['astor', 'Gift hält 1\u00a0s länger und verlangsamt.'],
+    Fighting: ['mastrich', 'Attacken mit Rückstoß schleudern zu 50\u00a0% weg.'],
+    Darkness: ['astor', 'Gift verlangsamt, solange es wirkt.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
     Dragon: ['siegfried', 'Effekte halten bei Drachen-Pokémon nur halb so lang.'],
     Colorless: ['norbert', 'Farblose Attacken laden 10\u00a0% schneller.'],
@@ -112,7 +112,7 @@
   const istMon = re => c => re.test((c?.en || '') + ' ' + (c?.name || '')), isMiltank = istMon(/\bmiltank\b/i), isTorkoal = istMon(/\b(torkoal|qurtel)\b/i);
   const GYMS2 = {
     bensvenja: { type: 'Psychic', name: 'Ben & Svenja', card: 'sm/sm7/148', title: 'die Arenaleiter-Zwillinge', emoji: '🔮', badge: GYMS.Psychic.badge, tr: 'bensvenja', pair: [isLunatone, isSolrock],
-      fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 1 s schweben.',
+      fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 0,5 s schweben.',
       quote: 'Sonne und Mond, Schwester und Bruder. Gegen uns beide kommst du nicht an!', win: 'Du hast uns aus dem Takt gebracht. Toller Kampf!', lose: 'Zwei Köpfe, ein Gedanke. Das hast du nun davon!',
       extra: [
         lsCard('sm7-61', true, 'Psychic', 80, 10, 'Psychoschock', 'Psyshock', 'Psychic', 'Rare'),
@@ -417,8 +417,10 @@
     switch (run && run.trainer) {
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
       case 'lee': return { flingP: 0.05, ...(B.hasType(c, 'Fighting') ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
-      case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
-      case 'astor': return { giftLang: 1 }; // Arenaleiter (Wunsch von Jan, 30.12.2026, vorher doppelter Giftschaden wie Janina)
+      case 'mastrich': return { flingKb: 0.5 }; // Arenaleiter (Wunsch von Jan, 31.12.2026, vorher doppelter Rückstoß)
+      case 'glutfried': return { koBomb: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026, vorher überspringendes Feuer wie der Feuerspucker)
+      case 'kate': return { aqua: 1.3, aquaCd: 1.1 }; // Arenaleiterin (Wunsch von Jan, 31.12.2026: Abklingzeit nur +10 %, sonst wie Marinus)
+      case 'astor': return { giftSlow: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026: Gift verlangsamt nur noch, hält nicht mehr länger)
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
@@ -441,7 +443,7 @@
       case 'lola': return { hideAt: 0.25, hideT: 2 };
       case 'achromas': { const lv = potenzial(run, c); return lv ? { lvTo: lv } : {}; }
       case 'pepper': return { twoB: true };
-      case 'bensvenja': return isLunatone(c) ? { floatDuo: 1, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 1, duoN: 'sol' } : {}; // Arenaleiter: 1 s schweben, solange beide stehen
+      case 'bensvenja': return isLunatone(c) ? { floatDuo: 0.5, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 0.5, duoN: 'sol' } : {}; // Arenaleiter: 0,5 s schweben (Wunsch von Jan, 31.12.2026, vorher 1 s), solange beide stehen
       // Arenaleiter aus Johto und Hoenn
       case 'jens': return { fluch: 0.05 };
       case 'bianka': return isMiltank(c) ? { ownMv: 'Walzer', kugel: 2, hpMul: 2 } : {}; // Jan: Ihr Miltank hat Walzer mit doppelt so großer Kugel und 100 % mehr KP
@@ -451,15 +453,15 @@
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
       case 'herbaro': return { regen: 0.05 };
-      case 'teresa': return { guardHit: 0.75 };
+      case 'teresa': return { guardHit: 0.9 }; // Wunsch von Jan, 31.12.2026, vorher 0.75
       case 'bruno': return { fightUp: 0.8 };
       case 'ignaz': return { burnPct: 0.07 };
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
-      case 'narcisse': return { leech: 0.1 };
+      case 'narcisse': return { leech: 0.15 };
       case 'melanie': return { trotz: 1.5 }; // Wunsch von Jan: Fähigkeit passend zum Charakter
       case 'poppy': return B.hasType(c, 'Metal') ? { parryP: 0.5 } : {};
-      case 'levy': return B.hasType(c, 'Dragon') ? { cdTrain: 0.75, cdStart: true } : {};
+      case 'levy': return B.hasType(c, 'Dragon') ? { dmgMul: 1.25, cdStart: true } : {}; // Wunsch von Jan, 31.12.2026, vorher −25 % Abklingzeit
       case 'tara': return { weaken: 2 };
       case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
       case 'willi': return { tele: 8 };
@@ -1541,7 +1543,7 @@
   }
   const shopN = run => 1 + (neutral(run, 'Nsh') ? 1 : 0) + (neutral(run, 'Ns2') ? 1 : 0); // so viele Items darf man mitnehmen
   const BIG_FROM = 50, BIG_RATE = 0.1, BIG_N = 6; // Großes Pokémon-Center (v642, Wunsch des Nutzers): ab Stufe 50 in 10 % der Fälle statt des normalen, 6 Items zur Auswahl (run.event.gross)
-  function shopOffer(run, rnd) { // Pokémon-Center betreten: füllt auch Supertrank und Hyperheiler auf
+  function shopOffer(run, rnd) { // Pokémon-Center betreten: füllt auch Trank und Hyperheiler auf
     if (restock(run) && run.event) run.event.refill = true;
     const gross = !!run.event && run.stage >= BIG_FROM && rnd() < BIG_RATE; if (gross) run.event.gross = true;
     const keys = Object.keys(ITEMS).filter(k => !(ITEMS[k].life && run.mode === 'nuzlocke') && itemDa(run, k)), out = [];
@@ -1902,8 +1904,8 @@
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
     toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
     share: { n: 'EP-Teiler', d: 'Nach jedem Kampf bekommt dein Pokémon mit dem niedrigsten Level 1 EP. Ab Stufe 100 sind es 2, ab Stufe 200 sind es 3 und so weiter.', once: true },
-    potion: { n: 'Supertrank', d: 'Fällt eins deiner Pokémon unter 25 % KP, heilt der Trank es einmal um 50 % der max. KP. Danach ist er leer, bis du im Pokémon-Center warst.', once: true },
-    cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 s eins deiner Pokémon von allen Zuständen. Hat 5 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
+    potion: { n: 'Trank', d: 'Heilt einmal ein Pokémon, das unter 25 % KP fällt. Das Pokémon-Center füllt auf.', stufen: 5, alt: 3 },
+    cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 s eins deiner Pokémon von allen Zuständen. Das Pokémon-Center füllt auf.', stufen: 5, alt: 5 },
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
@@ -1915,8 +1917,18 @@
     lball: { n: 'Levelball', d: 'Neue Karten bei der Kartenwahl haben 2 Level mehr. Du kannst beliebig viele sammeln, sie addieren sich.' },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen, manchmal auch dem Untergrund.', once: true }
   };
+  const TRANK_SELTEN = 0.5; // Der Trank kommt so oft wie jedes andere Traineritem, jede weitere Stufe halb so oft wie die davor (Jan, 01.01.2027)
   const ENERGY_P = 0.5, PIN_UP = 1; // Bei jeder zweiten Traineritem-Wahl ist eine Energie dabei, nie zwei (Wunsch des Nutzers, 4-mal so oft wie vorher)
   const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
+  // Trank und Hyperheiler wachsen mit jedem Fund um eine Stufe (Jan, 31.12.2026): b.s = Stufe 1 bis 5, es liegt immer nur einer in run.boosts.
+  // Ohne b.s stammt das Item aus der Zeit davor und behält seine Stärke (alt): Supertrank mit 50 % = Hypertrank, Hyperheiler mit 5 Aufladungen
+  const stufeVon = b => BOOSTS[b.k] && BOOSTS[b.k].stufen ? Math.max(1, Math.min(BOOSTS[b.k].stufen, b.s || BOOSTS[b.k].alt)) : 0;
+  const itemStufe = (run, k) => (run.boosts || []).reduce((n, b) => b.k === k ? Math.max(n, stufeVon(b)) : n, 0);
+  function addBoost(run, o) {
+    run.boosts = run.boosts || []; if (!stufeVon(o)) return void run.boosts.push(o);
+    const i = run.boosts.findIndex(b => b.k === o.k); if (i < 0) run.boosts.push(o); else run.boosts[i] = o;
+    if (o.k === 'potion' && run.used) delete run.used.potion; // der neue Trank ist voll
+  }
   const pinMul = run => 1 + PIN_UP * (run.boosts || []).filter(b => b.k === 'pin').length; // Schillerpin: je Pin +100 %, bis zu 5 (Wunsch des Nutzers, v651)
   const shinyRate = run => SHINY_RATE * pinMul(run) * (run.trainer === 'collector' ? 3 : 1) * (neutral(run, 'Nsc') ? 2 : 1); // Sammler: 3-mal so oft
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie, egal wie viele; unabhängig vom Schillern
@@ -1983,12 +1995,13 @@
   function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); return true; }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
-    const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
+    const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (BOOSTS[k].stufen ? itemStufe(run, k) < BOOSTS[k].stufen : (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
+    const ts = itemStufe(run, 'potion'), ti = kinds.indexOf('potion'); if (ts && ti >= 0 && rnd() >= TRANK_SELTEN ** ts) kinds.splice(ti, 1);
     const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd) : null;
     while (out.length < (en ? zahl - 1 : zahl) && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
       if (k === 'tm') { const mk = pickOne(ATK_KEYS, rnd), mt = 3 + Math.floor(rnd() * 3); out.push({ k, move: { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) } }); } // mindestens 3 Sterne
-      else out.push({ k });
+      else out.push(BOOSTS[k].stufen ? { k, s: itemStufe(run, k) + 1 } : { k });
     }
     if (en) out.splice(zahl > 2 ? Math.floor(rnd() * zahl) : rnd() < 0.5 ? 0 : 1, 0, { k: 'energy', t: en });
     return out;
@@ -2002,7 +2015,7 @@
   }
   function chooseBoost(run, i) {
     const o = run.boost && run.boost.offer[i]; if (!o) return false;
-    run.boosts = run.boosts || []; if (o.k === 'energy') giveEnergy(run, o.t); else run.boosts.push(o);
+    if (o.k === 'energy') giveEnergy(run, o.t); else addBoost(run, o);
     if (o.k === 'candy') { run.boost.candy = candyN(run); run.boost.offer = []; return true; }
     if (o.k === 'tm') { run.boost.tm = o.move; run.boost.offer = []; return true; }
     endBoost(run); return true;
@@ -2103,9 +2116,8 @@
   const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run); };
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
-  // Supertrank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. cures = übrige Aufladungen
-  const CURE_N = 5, POTION_HEAL = 0.5;
-  const tonics = run => { const u = run.used || {}; return { potion: hasBoost(run, 'potion') && !u.potion, cures: hasBoost(run, 'cure') ? Math.max(0, CURE_N - (u.cure || 0)) : 0 }; };
+  // Trank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. potion = Stufe des vollen Tranks (0 = keiner oder leer), cures = übrige Aufladungen
+  const tonics = run => { const u = run.used || {}; return { potion: u.potion ? 0 : itemStufe(run, 'potion'), cures: Math.max(0, itemStufe(run, 'cure') - (u.cure || 0)) }; };
   function tonicsUsed(run, sim) { // nach jedem Kampf
     if (sim.potUsed) (run.used = run.used || {}).potion = true;
     if (sim.cureN) { const u = run.used = run.used || {}; u.cure = (u.cure || 0) + sim.cureN; }
@@ -2139,7 +2151,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
