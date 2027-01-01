@@ -3244,7 +3244,7 @@ const clNeuLv = r => 'Alle neuen Karten kommen ab jetzt mit ' + CL.neuPlus(r) + 
 const SLOT_REST = [['item', 'up2', 'pack'], ['dmg', 'gold', 'tm'], ['swap', 'hp', 'rip']]; // so steht der Automat vor dem ersten Zug
 let clSlotBis = 0, clSlotLauf = null; // bis dahin laufen Walzen und Effekt, der Hebel ist gesperrt. clSlotLauf = {sp: Drehung, html}: Wird mittendrin neu gezeichnet (Karten nachgeladen …), bleibt genau dieses Bild stehen und die Walzen laufen weiter
 function clSlotMachine(s, r, P, e, now) {
-  const sp = e.spin, g = sp?.g || e.g || SLOT_REST, item = sp?.item || 'claw', rnd = () => CL.SLOT[Math.floor(Math.random() * CL.SLOT.length)], hot = now && g[0][1] === g[1][1], D = [1.5, 2.1, hot ? 4 : 2.7];
+  const sp = e.spin, g = sp?.g || e.g || SLOT_REST, item = sp?.item || 'claw', rnd = () => CL.slotBild(Math.random), hot = now && g[0][1] === g[1][1], D = [1.5, 2.1, hot ? 4 : 2.7];
   const en = sp?.en || CL.evEnergy(r, Math.random), cell = k => '<span>' + ClArt.slotSym(k, item, en) + '</span>'; // Energietyp steht vor dem ersten Dreh fest
   const reels = g.map((c, i) => { const L = now ? [...c, ...Array.from({ length: 13 + i * 6 + (hot && i === 2 ? 10 : 0) }, rnd), ...(sp.from || SLOT_REST)[i]] : c; return '<div class="slR' + (hot && i === 2 ? ' hot' : '') + '"><div class="slS' + (now ? ' go' : '') + '" style="--n:' + (L.length - 3) + ';--d:' + D[i] + 's">' + L.map(cell).join('') + '</div></div>'; }).join('');
   return { D: D[2] + 0.35, html: '<div class="slBox"><div class="slTop"><b>Glücksautomat</b>' + '<i></i>'.repeat(12) + '</div><div class="slWin">' + reels + '<i class="slLine' + (sp?.win ? ' win' : '') + '"></i></div>' +

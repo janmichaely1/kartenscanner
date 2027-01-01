@@ -33,6 +33,9 @@ for (const b of [0, 1, 3]) {
   { const r = neu({ ...o, event: null, snatch: { leg: { id: 'k4', level: 8 }, from: 'X' } }); CL.endEvent(r); gleich(r.event && r.event.type, 'snatch', w + 'Beute kommt'); gleich(r.event.leg.level, 8 + b, w + 'Beute zeigt'); CL.takeLegend(r); gleich(r.team[2].level, 8 + b, w + 'Beute'); }
   { const r = frei(); CL.applyPick(r, { id: 'k2' }, null, false, null, P); gleich(r.team[0].level, 6, w + 'gleiche Karte bekommt nur ihr Level-Up'); }
 }
+// Animatic ist ohne Gewinn nur ganz selten zu sehen, ein Zehntel so oft wie andere Symbole
+{ let a = 0, u = 0, n = 0; for (let i = 0; i < 15000; i++) { const sp = CL.spinSlot(neu(), R, P, rnd); if (sp.win === 'anim') continue; n++; const L = sp.g.flat(); if (L.includes('anim')) a++; if (L.includes('up2')) u++; ok(sp.g.every(c => new Set(c).size === 3), 'Symbol doppelt auf einer Walze'); }
+  ok(a > 0 && a / u > 0.07 && a / u < 0.2, 'Animatic zu sehen in ' + (a / n * 100).toFixed(1) + ' %, +2 Level in ' + (u / n * 100).toFixed(1) + ' %'); console.log('Animatic ohne Gewinn zu sehen: ' + (a / n * 100).toFixed(1) + ' % der Drehungen'); }
 // Animatic zu 0,5 % aller Drehungen, Fossil-Teil, Levelball oder Pokéball (Jan, 01.01.2027)
 ok(Math.abs(z.anim / N - 0.005) < 0.002, 'Animatic ' + (z.anim / N * 100).toFixed(2) + ' % statt 0,5 %');
 for (const k of ['foteil', 'kugel']) ok(Math.abs(z[k] / z.up2 - 1) < 0.3, k + ' nicht so oft wie +2 Level');
