@@ -270,12 +270,6 @@ xy5-105|xy|Guardevoir EX|Gardevoir EX|Fairy|170|100|Schimmernder Wind|Shining Wi
 xy5-106|xy|M-Guardevoir EX|M Gardevoir EX|Fairy|210|30|Glänzender Pfeil|Brilliant Arrow|2|Metal|Ultra Rare|MEGA|Gardevoir-EX
 xy5-155|xy|Guardevoir EX|Gardevoir EX|Fairy|170|100|Schimmernder Wind|Shining Wind|2|Metal|Ultra Rare|Basic|
 xy5-156|xy|M-Guardevoir EX|M Gardevoir EX|Fairy|210|30|Glänzender Pfeil|Brilliant Arrow|2|Metal|Ultra Rare|MEGA|Gardevoir-EX`);
-  // Alle Laschoking-Karten mit Bild, Rückzug 3 und mindestens 30 Schaden (Stand Januar 2027, auch aus Galar) für Saverio
-  const LASCHOKING = karten(`
-sv02-086|sv|Laschoking-ex|Slowking ex|Psychic|270|130|Weise Kopfnuss|Wise Headbutt|3|Darkness|Double rare|Stage1|Slowpoke
-sv02-238|sv|Laschoking-ex|Slowking ex|Psychic|270|130|Weise Kopfnuss|Wise Headbutt|3|Darkness|Ultra Rare|Stage1|Slowpoke
-sv07-058|sv|Laschoking|Slowking|Psychic|120|120|Super-Psischlag|Super Psy Bolt|3|Darkness|Uncommon|Stage1|Slowpoke
-swsh6-98|swsh|Galar-Laschoking|Galarian Slowking|Darkness|120|90|Sprühwasser|Spray Fluid|3|Fighting|Holo Rare|Stage1|Galarian Slowpoke`);
   // Cynthia (vom Nutzer): Knakrack ist immer dabei und Animatic. Dazu die 5 stärksten Karten dieser Pokémon aus den Sets, jedes Pokémon einmal, alle schillernd.
   // extra: nur wenn die Sets weniger als 5 davon hergeben
   const CHAMPS = {
@@ -328,9 +322,9 @@ me03-045|me|Monargoras|Tyrantrum|Fighting|180|160|Chaos anrichten|Wreak Havoc|3|
 me03-024|me|Amagarga|Aurorus|Water|170|150|Gefrierschock|Freezing Chill|3|Metal|Rare|Stage2|Amaura
 sv04-078|sv|Pumpdjinn|Gourgeist|Psychic|110|100|Schattenbindung|Shadow Bind|2|Darkness|Uncommon|Stage1|Pumpkaboo
 swsh8-197|swsh|Viscogon|Goodra|Dragon|160|120|Zertrümmernder Schweif|Buster Tail|3||Rare|Stage2|Sliggoo`) },
-    // Saverio (Wunsch von Jan, 01.01.2027: Champion mit Psycho-Image und nur vier schweren, großen, langsamen Pokémon, Bizarroraum für sein Team, bis die Hälfte davon besiegt ist; Figur von Claude gewählt): mit Laschoking. mons = Kolosse, schwer = Rückzug mindestens 3. aus: drei zufällige der neun stärksten, denn die Liste ist viel länger als bei den anderen (sonst nur 19 % Siege)
-    saverio: { name: 'Saverio', title: 'Champion', sub: 'Der Psycho-Magier aus Galar', card: 'de/swsh/swsh6/187', emoji: '👑', n: 4, ace: LASCHOKING, schwer: 3, aus: 9,
-      mons: /^(?!.*(&|\bslowking\b)).*\b(snorlax|wailord|copperajah|coalossal|rhyperior|torterra|mamoswine|hippowdon|golurk|avalugg|steelix|onix|tyranitar|gigalith|dondozo|stakataka|melmetal|regigigas|golem|aggron|hariyama|camerupt|bronzong|groudon|kyogre|guzzlord|celesteela|cetitan|garganacl|iron hands|great tusk|ting-lu|mudsdale|walrein|beartic|lapras|dialga|giratina|eternatus|heatran|solgaleo|alolan exeggutor|gyarados)\b/i,
+    // Saverio (Wunsch von Jan, 01.01.2027: Champion mit Psycho-Image und nur vier schweren, großen, langsamen Pokémon, Bizarroraum für sein Team, bis die Hälfte davon besiegt ist; Figur von Claude gewählt). Kein besonderes Pokémon (Jan), deshalb ace leer und kein Animatic. mons = Kolosse, schwer = Rückzug mindestens 3. aus: vier zufällige der neun stärksten, denn die Liste ist viel länger als bei den anderen
+    saverio: { name: 'Saverio', title: 'Champion', sub: 'Der Psycho-Magier aus Galar', card: 'de/swsh/swsh6/187', emoji: '👑', n: 4, ace: [], schwer: 3, aus: 9,
+      mons: /^(?!.*&).*\b(snorlax|wailord|copperajah|coalossal|rhyperior|torterra|mamoswine|hippowdon|golurk|avalugg|steelix|onix|tyranitar|gigalith|dondozo|stakataka|melmetal|regigigas|golem|aggron|hariyama|camerupt|bronzong|groudon|kyogre|guzzlord|celesteela|cetitan|garganacl|iron hands|great tusk|ting-lu|mudsdale|walrein|beartic|lapras|dialga|giratina|eternatus|heatran|solgaleo|alolan exeggutor|gyarados)\b/i,
       quote: 'Du hältst dich für schnell? Wie drollig. In meinem Raum kommt der Langsamste zuerst ans Ziel!', win: 'Unmöglich! Meine Kugeln sind gefallen, mein Hut sitzt schief, und der neue Champion bist du.', lose: 'Hast du es gespürt? Die Zeit selbst stand auf meiner Seite. Versuch es in Ruhe noch einmal!',
       extra: karten(`
 sm10-106|sm|Muramura|Stakataka|Fighting|120|110|Kopfüber|Top Down|4|Grass|Rare|Basic|
