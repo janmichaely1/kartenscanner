@@ -1927,7 +1927,7 @@
       if (d.sunR && this.env && this.env.wx && this.env.wx.k === 'sun') d = { ...d, r: d.r * d.sunR, vis: 'bloomSun' }; // Riesenblüte: bei Sonne größer, blüht prächtiger
       if (d.wetterT && this.env && this.env.wx && /^(rain|storm)$/.test(this.env.wx.k)) d = { ...d, chargeT: d.wetterT }; // Donner: bei Regen und Gewitter schneller geladen
       if (a.sk) d = this.skCast(a, d);
-      let b = a.tgt; a.lastD = a.def;
+      let b = a.tgt; a.lastD = a.def; (a.einsatz = a.einsatz || {})[d.n] = 0; // so viele Gegner hat dieser Einsatz schon besiegt (Auftrag Doppelschlag)
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
       if (d.sunCd && this.env && this.env.wx && this.env.wx.k === 'sun') more -= Math.min(d.sunCd, a.cd - 1); // Solarstrahl: bei Sonne kürzer
       a.next = t + (a.cd + more) * (a.sk ? this.skCd(a) : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + rnd() * 0.1); // Lähmung: 30 % längere Abklingzeit
@@ -2976,7 +2976,7 @@
       }
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
-        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
+        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; const E = a.einsatz, n = (kind === 'hit' || kind === 'crit') && this.hitDef && this.hitDef.n; if (E && n in E && this.isFoe(a, b) && ++E[n] % 2 === 0) a.doppelN = (a.doppelN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
         if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker

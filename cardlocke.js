@@ -678,8 +678,9 @@
   function packTypes(run, ranked) { const n = {}; for (const c of ranked) if (cardOpen(c, run.stage)) n[c.type] = (n[c.type] || 0) + 1; return Object.keys(n).filter(t => n[t] >= 3); }
   function openBooster(run, ranked, rnd, boost) {
     if (boosterGlow(run, ranked, rnd)) { run.event = null; run.offer = null; run.only = 'glow'; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return run.only; }
-    const ts = packTypes(run, ranked); if (!ts.length || !run.event || run.event.type !== 'booster') return null;
-    run.event = null; run.offer = null; run.only = pickOne(ts, rnd); run.phase = 'pick';
+    const e = run.event, ts = packTypes(run, ranked); if (!e || e.type !== 'booster' || !ts.length && !e.pk) return null;
+    if (e.pk) run.box = true; // Lohn eines Auftrags: neue Tüte wie am Glücksautomaten, nicht resealed
+    run.event = null; run.offer = null; run.only = e.pk === 'gold' || !ts.length ? 'gold' : pickOne(ts, rnd); run.phase = 'pick';
     makeOffer(run, ranked, rnd, boost); return run.only;
   }
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
@@ -748,6 +749,7 @@
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
+    if (!run.event && (run.packs || []).length && run.team.length) { run.event = { type: 'booster', pk: run.packs.shift(), glow: false }; if (!run.packs.length) delete run.packs; } // Booster als Lohn eines Auftrags
     if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
@@ -1111,7 +1113,7 @@
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
-    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch) && popFind(run) ? 'event' : 'fight';
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch || run.packs) && popFind(run) ? 'event' : 'fight';
     return 'fallback';
   }
   function endEvent(run) {
@@ -2163,16 +2165,17 @@
   function aufPlan(run, idx) { const l = run.auf && run.auf.lohn; if (!l || !l.plan || !planOk(run, idx)) return false; at(run, idx).level = planZiel(run); AU.weiter(run); return true; }
   function aufOpts(run, P, rnd) {
     const alle = [...run.team, ...(run.bank || [])], art = m => typenVon(m, P);
-    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage, run).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, fossil: fossilLage(run, new Set(), rnd).da(), plan: planZiel(run) - Math.min(...alle.map(m => m.level)) >= PLAN_AB, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), schaetze: B.AR.schaetze(run.arena),
+    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage, run).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, fossil: fossilLage(run, new Set(), rnd).da(), plan: planZiel(run) - Math.min(...alle.map(m => m.level)) >= PLAN_AB, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), futter: run.team.some(m => m.berry || m.berry2), schaetze: B.AR.schaetze(run.arena),
       evo: run.stage < EVENT_END && alle.some((m, i) => stoneTargets(run, i < run.team.length ? i : run.team.length - 1 - i, P).length > 0) };
   }
   function aufAngebot(run, poolMap, rnd) { return AU.angebot(run, aufOpts(run, poolMap || {}, rnd), rnd); }
   // Lohn: Energie und Skills gibt es sofort, Level verteilt man danach. Sind keine 2 Zweige mehr offen, gibt es für jeden fehlenden Skill 2 Level
-  function aufLohn(run, l, rnd, sets) { giveEnergy(run, l.en); if (l.fo) { const t = fossilGib(run, sets || new Set(), rnd); if (t) l.fot = t; else { delete l.fo; l.lv = l.bon = 2; } } if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
+  // Booster warten in run.packs, bis kein anderes Event ansteht (popFind): nach der Kartenwahl der Stufe, vor dem nächsten Kampf
+  function aufLohn(run, l, rnd, sets) { giveEnergy(run, l.en); if (l.pk) (run.packs = run.packs || []).push(l.pk); if (l.fo) { const t = fossilGib(run, sets || new Set(), rnd); if (t) l.fot = t; else { delete l.fo; l.lv = l.bon = 2; } } if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
   function aufKampf(run, q, rnd, sets) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); if (q.beeren) run.beerN = (run.beerN || 0) + q.beeren; const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd, sets); if (q.won) AU.stufe(run, rnd); return L; }
   function aufStand(run, rnd, sets) { return AU.stand(run).map(l => aufLohn(run, l, rnd, sets)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
-  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); return true; }
+  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); if (run.packs && run.phase === 'fight' && !duel(run) && popFind(run)) run.phase = 'event'; return true; }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (BOOSTS[k].stufen ? itemStufe(run, k) < BOOSTS[k].stufen : (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
