@@ -13,6 +13,7 @@
   const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede; // Edelsteine: Granforgita und Zobiris
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
+  const LATI = typeof module !== 'undefined' && module.exports ? require('./lati.js') : root.Lati; // Latias und Latios
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
@@ -37,16 +38,18 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
-  // Hoenn und Sinnoh folgen später: hier ergänzen. Bis dahin bleibt der Run nach dem zweiten Champion in Johto
-  const REGIONEN = { 1: 'Kanto', 2: 'Johto' }, REGION_MAX = 2, regionVon = run => (run && run.region) || 1;
+  // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
+  const REGIONEN = { 1: 'Kanto', 2: 'Johto', 3: 'Hoenn' }, REGION_MAX = 3, regionVon = run => (run && run.region) || 1;
   // spaet: Arenen und Mogelbäume, die es bis v789 ab Stufe 100 gab, kommen jetzt ab Region 2. Der normale Modus verlässt Kanto nie, dort bleibt es bei Stufe 100
   const spaet = (run, stage = run ? run.stage : 1) => regionVon(run) > 1 || (stage >= EVENT_END && !(run && run.mode === 'nuzlocke'));
   // Anteile der Events ab Johto in % (Jan, 31.12.2026), Summe 100: Steine 5 und Wundertausch 2 (Jan, 01.01.2027), keine legendäre Begegnung (dafür Raikou, Entei und Suicune), das Pokémon-Center (shop) bekommt den Rest
   const JOHTO_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
-  const eventPct = (k, stage, run) => regionVon(run) > 1 ? JOHTO_PCT[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
+  // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen, dafür das Trickhaus mit 5. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
+  const HOENN_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, weg: 1 }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
+  const eventPct = (k, stage, run) => regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul, run) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage, run) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage, run), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
     const mehr = M.reduce((a, k) => a + mul[k] * w(k), 0), rest = sum - M.reduce((a, k) => a + w(k), 0), f = M.length && rest > 0 && mehr < sum ? (sum - mehr) / rest : 1, g = k => f === 1 ? w(k) : M.includes(k) ? mul[k] * w(k) : f * w(k);
@@ -736,6 +739,7 @@
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
+    if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
     if (!run.event && run.foNoch && run.team.length) { delete run.foNoch; if (fossilDran(run)) run.event = { type: 'fossil' }; } // im Labor liegt noch ein Fossil, das erwachen kann
@@ -760,7 +764,7 @@
   // Erst ab Johto (Jan, 31.12.2026): Überreste, Steinbrustpanzer, Reif der Tapferkeit. Was man schon trägt, bleibt
   const JOHTO_ITEMS = new Set(['leftovers', 'plate', 'valor']), itemDa = (run, k) => !JOHTO_ITEMS.has(k) || regionVon(run) > 1;
   const lootKeys = run => Object.keys(ITEMS).filter(k => !ITEMS[k].life && itemDa(run, k));
-  function nextPhase(run) { popFind(run); run.offer = null; delete run.only; delete run.box; delete run.leg; run.phase = run.event ? 'event' : 'fight'; }
+  function nextPhase(run) { popFind(run); run.offer = null; delete run.only; delete run.box; delete run.leg; run.phase = run.event ? 'event' : 'fight'; latiZurueck(run); }
   // Kartenwahl: gleiche Karte (auch in anderer Seltenheit, siehe gleicheKarte) = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
   function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx, poolMap) { // poolMap: nötig, damit sich ein eigenes Pokémon zu der Karte entwickeln kann
     run.bank = run.bank || [];
@@ -959,14 +963,17 @@
     const c = curve(run.stage, run), kt = ranked.filter(x => x.type === g.type), list = kt.length >= 3 ? kt : typPool(ranked, g.type, 3);
     return giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => gymMon(run, x, rnd)), rnd);
   }
+  function eliteFoe(run, e, rnd) { // Karte e als Elite-Pokémon, mit einer zweiten, starken Attacke
+    const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) };
+    return { id: e.id, level: eliteLevel(run), elite: true, hpMul: ELITE_HP, moves: [null, mv] };
+  }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage, run);
     if (run.beg && run.beg.team) return run.beg.team.map(e => ({ ...e })); // Begegnung: Gegner stehen fest
     if (run.geist || run.rival || run.rocket) return (run.geist || run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, vierfache KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
-      const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
-      return [{ id: e.id, level: eliteLevel(run), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
+      return [eliteFoe(run, e, rnd)];
     }
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
@@ -987,7 +994,7 @@
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}, xp: {id: zusätzliche Erfahrung für Gegner ab Level 10}}
   function afterWin(run, res, rnd) {
     const won = run.stage, geist = run.geist, wasGym = !!run.gym, wasElite = !!run.elite && !geist; // Geist: Arenaleiter oder Elite dieser Stufe kommen danach
-    const levelUps = [];
+    const levelUps = []; platteGesehen(run);
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
@@ -1019,7 +1026,7 @@
     if (run.elite) markSeen(run, 'elite');
     run.event = event; run.gymNext = gymNext;
     if (!event && !gymNext && !run.elite && !geist && !reist) begRoll(run, rnd);
-    const arenaChanged = reist ? null : rollArena(run, rnd);
+    const arenaChanged = reist ? null : rollArena(run, rnd); if (!reist) platteNeu(run, rnd);
     run.geist = null;
     if (wasGym || (geist && run.snatch)) popFind(run); // Geist: sein Pokémon kommt statt der Kartenwahl
     run.phase = wasGym || (geist && run.event) ? (run.event ? 'event' : 'fight') : 'pick';
@@ -1042,7 +1049,7 @@
       const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; lv.push([m.id, alt, neu]); // auf0: Der Stand des Auftrags „Aufstieg“ bleibt
     }
     if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
-    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg;
+    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte;
     return run.ankunft = { n, lv }; // zeigt das Spiel einmal an, dann ankommen()
   }
   function ankommen(run) { if (!run.ankunft) return false; delete run.ankunft; return true; }
@@ -1054,19 +1061,23 @@
     const L = run.live; if (!L) return null; delete run.live;
     const ko = new Set(run.mode === 'nuzlocke' ? L.ko : []);
     if (ko.size && ko.size >= L.n && !run.rival && !run.rocket && !run.beg) { fightDone(run); run.phase = 'over'; return { over: true, dead: [], down: 0 }; } // alle Kämpfer waren schon gefallen: Der Kampf war verloren
+    const sch = []; jiRette(run, [...ko], sch); for (const id of sch) ko.delete(id); // Jirachis Schutz
     run.team = run.team.filter(m => !ko.has(m.id)); if (run.bank) run.bank = run.bank.filter(m => !ko.has(m.id));
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     let down = 0; for (const m of [...run.team, ...(run.bank || [])]) if (m.level > 1) { m.level--; down++; }
-    if (!run.team.length) { run.rival = run.rocket = null; delete run.beg; delete run.foes; run.phase = 'pick'; } // Rivale oder Team Rocket hat alle besiegt: erst neue Karte wählen
-    return { over: false, dead: [...ko], down };
+    if (!run.team.length) { run.rival = run.rocket = null; if (run.latiZu) run.event = run.latiZu.event; delete run.latiZu; delete run.beg; delete run.foes; run.phase = 'pick'; } // Rivale oder Team Rocket hat alle besiegt: erst neue Karte wählen
+    return { over: false, dead: [...ko], down, sch };
   }
   // Untergrund (Wunsch des Nutzers): kein Event aus dem Topf, sondern bei jedem Arenawechsel zu 10 %. Mit Wegekreuz steht er stattdessen zu 20 % an Stelle der zweiten Arena. Danach geht es in der neuen Arena weiter
   const DIG_RATE = 0.1, DIG_CROSS = 0.2;
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
-  const arenaDa = (run, k) => arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
+  // Ab Hoenn gibt es nur noch die Arenen der Region und die vier Standard-Maps, die halb so oft kommen (Jan, 01.01.2027). Kanto und Johto behalten vorerst ihre Auswahl. REGION_DAZU: ältere Arenen, die auch zur Region gehören
+  const STANDARD_ARENEN = ['route', 'forest', 'cave', 'classic'], REGION_DAZU = { 3: ['wreck'] };
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const arenaEigen = (run, k) => arenaRegion[k] === regionVon(run) || (REGION_DAZU[regionVon(run)] || []).includes(k);
+  const arenaDa = (run, k) => regionVon(run) > 2 ? arenaEigen(run, k) || STANDARD_ARENEN.includes(k) : arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
-  function losArena(run, ids, rnd) { const w = k => arenaRegion[k] === regionVon(run) ? 2 : 1; let x = rnd() * ids.reduce((a, k) => a + w(k), 0); return ids.find(k => (x -= w(k)) < 0) || ids[ids.length - 1]; }
+  function losArena(run, ids, rnd) { const w = k => arenaEigen(run, k) ? 2 : 1; let x = rnd() * ids.reduce((a, k) => a + w(k), 0); return ids.find(k => (x -= w(k)) < 0) || ids[ids.length - 1]; }
   function zweiOrte(run, ids, rnd) {
     const a = losArena(run, ids, rnd), b = losArena(run, ids.filter(k => k !== a), rnd);
     delete run.arenaDig; if (rnd() < DIG_CROSS) { run.arenaDig = b; run.arenaChoice = [a, 'dig']; } else run.arenaChoice = [a, b]; run.arenaUp = null; return a; // arenaDig: dort kommt man nach dem Untergrund heraus
@@ -1091,12 +1102,14 @@
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
-    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || run.snatch) && popFind(run) ? 'event' : 'fight';
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch) && popFind(run) ? 'event' : 'fight';
     return 'fallback';
   }
   function endEvent(run) {
     const e = run.event;
     if (run.fundZu && e && e.found === 'schatz') return fundWeiter(run);
+    if (run.latiZu && !run.beg && e && e.lati) { run.event = null; latiZurueck(run); return; }
+    if (e && e.type === 'jirachi' && !e.wz) { if (e.w && !e.w.items && !e.w.L) e.wz = true; run.phase = 'event'; return; } // nach dem Wunsch kommt Jirachi selbst
     if (e && e.type === 'wheel' && e.spin && !e.zwei && run.team.length && neutral(run, 'Nrd')) { run.event = { type: 'wheel', zwei: true }; run.phase = 'event'; return; } // neutraler Skill: noch einmal drehen
     if (e && e.type === 'shop' && e.neu && !e.found && !e.rocket && e.items.length && (e.zwei | 0) + 1 < shopN(run)) { e.zwei = (e.zwei | 0) + 1; /* so viele hat man schon, bis v640 true */ e.pick = null; delete e.swap; delete e.neu; run.phase = 'event'; return; } // neutrale Skills: noch ein Item
     run.event = e && e.nach || null; if (popFind(run) || run.event) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
@@ -1254,6 +1267,28 @@
     delete t.hp[k]; t.hab.push(k); const leg = { id: c.id, level: trioLevel(run), shiny: false, ani: true, mv: t.mv[k] || null };
     return run.snatch = { leg, from: c.kurz, trio: k };
   }
+  // Latias und Latios (Jan, 01.01.2027; Karten und Ablauf im Kampf: lati.js). Einer von beiden schaut in 5 % der normalen Kämpfe zu, nur in Region 3 (Hoenn). Jeder Tipp auf ihn: 10 % Chance auf eine Herausforderung.
+  // Dann kommt er direkt nach dem Kampf als Elite-Pokémon (run.beg, art 'lati'), noch vor Kartenwahl und Event. run.latiZu merkt sich so lange, wie es danach weitergeht. Besiegt: Er kommt mit, ohne Elite-Werte
+  // Er schillert immer und ist zu 5 % Animatic, das sieht man schon beim Zuschauen. run.lati = { hab: [gefangene] }. Wer verliert, kann ihn später wieder treffen
+  const LATI_AB = 3, LATI_P = 0.05, LATI_ANI = 0.05;
+  function latiLos(run, rnd) { // vor einem normalen Kampf: wer zuschaut, meistens keiner
+    if (regionVon(run) !== LATI_AB || run.geist || run.elite || run.beg || duel(run)) return null;
+    const L = Object.keys(LATI.TIERE).filter(k => !(run.lati && run.lati.hab || []).includes(k)); return L.length && rnd() < LATI_P ? pickOne(L, rnd) : null;
+  }
+  function latiGast(run, k, rnd) { const c = LATI.TIERE[k]; return { ...c, id: 'w1:' + c.id, cid: c.id, tier: k, owner: '', team: 'w', level: 1, elite: true, shiny: true, animatic: rnd() < LATI_ANI }; } // elite: große Karte
+  function latiRuf(run, k, ani, rnd) { // nach der Auswertung des Kampfs: Die Herausforderung kommt vor allem anderen
+    const c = LATI.TIERE[k]; if (!c || run.phase === 'over' || run.beg || !run.team.length) return null;
+    const e = { ...eliteFoe(run, c, rnd), shiny: true }, mv = ani && animaticMove(c, rnd, run); if (ani) { e.animatic = true; if (mv) e.moves = [null, mv]; } // Animatic: Die zweite Attacke behält er
+    run.gast = { ...(run.gast || {}), [c.id]: c }; run.latiZu = { phase: run.phase, event: run.event || null, boost: run.boost || null }; run.event = run.boost = null; run.phase = 'fight';
+    return run.beg = { art: 'lati', tier: k, ...(ani ? { ani, mv } : {}), team: [e] };
+  }
+  function latiEnde(run, won, rnd, b) { // Sieg: Er will mit
+    if (!won) return null; const c = LATI.TIERE[b.tier], t = run.lati = run.lati || { hab: [] }; if (!t.hab.includes(b.tier)) t.hab.push(b.tier);
+    run.event = { type: 'snatch', lati: b.tier, from: c.kurz, leg: { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: true, ...(b.ani ? { ani: true, mv: b.mv } : {}) } }; return null;
+  }
+  function latiZurueck(run) { // weiter, wo der Kampf davor aufgehört hat: Kartenwahl, Event oder nächste Stufe
+    const z = run.latiZu; if (!z || run.beg) return false; delete run.latiZu; run.event = z.event; run.boost = z.boost; run.phase = !run.team.length ? 'pick' : z.phase === 'fight' && popFind(run) ? 'event' : z.phase; return true;
+  }
   const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_LV = 0.9, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
   const geistChance = platz => platz >= GEIST_AB2 ? GEIST_RATE2 : GEIST_RATE; // Plätze 11 bis 20: 33 %, davor 50 % (Jan, 30.12.2026)
   // Nach jedem Kampf gegen einen Geist, gewonnen oder verloren, kommt 3 Stufen lang keiner (Jan, 30.12.2026). Gezählt in Siegen wie bei resting. vor: so viele Stufen vorausgeschaut
@@ -1398,15 +1433,19 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
+  const REGI_REGION = 3, PLATTE_RATE = 0.05, KAMMER_RATE = 0.097; // Kammer: nur auf Stufen ohne Event, Arenaleiter und Elite gewürfelt, das sind zusammen rund 5 % je Stufe (tools/kammer-pruefen.js misst es)
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
-    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
+    kammer: { wenn: run => regiBekannt(run).length > 0, rate: KAMMER_RATE, n: 'Versiegelte Kammer', je: run => { const a = kammerArt(run), R = REGIS[a]; return R ? { arena: 'kammer-' + a, gegner: R.n, karten: () => [R.karte] } : {}; }, ende: kammerEnde },
+    lati: { je: run => { const n = (LATI.TIERE[(run.beg || {}).tier] || {}).kurz; return { n, gegner: n }; }, ende: latiEnde }, // gleich nach dem Kampf, in der Arena des Runs (latiRuf)
+    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
+    trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde } // normales Event in Hoenn (HOENN_PCT)
   };
-  const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
+  const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kammer: welches Regi)
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
-    let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
+    const L = Object.keys(BEGEGNUNG).filter(k => (BEGEGNUNG[k].wenn ? BEGEGNUNG[k].wenn(run) : run.stage >= BEGEGNUNG[k].from) && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); if (k === 'kammer') run.regi.da = pickOne(regiBekannt(run), rnd); return run.begDa = k; }
     return null;
   }
   // Ende des Kampfs einer Begegnung: Erfahrung zählt, sonst wie bei Team Rocket
@@ -1420,8 +1459,43 @@
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
     const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
-    run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
+    if (run.event || !latiZurueck(run)) run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
+  }
+  // ---- Versiegelte Kammer (Jan, 31.12.2026), ab Hoenn (dritte Region) ---- Auf jeder normalen Map kann eine Platte im Boden liegen: Stein für Regirock, Eis für Regice, Metall für Registeel, darauf ein Muster aus neun Punkten.
+  // Hat man die Stufe mit der Platte gewonnen, kann später die passende Kammer kommen. Dort drückt man das Muster und kämpft gegen das Regi. Falsches Muster: Kammer zu, bis eine neue Platte mit neuem Muster kommt. Jedes Regi nur einmal je Run
+  // Freigeschaltet, sobald run.region (Nummer der Region, kommt mit dem Regionen-Update) 3 ist. run.platte = { art, m } liegt auf der Map dieser Stufe · run.regi = { stein: { m: bekanntes Muster } oder { fertig: 1 }, …, da: Kammer, die gerade kommt }
+  const regiCard = (id, name, type, hp, dmg, atk, atkEn, rarEn, weak, resist) => ({ id, name, en: name, img: TCG + 'de/sv/' + id.replace('-', '/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 3, weak, resist, rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const REGIS = {
+    stein: { n: 'Regirock', platte: 'Steinplatte', karte: regiCard('sv09-082', 'Regirock', 'Fighting', 130, 120, 'Durchbrechendes Lasso', 'Breaching Lariat', 'Rare', ['Grass'], []) },
+    eis: { n: 'Regice', platte: 'Eisplatte', karte: regiCard('sv09-042', 'Regice', 'Water', 120, 90, 'Blizzard', 'Blizzard', 'Uncommon', ['Metal'], []) },
+    metall: { n: 'Registeel', platte: 'Metallplatte', karte: regiCard('sv08-125', 'Registeel', 'Metal', 130, 60, 'Wuthammer', 'Raging Hammer', 'Uncommon', ['Fire'], ['Grass']) }
+  };
+  const inHoenn = run => run.region === REGI_REGION, regiStand = (run, a) => (run.regi || {})[a] || {};
+  const regiBekannt = run => inHoenn(run) ? Object.keys(REGIS).filter(a => regiStand(run, a).m && !regiStand(run, a).fertig) : [];
+  const kammerArt = run => run.beg ? run.beg.regi : (run.regi || {}).da;
+  const isRegi = (c, a) => new RegExp('\\b' + REGIS[a].n + '\\b', 'i').test(nameOf(c));
+  const platteDa = run => run && run.platte && !run.beg && kampfArena(run) === (run.arena || 'classic') ? run.platte : null; // liegt gerade sichtbar auf der Map (nicht in Stadien und Begegnungen)
+  function regiMuster(rnd) { const L = [0, 1, 2, 3, 4, 5, 6, 7, 8], n = rnd() < 0.5 ? 4 : 5, an = new Set(); while (an.size < n) an.add(L.splice(Math.floor(rnd() * L.length), 1)[0]); return Array.from({ length: 9 }, (_, i) => an.has(i) ? '1' : '0').join(''); }
+  // Neue Stufe: zu 5 % liegt eine Platte da, auch wenn noch eine Kammer aussteht (Jan, 01.01.2027). Das Regi ist zufällig; kennt man sein Muster schon, zeigt die Platte es noch einmal
+  function platteNeu(run, rnd) {
+    if (!inHoenn(run)) return null; if (run.platte) return run.platte; const L = Object.keys(REGIS).filter(a => !regiStand(run, a).fertig); if (!L.length || rnd() >= PLATTE_RATE) return null;
+    const art = pickOne(L, rnd); return run.platte = { art, m: regiStand(run, art).m || regiMuster(rnd) };
+  }
+  function platteGesehen(run) { const p = platteDa(run); if (!p) return; (run.regi = run.regi || {})[p.art] = { m: p.m }; delete run.platte; }
+  function kammerStart(run) { if (run.beg) return run.beg; const a = kammerArt(run); if (!a || !regiStand(run, a).m) return null; delete run.regi.da; return run.beg = { art: 'kammer', regi: a, an: '000000000' }; }
+  function kammerDruck(run, i) { const b = run.beg; if (!b || b.art !== 'kammer' || b.team || !(i >= 0 && i < 9)) return false; b.an = b.an.slice(0, i) + (b.an[i] === '1' ? '0' : '1') + b.an.slice(i + 1); return true; }
+  function kammerWeg(run) { const b = run.beg; if (!b || b.art !== 'kammer' || b.team) return false; delete run.beg; endEvent(run); return true; } // weggehen: Das Muster gilt weiter, die Kammer kann wiederkommen
+  function kammerPruef(run, ranked, rnd) { // true: richtig, es kommt zum Kampf · false: falsch, Kammer zu · null: noch nichts gedrückt
+    const b = run.beg; if (!b || b.art !== 'kammer' || b.team || !b.an.includes('1')) return null;
+    if (b.an !== regiStand(run, b.regi).m) { run.regi[b.regi] = {}; kammerWeg(run); return false; }
+    const own = teamIds(run), da = new Set(), K = [...ranked, REGIS[b.regi].karte].filter(c => isRegi(c, b.regi) && !da.has(c.id) && da.add(c.id)), frei = K.filter(c => !own.has(c.id)), c = pickOne(frei.length ? frei : K, rnd);
+    b.team = [eliteFoe(run, c, rnd)]; b.karte = c; run.event = null; run.phase = 'fight'; return true;
+  }
+  function kammerEnde(run, won, rnd, b) { // Sieg: Das Regi will mit, wie bei einer legendären Begegnung
+    run.regi[b.regi] = { fertig: 1 }; const c = b.karte, own = teamIds(run); if (!won || own.has(c.id)) return null;
+    run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [c.id, c]]);
+    run.event = { type: 'legend', leg: { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) }, regi: true }; return null;
   }
   // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
   const HAIN_N = 12, HAIN_P = 0.5;
@@ -1442,6 +1516,38 @@
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
   function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
+  // Trickhaus (Jan, 31.12.2026): drei Räume mit je drei Türen. In Raum 1 und 2 führt eine Tür weiter, hinter einer wartet ein Kampf (zählt nicht als Stufe), eine führt zurück zum Eingang. In Raum 3 liegt hinter jeder Tür ein Schatz, eine darf man öffnen
+  // run.beg = { art, raum: 0–2, T: je Raum was hinter den Türen ist, auf: offene Türen in diesem Raum, sieg: [Raum: Schüler besiegt], tipp: Tür, die der Trickmeister nennt, team/tuer: nur während des Kampfs }
+  // Zurück am Eingang sind alle Türen vertauscht. Besiegte Schüler bleiben besiegt, ihre Tür steht dann schon offen: höchstens zwei Kämpfe je Besuch
+  const TRICK_WEG = ['weiter', 'kampf', 'zurueck'], TRICK_SCHATZ = ['item', 'energy', 'candy', 'egg'], TRICK_TIPP = 0.6, TRICK_BONBON = 3, TRICK_ENERGIE = 2;
+  function trickRaum(b, raum, rnd) { // Raum betreten
+    b.raum = raum; b.auf = []; delete b.tipp; if (raum === 2) return;
+    const T = b.T[raum]; if (b.sieg[raum]) b.auf.push(T.indexOf('kampf'));
+    const w = T.indexOf('weiter'), zu = [0, 1, 2].filter(i => i !== w && !b.auf.includes(i)); b.tipp = rnd() < TRICK_TIPP ? w : pickOne(zu, rnd);
+  }
+  function trickNeu(b, rnd) { b.T = [mix(TRICK_WEG, rnd), mix(TRICK_WEG, rnd), b.T ? b.T[2] : mix(TRICK_SCHATZ, rnd).slice(0, 3)]; trickRaum(b, 0, rnd); }
+  function trickStart(run, rnd) { if (!run.beg) { const b = { art: 'trick', sieg: [] }; trickNeu(b, rnd); run.beg = b; } return run.beg; }
+  const trickDa = run => run.beg && run.beg.art === 'trick' && !run.beg.team ? run.beg : null, trickArt = (run, i) => { const b = trickDa(run); return b && !b.auf.includes(i) && b.T[b.raum][i] || null; };
+  function trickWeg(run) { if (!trickDa(run)) return false; run.event = null; delete run.beg; endEvent(run); return true; } // hinausgehen darf man immer
+  function trickTuer(run, i, ranked, rnd) { // Rückgabe { art, … } oder null
+    const b = trickDa(run), art = trickArt(run, i); if (!art) return null;
+    if (art === 'weiter') { trickRaum(b, b.raum + 1, rnd); return { art }; }
+    if (art === 'zurueck') { trickNeu(b, rnd); return { art }; }
+    if (art === 'kampf') { // so viele und so starke Gegner wie in einem normalen Kampf dieser Stufe, möglichst Kampf-Pokémon
+      const c = curve(run.stage, run), K = ranked.filter(x => x.type === 'Fighting'), L = pickIn(K.length >= 6 ? K : ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE); if (!L.length) return null;
+      b.team = L.map(x => ({ id: x.id, level: c.lvl })); b.tuer = i; run.event = null; run.phase = 'fight'; return { art };
+    }
+    const q = { art }; run.event = null; delete run.beg;
+    if (art === 'energy') { q.en = []; for (let j = 0; j < TRICK_ENERGIE; j++) { const t = energyType(run, rnd, q.en[0]) || energyType(run, rnd) || 'Colorless'; q.en.push(t); giveEnergy(run, t); } }
+    if (art === 'egg') q.voll = !winEgg(run, rnd);
+    endEvent(run);
+    if (art === 'item') { q.item = pickItem(lootKeys(run).filter(k => !ITEMS[k].berry), rnd); run.event = { type: 'shop', items: [q.item], pick: q.item, found: 'trick', ...(run.event ? { nach: run.event } : {}) }; run.phase = 'event'; }
+    if (art === 'candy') { run.boost = { offer: [], candy: TRICK_BONBON, next: run.phase }; run.phase = 'boost'; }
+    return q;
+  }
+  function trickEnde(run, won, rnd, b) { // Sieg: zurück in denselben Raum, die Tür steht offen. Niederlage: Man fliegt aus dem Haus
+    if (!won) return null; b.sieg[b.raum] = true; if (!b.auf.includes(b.tuer)) b.auf.push(b.tuer); if (b.auf.includes(b.tipp)) b.tipp = b.T[b.raum].indexOf('weiter'); delete b.team; delete b.tuer; run.beg = b; run.event = { type: 'trick' }; return null;
+  }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
@@ -1590,7 +1696,7 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'fossil', 'safari'].includes(e.type) || !e.leg) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'jirachi', 'fossil', 'safari'].includes(e.type) || !e.leg || e.type === 'jirachi' && !e.wz) return null;
     if (e.type === 'fossil') { const c = FOSSIL_K.find(x => x.id === e.leg.id); if (c) run.gast = { ...(run.gast || {}), [c.id]: c }; } // Kartenwerte: Sein Set ist oft nicht gewählt
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
@@ -1894,7 +2000,7 @@
     // Das stärkere Pokémon gibt Level, Attacken, Item und Kampfstil vor. Glücksautomat-Werte beider zählen zusammen, schillernd und Animatic bleiben, wenn es eine Hälfte war
     L.sort((x, y) => y.m.level - x.m.level || (y.m.kp || 0) - (x.m.kp || 0)); const [a, b] = L, id = c.id, m = { ...a.m, id, level: Math.max(a.m.level, b.m.level), shiny: !!(a.m.shiny || b.m.shiny), kos: (a.m.kos || 0) + (b.m.kos || 0) };
     if (a.m.animatic || b.m.animatic) m.animatic = true;
-    for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k];
+    for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k]; if (b.m.schutz) m.schutz = true;
     const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
     run.atk = run.atk || {}; run.atk[id] = atkPick(run, a.id, rnd);
     // Attacken: die eigene bleibt, dazu kommt eine vom zweiten Typ. Ist kein Platz mehr, fragt das Spiel, welche weicht. Gelerntes der anderen Hälfte geht nicht verloren, sondern wird genauso angeboten
@@ -1976,6 +2082,51 @@
   function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
+  // Sterne (Jan, 31.12.2026): Nur in Hoenn (Region 3) fällt im Kampf manchmal ein Stern auf die Arena, egal auf welcher Map. Wer ihn antippt, bekommt ihn (run.sterne).
+  // Bei 17 schließt sich nach dem Kampf Jirachi an: zu 80 % schillernd, sonst Animatic. Danach zählt es von vorn. Die Regionen sind noch nicht gebaut: bis run.region gesetzt wird, ist das hier aus
+  const STERN_AB = 3, STERN_N = 17, STERN_RATE = 0.2, JI_SHINY = 0.8; // höchstens 1 Stern je Kampf, Chance von Claude: 17 Sterne in rund 85 Kämpfen, wenn man keinen verpasst
+  // Dazu erfüllt es einen Wunsch (Jan, 01.01.2027): Der Zufall lost aus, welcher der sechs es ist und wen er trifft. Nur bei den Schätzen (1 von 3 Items) und beim Überfluss (zweimal 1 von 2 Energien) wählt man
+  const JI_WUENSCHE = ['glanz', 'kraft', 'wissen', 'schatz', 'schutz', 'fluss'], JI_LV = 5, JI_SK = 3;
+  const jiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, rarEn, stars, ex) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [type === 'Metal' ? 'Fire' : 'Psychic'], resist: type === 'Metal' ? ['Grass'] : [], rarEn, stage: 'Basic', evolveFrom: '', stars, ex });
+  const JIRACHI = [ // der Reihe nach, was man noch nicht hat
+    jiCard('30th-155', 'me/30th/155', 'Jirachi-ex', 'Jirachi ex', 'Metal', 160, 150, 'Sternschauer', 'Swift', 'Special illustration rare', 2, true),
+    jiCard('sm11-79', 'sm/sm11/79', 'Jirachi GX', 'Jirachi GX', 'Psychic', 160, 100, 'Sternenschild-GX', 'Star Shield GX', 'Ultra Rare', 0, false),
+    jiCard('swsh12-120', 'swsh/swsh12/120', 'Strahlendes Jirachi', 'Radiant Jirachi', 'Metal', 90, 0, 'Astralunglück', 'Astral Misfortune', 'Radiant Rare', 0, false)
+  ];
+  const sterneN = run => run.sterne || 0, sternVoll = run => sterneN(run) >= STERN_N, sternAn = run => (run.region || 1) === STERN_AB || sterneN(run) >= STERN_N; // Zähler sichtbar
+  const sternWurf = (run, rnd) => (run.region || 1) === STERN_AB && !sternVoll(run) && rnd() < STERN_RATE; // vor jedem Kampf
+  function sternPlus(run) { if (sternVoll(run)) return false; run.sterne = sterneN(run) + 1; return true; }
+  const jiVon = run => { const e = run.event; return e && e.type === 'jirachi' ? e : null; };
+  function jirachiDa(run, rnd, poolMap) { // sobald das Event gezeigt wird
+    const e = jiVon(run); if (!e || e.leg) return false; const ids = teamIds(run), c = JIRACHI.find(c => !ids.has(c.id)) || JIRACHI[0];
+    run.gast = { ...(run.gast || {}), [c.id]: c }; const o = e.leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < JI_SHINY };
+    if (!o.shiny) { o.ani = true; o.mv = animaticMove(c, rnd, run); }
+    return true;
+  }
+  const jiMatt = (run, P) => run.team.filter(m => P[m.id] && !m.shiny && !B.isShinyRar(mitRar(P[m.id], m))); // wer noch schillern kann
+  const jiKann = (run, P) => JI_WUENSCHE.filter(k => k === 'glanz' ? jiMatt(run, P).length : k === 'wissen' ? freeTypes(run).length >= JI_SK : k === 'schutz' ? run.mode === 'nuzlocke' && run.team.some(m => !m.schutz) /* sonst stirbt niemand */ : k === 'fluss' ? ST.TYPES.filter(t => typOffen(run, t)).length > 1 : run.team.length);
+  const jiPaar = (run, rnd, P) => { const a = teamEnergy(run, rnd, P), b = a && teamEnergy(run, rnd, P, a); return [a, b].filter(t => t && typOffen(run, t)); };
+  function jiWunsch(run, rnd, P) { // lost aus und erfüllt
+    const e = jiVon(run), L = jiKann(run, P); if (!e || !e.leg || e.w || !L.length) return false; const w = e.w = { k: pickOne(L, rnd) }, wen = M => { const m = pickOne(M, rnd); w.id = m.id; return m; };
+    if (w.k === 'glanz') wen(jiMatt(run, P)).shiny = true;
+    if (w.k === 'kraft') w.lv = wen(run.team).level += JI_LV;
+    if (w.k === 'schutz') wen(run.team.filter(m => !m.schutz)).schutz = true;
+    if (w.k === 'wissen') w.sk = freeSkills(run, JI_SK, rnd);
+    if (w.k === 'schatz') { const K = lootKeys(run); w.items = []; while (w.items.length < 3 && K.length) { const k = pickItem(K, rnd); w.items.push(k); K.splice(K.indexOf(k), 1); } }
+    if (w.k === 'fluss') { w.hab = []; w.L = jiPaar(run, rnd, P); }
+    return true;
+  }
+  function jiItem(run, k) { // danach fragt das Spiel wie bei jedem Fund, wer es trägt
+    const e = jiVon(run); if (!e || !e.w || e.wz || !(e.w.items || []).includes(k)) return false; e.wz = true; run.event = { type: 'shop', items: [k], pick: k, found: 'jirachi', nach: e }; return true;
+  }
+  function jiEnergie(run, i, rnd, P) {
+    const e = jiVon(run), w = e && e.w, t = w && w.L && w.L[i]; if (!t) return false; giveEnergy(run, t); w.hab.push(t);
+    w.L = w.hab.length < 2 ? jiPaar(run, rnd, P) : []; if (!w.L.length) delete w.L; return true;
+  }
+  // Wunsch nach Schutz: m.schutz bleibt, bis es einmal sterben würde. Gibt zurück, wer wirklich stirbt; wen Jirachi rettet, steht in out
+  function jiRette(run, ids, out) {
+    return ids.filter(id => { const m = run.mode === 'nuzlocke' && [...run.team, ...(run.bank || [])].find(m => m.id === id && m.schutz); if (!m) return true; delete m.schutz; if (out) out.push(id); return false; });
+  }
   // Edelsteine (schmiede.js): in Johto nur Granforgita, ab Hoenn je zur Hälfte Zobiris
   const typOffen = (run, t) => energyLeft(run, t) > 0; // fertige Zweige brauchen keine Energie mehr
   function schmiedeStart(run, rnd, poolMap) {
@@ -2167,12 +2318,13 @@
   }
 
   const api = {
+    HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, JI_LV, JI_SK, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiKann, jiWunsch, jiItem, jiEnergie, jiRette, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, LATI_AB, LATI_P, LATI_ANI, latiLos, latiGast, latiRuf, latiZurueck, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
