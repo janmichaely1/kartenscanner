@@ -1973,7 +1973,9 @@ function clTmFacts(mv) {
 }
 // TM lernen (Event und Traineritem): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte. wer: Name des Pokémon, dann steht im Kopf nur die Frage zum Vergleich
 const clTmScene = (mv, body, wer) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-fx="' + mv.k + '" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + (wer ? '<div><h3>Attacke ersetzen?</h3><p>' + esc(wer) + '</p></div>' : '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv)) + '</div><div class="evBody">' + body + '</div></div>'; };
-function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => i === 0 && CL.festMove(s.cardlocke, P[m.id]) ? '' : '<button ' + attr + '="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + back; }
+// Name der Attacke auf Platz i, so wie das Pokémon sie gerade einsetzt (eigene Attacke; Zeitenlärm und Raumschlag erst ab Level 17)
+const clMvVon = (s, m, i) => { const L = m.moves?.length ? m.moves : [null], mv = L[i]; return mv && !Battle.zuFrueh(mv, m.level) ? clMvName(mv) : clFighter(s, { ...m, moves: [mv, ...L.filter((x, j) => j !== i && x)] })?.def.n || ''; };
+function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => i === 0 && CL.festMove(s.cardlocke, P[m.id]) ? '' : '<button ' + attr + '="' + i + '">' + esc(clMvVon(s, m, i)) + '</button>').join('') + '</div>' + back; }
 // Vergleich vor dem Ersetzen (v483): links die alte, rechts die neue Attacke, mit den Werten dieses Pokémon. Kommt immer, bevor eine Attacke verschwindet. Die KI wird nicht gefragt
 let clMvAsk = null; // {a: 'tmrepl' | 'repl' | 'slotrepl' | 'lrn', i: Platz der alten Attacke}
 const clMvVglOn = (a, m) => !!m && clMvAsk?.a === a && (m.moves?.length || 1) > clMvAsk.i;
@@ -2688,7 +2690,7 @@ function clTeamList(s, attr, filter, teamOnly) {
   const row = (m, j, ball) => {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
-    const mv = Battle.isArceus(c) || CL.hasSecond(r, c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''));
+    const mv = Battle.isArceus(c) || CL.hasSecond(r, c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map((_, i) => clMvVon(s, m, i));
     return '<button ' + attr + '="' + j + '">' + clImg(CL.mitRar(c, m), m.shiny, true, m.animatic) + '<span><b>' + esc(c.name) + '</b><span class="muted">' + (ball ? ClArt.ball('ballTag') + ' ' : '') + 'Lv ' + m.level + clMark(m) + '</span><span class="muted tlMv">' + mv.map(esc).join(' · ') + '</span>' + clItemNames(m) + '</span></button>';
   };
   const bank = teamOnly ? '' : (r.bank || []).map((m, bi) => row(m, -1 - bi, true)).join('');
@@ -2713,14 +2715,13 @@ function clLearnPop(s, r, P) {
   const q = r.learnQ[0], m = [...r.team, ...(r.bank || [])].find(x => x.id === q.id), c = P[q.id];
   if (!m || !c) { r.learnQ.shift(); save(); return clRender(); }
   const d = Battle.atk(q.move.k, q.move.tier, q.move.v), first = !q.seen, cur2 = m.moves && m.moves.length ? m.moves : [null];
-  const name = mv => mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || 'eigene Attacke';
   let p = '<div class="evKicker">✨ Neue Attacke! ✨</div><div class="lrnArt"><span class="lrnRays" aria-hidden="true"></span><span class="lrnCard">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true) + '</span></div>' +
     '<h3>' + esc(c.name) + ' will ' + esc(d.n) + ' lernen!</h3><p style="text-align:center"><span class="mv"><i style="background:' + Battle.COL[q.move.k] + '"></i>' + esc(KEY_DE[q.move.k] || q.move.k) + ' · ' + '★'.repeat(q.move.tier) + '</span> <span class="muted">Level ' + (q.level || m.level) + '</span></p>' +
     '<ul class="mvInfo"><li>' + clCdTxt(q.move.k, { k: q.move.k, tier: q.move.tier, ...d }) + '</li>' + Battle.describe(Battle.typed({ k: q.move.k, tier: q.move.tier, ...d }, q.move.k, c)).map(x => '<li>' + eff(x) + '</li>').join('') + '</ul>';
   if (clMvVglOn('lrn', m) && cur2.length > 1) return clPopSet('<h3>Attacke ersetzen?</h3><p class="mvVw">' + esc(c.name) + '</p>' + clMvVgl(s, m, clMvAsk.i, q.move), false, '<div class="clBtns">' + clMvVglBtns() + '</div>');
   let foot;
   if (cur2.length < 2) foot = '<div class="clBtns"><button class="pri" data-lrn="add">Lernen</button><button data-lrn="-1">Nicht lernen</button></div>';
-  else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => i === 0 && CL.festMove(r, c) ? '' : '<button data-lrn="' + i + '">' + esc(name(mv)) + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
+  else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => i === 0 && CL.festMove(r, c) ? '' : '<button data-lrn="' + i + '">' + esc(clMvVon(s, m, i) || 'eigene Attacke') + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
   if (first) { q.seen = true; save(); }
   return clPopSet(p, first, foot);
 }
@@ -3078,7 +3079,7 @@ const clEvCols = n => n < 4 ? 3 : n < 5 ? 4 : n < 7 ? 3 : 4;
 const clEvTile = (m, c, bank, mv) => '<span class="evT">' + clImg(c, m.shiny, false, m.animatic) + '</span><b>' + esc(c.name) + '</b><span class="evLv">' + (bank ? ClArt.ball('ballTag') : '') + '<span>Lv ' + m.level + '</span>' + [m.berry, m.berry2, m.item].filter(k => k && CL.ITEMS[k]).map(k => '<span role="img" aria-label="' + esc(CL.ITEMS[k].n) + '">' + ClArt.itemIcon(k) + '</span>').join('') + (clStil(m.style) ? '<span class="stIn" role="img" aria-label="Kampfstil ' + esc(clStilN(m.style)) + '">' + clStilIco(m.style) + '</span>' : '') + '</span>' + (mv ? '<span class="muted">' + mv + '</span>' : '');
 function clEvTeam(s, attr, filter, moves) { // Team und Pokéball als ganze Karten zum Antippen
   const P = clPoolMap(s), r = s.cardlocke, L = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => !filter || filter(m, j));
-  const mv = (m, c) => (Battle.isArceus(c) || CL.hasSecond(r, c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(v => v ? clMvName(v) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''))).map(esc).join(', ');
+  const mv = (m, c) => (Battle.isArceus(c) || CL.hasSecond(r, c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map((_, i) => clMvVon(s, m, i))).map(esc).join(', ');
   return '<div class="evTeam" style="--n:' + clEvCols(L.length) + '">' + L.map(([m, j]) => { const c = P[m.id] || { name: m.id }; return '<button ' + attr + '="' + j + '">' + clEvTile(m, c, j < 0, typeof moves === 'function' ? moves(m) : moves && mv(m, c)) + '</button>'; }).join('') + '</div>';
 }
 function clEvBg() { // Hintergrund zur gerade sichtbaren Szene
