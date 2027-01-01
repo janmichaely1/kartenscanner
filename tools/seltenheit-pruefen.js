@@ -8,7 +8,7 @@ for (const id of ['30th-R', '30th-G', '30th-B']) {
   const c = K(id, 'RGB Rare'), f = kampf(c), j = B.effHp(c) / B.effHp(com);
   ok(B.rarMul(c) === 2, id + ': Bonus +100 %'); ok(B.rarTier(c.rar) === 5, id + ': Goldrahmen');
   ok(nah(f.maxHp / kampf(com).maxHp / j, 2) && nah(f.dmg / kampf(com).dmg / (B.effDmg(c) / B.effDmg(com)), 2), id + ': doppelte KP und doppelter Schaden im Kampf');
-  ok(nah(f.cdK / kampf(com).cdK, 0.7), id + ': −30 % Abklingzeit im Kampf'); ok(nah(CL.cardChance(c) / CL.cardChance(sar), 0.5), id + ': halb so oft wie Super Art Rare');
+  ok(nah(f.cdK / kampf(com).cdK, 0.7), id + ': −30 % Abklingzeit im Kampf'); ok(Math.abs(CL.cardChance(c) - 0.005) < 1e-9, id + ': Häufigkeit 0,5 %');
 }
 ok(B.rarMul(ar) === 1.5 && nah(kampf(ar).maxHp / kampf(com).maxHp, 1.5), 'Art Rare: +50 %'); ok(B.rarTier(ar.rar) === 4, 'Art Rare: Rahmen lila');
 ok(B.rarMul(sar) === 1.66 && B.rarMul(K('test-4', 'Black White Rare')) === 1.66, 'Super Art Rare und Black White: +66 %'); ok(B.rarMul(K('30th-066', 'Double rare')) === 1, 'anderes Mew: kein Bonus');
@@ -35,8 +35,15 @@ for (const o of [{ ex: true, name: 'Test-ex', en: 'Test ex' }, { name: 'Test V',
   const c = K('test-6', 'Double rare', o), v = K('test-7', 'Rare', { name: 'Test', en: 'Test' }), a = kampf(c), b = kampf(v);
   ok(nah(a.maxHp / b.maxHp, B.effHp(c) / B.effHp(v)) && nah(a.dmg / b.dmg, B.effDmg(c) / B.effDmg(v)), o.en + ': normale KP und normaler Schaden');
 }
-// Häufigkeit je Karte im Vergleich zu einer Common (v708: Mega Attack Rare 35 %, Super Art Rare 2 %)
-for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.6], ['Ultra Rare', 0.4], ['Mega Attack Rare', 0.35, { ex: true }], ['Hyper rare', 0.15], ['Illustration rare', 0.12, { stars: 1 }], ['Classic Collection', 0.06], ['Special illustration rare', 0.02, { stars: 2 }], ['Black White Rare', 0.02], ['Secret Rare', 0.02]]) {
+// Häufigkeit je Karte im Vergleich zu einer Common (Werte seit v847)
+for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4], ['Ultra Rare', 0.33], ['Mega Attack Rare', 0.25, { ex: true }], ['Hyper rare', 0.075], ['Illustration rare', 0.12, { stars: 1 }], ['Classic Collection', 0.05], ['Special illustration rare', 0.015, { stars: 2 }], ['Black White Rare', 0.015], ['Secret Rare', 0.015]]) {
   const w = CL.cardChance(K('test-8', rar, { stars: 0, ...o })); ok(Math.abs(w - soll) < 1e-9, rar + ': Häufigkeit ' + w + ' statt ' + soll);
+}
+// Ausgeloste Gegner ziehen mit denselben Häufigkeiten wie die Kartenwahl (je Sorte 40 Karten, ohne Sperrstufen)
+{
+  const S = [['Common', 1], ['Ultra Rare', 0.33], ['Mega Attack Rare', 0.25], ['Hyper rare', 0.075]], L = S.flatMap(([rar], s) => Array.from({ length: 40 }, (_, i) => ({ ...K('foe' + s + '-' + i, rar, { name: 'Test', en: 'Test' }), rank: 1 }))), z = [0, 0, 0, 0];
+  let x = 7; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 20000; i++) z[+CL.enemies({ stage: 1, team: [], bank: [] }, L, rnd)[0].id[3]]++;
+  S.forEach(([rar, soll], s) => ok(Math.abs(z[s] / z[0] / soll - 1) < 0.12, 'Gegner ' + rar + ': ' + (z[s] / z[0]).toFixed(3) + ' statt ' + soll));
 }
 console.log(n - bad + ' von ' + n + ' Prüfungen bestanden'); process.exit(bad ? 1 : 0);
