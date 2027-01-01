@@ -37,7 +37,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [9, 11.5, 14], safari: [3, 3, 3], /* Safari-Zone (Jan, 31.12.2026): 3 % in Kanto, der Anteil kommt vom Pokémon-Center */ stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [9, 11.5, 14], safari: [3, 3, 3], /* Safari-Zone (Jan, 31.12.2026): 3 % in Kanto, der Anteil kommt vom Pokémon-Center */ stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */, zorua: [0, 0, 0] /* Die falsche Karte: fertig, aber abgeschaltet. Kommt mit Einall (Region 5), dort einen Anteil festlegen */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Hoenn und Sinnoh folgen später: hier ergänzen. Bis dahin bleibt der Run nach dem zweiten Champion in Johto
@@ -711,7 +711,7 @@
   const neuPlus = run => run && run.neuLv || 0; // Glücksautomat „Neue Karten +1 Level“ (Jan, 29.12.2026): gilt den ganzen Run für jede neue Karte, egal woher (Kartenwahl, Begegnung, Beute, Tausch), und stapelt sich
   const LBALL_UP = 2, lballPlus = run => LBALL_UP * (run && run.boosts || []).filter(b => b.k === 'lball').length; // Levelball (Jan, 31.12.2026): je Ball +2 Level, unbegrenzt stapelbar, addiert sich mit Prof. Eich
   const pickLevel = run => newLevel(run) + neuPlus(run) + (neutral(run, 'Nlv') ? 5 : 0) + lballPlus(run); // Nlv und Levelball nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
-  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
+  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her', 'trug']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
   // Jedes Pokémon, das neu dazukommt: Pepper gibt ihm eine zufällige Beere. Bei allen anderen Trainern gibt es keinen zweiten Beerenplatz (Beute eines Geists)
   function neuDabei(run, m, rnd = Math.random) { if (!twoB(run)) delete m.berry2; else if (!m.berry2) putItem(m, pickItem(berryKeys().filter(k => k !== m.berry), rnd), run); return m; }
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
@@ -767,9 +767,9 @@
       return 'add';
     }
     const da = m => gleicheKarte(m.id, pick.id), have = run.team.find(da) || run.bank.find(da) || careMembers(run).find(da); // auch Bank- und Pensions-Karten steigen auf
-    if (have) { const up = ersetzt(run, have, pick.id); if (up) aufwerten(run, have, pick.id); else have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return up ? 'upgrade' : 'levelup'; }
+    if (have) { const up = ersetzt(run, have, pick.id); if (up) aufwerten(run, have, pick.id); else have.level++; if (pick.trug) have.trug = pick.trug; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return up ? 'upgrade' : 'levelup'; }
     const vor = entwicklungVon(run, pick.id, poolMap); if (vor) { entwickle(run, vor, pick.id, poolMap); if (pick.shiny) vor.shiny = true; if (pick.ani) makeAnimatic(vor, pick.mv); nextPhase(run); return 'evolve'; }
-    const spaet = vorstufeVon(run, pick.id, poolMap); if (spaet) { spaet.level++; if (pick.shiny) spaet.shiny = true; if (pick.ani) makeAnimatic(spaet, pick.mv); nextPhase(run); return 'levelup'; } // Karte einer früheren Stufe
+    const spaet = vorstufeVon(run, pick.id, poolMap); if (spaet) { spaet.level++; if (pick.trug) spaet.trug = pick.trug; if (pick.shiny) spaet.shiny = true; if (pick.ani) makeAnimatic(spaet, pick.mv); nextPhase(run); return 'levelup'; } // Karte einer früheren Stufe
     if (run.team.length < MAX_TEAM) { run.team.push(neuDabei(run, fromPick(pick, pick.level || (run.team.length || run.wins ? pickLevel(run) : START_LEVEL)))); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
     if (releaseBankIdx != null && run.bank[releaseBankIdx]) { erben(run, run.bank[releaseBankIdx]); run.bank[releaseBankIdx] = neuDabei(run, fromPick(pick, pick.level || pickLevel(run))); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
     if (toBankNew && run.bank.length < maxBank(run)) { run.bank.push(neuDabei(run, fromPick(pick, pick.level || pickLevel(run)))); nextPhase(run); return 'bank'; }
@@ -1383,7 +1383,7 @@
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
-  const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
+  const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; if (zoruaVon(run)) return [ZORUA]; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
     const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
@@ -1570,7 +1570,8 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'fossil', 'safari'].includes(e.type) || !e.leg) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'fossil', 'safari', 'zorua'].includes(e.type) || !e.leg) return null;
+    if (e.type === 'zorua') run.gast = { ...(run.gast || {}), [ZORUA.id]: ZORUA };
     if (e.type === 'fossil') { const c = FOSSIL_K.find(x => x.id === e.leg.id); if (c) run.gast = { ...(run.gast || {}), [c.id]: c }; } // Kartenwerte: Sein Set ist oft nicht gewählt
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
@@ -1598,6 +1599,21 @@
     if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv; } else if (mv) o.moves = [null, mv]; // mv fehlt nur bei Arceus und Henris Rechter Hand, die haben schon zwei
     return o;
   }
+  // Die falsche Karte (zorua.js, Jan, 01.01.2027): Ein Zorua hat sich als ein Pokémon aus dem Team verkleidet. Wer die Fälschung erkennt, bekommt es, sonst nimmt es das Item des echten mit (ohne Item die Beere).
+  // Es ahmt am liebsten eins nach, das ein Item trägt. Alle drei Fehler gefunden: schillernd. m.trug: Sekunden, die seine Verkleidung im Kampf anhält (Battle.Sim.trugbild), bleibt beim Entwickeln. Werte von Claude
+  const ZORUA_TRUG = 3, ZORUA = { id: 'sv06.5-031', name: 'Zorua', en: 'Zorua', img: TCG + 'de/sv/sv06.5/031/low.webp', type: 'Darkness', hp: 70, dmg: 20, atk: 'Doppelkratzer', atkEn: 'Double Scratch', retreat: 1, weak: ['Grass'], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false };
+  const zoruaVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'zorua' ? e : null; };
+  function zoruaStart(run, rnd) {
+    const e = run.event; if (!e || e.type !== 'zorua') return false; if (e.id && run.team.some(m => m.id === e.id)) return true; if (e.ok != null) return true;
+    const L = run.team.filter(m => m.id !== ZORUA.id), mit = f => L.filter(f), W = [mit(m => m.item), mit(m => m.berry), L].find(l => l.length); if (!W) return false; e.id = pickOne(W, rnd).id; return true;
+  }
+  function zoruaEnde(run, ok, alle, rnd) { // gleich beim Tippen, damit ein Neustart nichts mehr ändert
+    const e = run.event; if (!e || e.type !== 'zorua' || !e.id || e.ok != null) return false; e.ok = !!ok; if (alle) e.alle = true;
+    if (!ok) { const m = run.team.find(m => m.id === e.id), k = m && ['item', 'berry', 'berry2'].find(k => m[k]); if (k) { e.weg = m[k]; delete m[k]; } return true; }
+    const mv = animaticMove(ZORUA, rnd, run); e.leg = { id: ZORUA.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: !!alle || rnd() < shinyRate(run), trug: ZORUA_TRUG, moves: mv ? [null, mv] : [null] };
+    if (rnd() < animaticRate(run)) { e.leg.ani = true; e.leg.mv = mv; } return true;
+  }
+  const zoruaNote = m => m && m.trug ? 'Verkleidung: Fällt eins deiner Pokémon unter 50 % KP, sieht es einmal im Kampf ' + m.trug + ' s lang aus wie dein stärkstes. Alle Gegner greifen dann Zorua an, es weicht zu 50 % aus' : '';
   // Safari-Zone (Event für Kanto, Jan, 31.12.2026): Sechs Pokémon streifen durchs hohe Gras, gefangen wird im Wurfspiel (safari.js, safari-bild.js). Eins der gefangenen darf man behalten.
   // Zuerst kommen Pokémon, die es in der Safari-Zone der ersten Generation gab, dazu ein seltenes (lila oder Goldrahmen, wenn es eins gibt). Stärke und Sperrstufen wie bei der Kartenwahl, Level wie bei der legendären Begegnung.
   // e.mons = [{ id, level, shiny, …, t: Seltenheit 0–5, st: 'da' gefangen, 'weg' geflohen }], dazu e.kugel, e.koeder, e.stein, e.zeit. e.zahn = Goldzähne gefunden, dafür gibt der Wärter ein Item
@@ -2146,6 +2162,7 @@
   }
 
   const api = {
+    ZORUA, ZORUA_TRUG, zoruaStart, zoruaEnde, zoruaNote,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
