@@ -6,8 +6,8 @@ const kampf = c => new B.Sim([{ ...c, id: 'p0:' + c.id, cid: c.id, team: 'p' }, 
 const sar = K('test-1', 'Special illustration rare', { stars: 2 }), ar = K('test-2', 'Illustration rare', { stars: 1 }), com = K('test-3', 'Common');
 for (const id of ['30th-R', '30th-G', '30th-B']) {
   const c = K(id, 'RGB Rare'), f = kampf(c), j = B.effHp(c) / B.effHp(com);
-  ok(B.rarMul(c) === 2, id + ': Bonus +100 %'); ok(B.rarTier(c.rar) === 5, id + ': Goldrahmen');
-  ok(nah(f.maxHp / kampf(com).maxHp / j, 2) && nah(f.dmg / kampf(com).dmg / (B.effDmg(c) / B.effDmg(com)), 2), id + ': doppelte KP und doppelter Schaden im Kampf');
+  ok(B.rarMul(c) === 4, id + ': Bonus +300 %'); ok(B.rarTier(c.rar) === 5, id + ': Goldrahmen');
+  ok(nah(f.maxHp / kampf(com).maxHp / j, 4) && nah(f.dmg / kampf(com).dmg / (B.effDmg(c) / B.effDmg(com)), 4), id + ': vierfache KP und vierfacher Schaden im Kampf');
   ok(nah(f.cdK / kampf(com).cdK, 0.7), id + ': −30 % Abklingzeit im Kampf'); ok(Math.abs(CL.cardChance(c) - 0.005) < 1e-9, id + ': Häufigkeit 0,5 %');
 }
 ok(B.rarMul(ar) === 1.5 && nah(kampf(ar).maxHp / kampf(com).maxHp, 1.5), 'Art Rare: +50 %'); ok(B.rarTier(ar.rar) === 4, 'Art Rare: Rahmen lila');
@@ -46,7 +46,7 @@ for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4]
   for (let i = 0; i < 20000; i++) z[+CL.enemies({ stage: 1, team: [], bank: [] }, L, rnd)[0].id[3]]++;
   S.forEach(([rar, soll], s) => ok(Math.abs(z[s] / z[0] / soll - 1) < 0.12, 'Gegner ' + rar + ': ' + (z[s] / z[0]).toFixed(3) + ' statt ' + soll));
 }
-// Pokémon-Händler und Wundertausch ziehen ebenso (v894, vorher jede Karte gleich oft)
+// Pokémon-Händler und Wundertausch ziehen ebenso (v896, vorher jede Karte gleich oft)
 {
   const S = [['Common', 1], ['Double rare', 0.4], ['Illustration rare', 0.12, { stars: 1 }], ['Hyper rare', 0.075]], L = S.flatMap(([rar, , o], s) => Array.from({ length: 40 }, (_, i) => ({ ...K('t' + s + '-' + i, rar, { name: 'Test', en: 'Test', ...o }), rank: 0.5 })));
   let x = 11; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, run = () => ({ stage: 20, team: [{ id: 't0-0', level: 5, moves: [null] }], bank: [] });
@@ -54,5 +54,23 @@ for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4]
     const z = [0, 0, 0, 0]; for (let i = 0; i < 20000; i++) z[+zieh()[1]]++;
     S.forEach(([rar, soll], s) => { const h = z[s] / 40 / (z[0] / 39); ok(Math.abs(h / soll - 1) < 0.15, art + ' ' + rar + ': ' + h.toFixed(3) + ' statt ' + soll); }); // die abgegebene Common kommt nicht zurück
   }
+}
+// RGB-Mews in jedem Run (v895): ohne „30 Jahre“ 0,1 % einer Common, nie in der Rangliste der Sets und nie, nur weil sonst nichts übrig ist
+{
+  const TY = ['Fire', 'Water', 'Psychic'], P = {}; for (let i = 0; i < 60; i++) P['x-' + i] = { ...K('x-' + i, 'Common', { name: 'Test' + i, en: 'Test' + i }), hp: 60 + i, type: TY[i % 3], stage: 'Basic' };
+  for (const id of CL.RGB_IDS) P[id] = { ...K(id, 'RGB Rare', { hp: 60, dmg: 10 }), stage: 'Basic', noPool: true, rgbFremd: true };
+  const R = CL.rank(P); ok(R.length === 60 && R.rgb.length === 3, 'fremde RGB-Mews neben der Rangliste'); ok(R.rgb.every(c => Math.abs(CL.cardChance(c) - 0.001) < 1e-9), 'fremdes RGB-Mew: Häufigkeit 0,1 %');
+  const rnd = (x => () => (x = x * 16807 % 2147483647) / 2147483647)(11), lauf = x => ({ ...CL.newRun('nuzlocke'), stage: 60, team: [], bank: [], ...x }), rgb = id => CL.RGB_IDS.includes(id), N = 60000, zahl = f => { let z = 0; for (let i = 0; i < N; i++) z += f().filter(rgb).length; return z; };
+  const soll = 0.003 / 60.003 * 3 * N, z1 = zahl(() => CL.makeOffer(lauf(), R, rnd).map(o => o.id)), z2 = zahl(() => CL.makeOffer(lauf({ only: 'gold' }), R, rnd).map(o => o.id));
+  ok(z1 > 0 && z1 < soll * 2.2, 'Kartenwahl: ' + z1 + ' statt rund ' + soll.toFixed(0)); ok(z2 < soll * 2.2, 'Premium-Booster ohne Goldkarten im Set: ' + z2 + ' statt rund ' + soll.toFixed(0));
+  const klein = CL.rank(Object.fromEntries(Object.entries(P).filter(([id]) => rgb(id) || +id.slice(2) < 2))); let w = 0; for (let i = 0; i < 2000; i++) w += CL.makeOffer(lauf(), klein, rnd).filter(o => rgb(o.id)).length;
+  ok(w < 20, 'zu wenige Karten: RGB-Mew füllt nicht auf (' + w + ')'); ok(CL.legendPool(lauf(), R).length === 0 && CL.legendMeet(lauf(), R, rnd) === null, 'legendäre Begegnung: nur mit Legendären aus den Sets');
+  const drin = CL.rank({ ...P, '30th-R': { ...P['30th-R'], noPool: false, rgbFremd: false } }); ok(Math.abs(CL.cardChance(drin.find(c => c.id === '30th-R')) - 0.005) < 1e-9, 'mit „30 Jahre“: 0,5 %');
+  // Gegner nie mit RGB-Mew: normale, Elite, Arenaleiter, Top 4, Rivalen, Team Rocket, auch wenn „30 Jahre“ gewählt ist
+  const nurRgb = CL.rank(Object.fromEntries(Object.entries(P).filter(([id, c]) => rgb(id) || c.type !== 'Psychic' || +id.slice(2) < 12).map(([id, c]) => [id, { ...c, noPool: false, rgbFremd: false }]))); ok(nurRgb.some(c => rgb(c.id)), 'RGB-Mews im Topf');
+  let da = 0; const zu = L => { da += L.length; ok(L.length && !L.some(e => rgb(e.id)), 'Gegner mit RGB-Mew'); };
+  for (let i = 0; i < 300; i++) { zu(CL.enemies(lauf(), nurRgb, rnd)); zu(CL.enemies(lauf({ elite: true }), nurRgb, rnd)); zu(CL.gymTeam(lauf({ gym: { type: 'Psychic', n: 5 }, champs: [] }), nurRgb, rnd)); zu(CL.gymTeam(lauf({ gym: { top: Object.keys(CL.TOP4).find(k => CL.TOP4[k].type === 'Psychic'), n: 5 }, champs: [] }), nurRgb, rnd)); zu(CL.rivalTeam(lauf(), nurRgb, 'lola', rnd)); zu(CL.rocketTeam(lauf(), nurRgb, rnd)); }
+  ok(da > 3000, 'Gegner gezogen: ' + da);
+  ok(CL.makeOffer(lauf({ only: 'glow', team: [{ id: '30th-G', level: 3, moves: [null] }] }), R, rnd)[0].id === '30th-G', 'leuchtendes Booster: auch ein fremdes RGB-Mew aus dem Team');
 }
 console.log(n - bad + ' von ' + n + ' Prüfungen bestanden'); process.exit(bad ? 1 : 0);

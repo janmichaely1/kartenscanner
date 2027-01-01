@@ -1607,7 +1607,8 @@ async function clPoolIds(s) {
   let ids = new Set(expandSets(setsOf(s).map(x => x.id), sets));
   if (!ids.size) ids = new Set(expandSets([...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))], sets));
   const brief = new Map();
-  for (const c of all.list) if (ids.has(setIdOf(c.id))) brief.set(c.id, c);
+  for (const c of all.list) if (ids.has(setIdOf(c.id)) || CL.RGB_IDS.includes(c.id)) brief.set(c.id, c); // die drei RGB-Mews kommen in jedem Run vor
+  brief.fremd = CL.RGB_IDS.filter(id => brief.has(id) && !ids.has(setIdOf(id)));
   return brief;
 }
 // Kennung aus allen Attacken einer Karte samt Schaden: daran erkennt Cardlocke dieselbe Karte in anderer Seltenheit. Kurz (Prüfzahl), weil der Kartenspeicher knapp ist
@@ -1651,7 +1652,7 @@ async function clLade(L) {
   const P = (clPool[s.lang] = clPool[s.lang] || {});
   const brief = await clPoolIds(s), ids = [...brief.keys()]; let todo = ids.filter(id => !P[id] || (P[id].skip && P[id].v !== 2 && brief.get(id)?.ersatz)); // früher ohne Bild aussortiert: neu prüfen
   const eigen = new Set(clRunIds(s)); todo.sort((a, b) => eigen.has(b) - eigen.has(a)); // Karten des Runs zuerst
-  clPoolIdCache.set(s, ids); clPoolC = null;
+  clPoolIdCache.set(s, ids.filter(id => !brief.fremd.includes(id))); clPoolC = null; // nur die Karten der Sets, RGB-Mews aus einem nicht gewählten Set ergänzt clPoolNeu
   let i = 0, done = ids.length - todo.length, dirty = 0;
   onProg(done, ids.length);
   const jeSet = new Map(); for (const id of todo) { const k = setIdOf(id); if (!jeSet.has(k)) jeSet.set(k, []); jeSet.get(k).push(id); }
@@ -1725,6 +1726,7 @@ function clPoolNeu(s) {
   const P = clPool[s.lang] || {}, out = {};
   const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || []), ...CL.careMembers(s.cardlocke || {})].map(m => m.id)); // eigene Karten (Team, Pokéball, Pension) bleiben sichtbar
   for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && ((P[id].ik === 1 && !Bilder.leer(P[id].img)) || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
+  for (const id of CL.RGB_IDS) if (!out[id] && P[id] && !P[id].skip && ((P[id].ik === 1 && !Bilder.leer(P[id].img)) || team.has(id))) out[id] = { ...Battle.sarFix({ ...P[id], id }), noPool: true, rgbFremd: true };
   for (const c of CL.trainerCards(s.cardlocke?.trainer)) if (!out[c.id] || CL.trainerOf(s.cardlocke).fixed) out[c.id] = { ...c, noPool: !out[c.id] }; // Angler: auch das Garados, zu dem sein Karpador wird
   const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr); // Rivale Christoph bringt sein Flemmli ★ mit
   for (const c of CL.champCards(s.cardlocke)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Champion: seine Karten, die nicht in den Sets sind
@@ -1745,7 +1747,7 @@ const clDarf = s => clActiveFor === s || (runVorZ?.s === s && runVorZ.st !== 'fe
 const clRunIds = s => { const r = homeRun(s); return r ? [...r.team, ...(r.bank || []), ...(r.offer || []), ...(r.foes || [])].map(m => m?.id).filter(Boolean) : []; };
 // Genug da, um den Run zu zeigen? Strenger als clReady, dazu die Karten des Runs selbst (sonst fehlen sie kurz oder das Angebot wird neu gezogen)
 function runVorDa(s) {
-  const P = clPool[s.lang] || {}, ids = new Set(clPoolIdCache.get(s) || []); if (!ids.size || clRunIds(s).some(id => ids.has(id) && !P[id])) return false;
+  const P = clPool[s.lang] || {}, ids = new Set(clPoolIdCache.get(s) || []); if (!ids.size || clRunIds(s).some(id => (ids.has(id) || CL.RGB_IDS.includes(id)) && !P[id])) return false;
   const R = clRank(s); return R.length >= 120 && CL.startReady(s.cardlocke, R); // 120: genug Auswahl für Gegner und Angebote, der Rest lädt weiter
 }
 const runVorSt = s => homeRun(s) ? (runVorZ?.s === s ? runVorZ.st : 'laedt') : 'bereit';
@@ -1910,7 +1912,8 @@ const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity || c?.rar); // Rahme
 const RAR_NAME = ['Normal', 'Ungewöhnlich', 'Selten', 'Sehr selten', 'Episch', 'Legendär']; // Namen der Rahmenstufen grau, grün, blau, gelb, lila, gold (Wunsch des Nutzers)
 // Karteninfos: Typ als Schildchen, Werte nebeneinander, Seltenheit als Wort in der Rahmenfarbe. hp: aktuelle KP im Kampf, mehr: weitere Werte
 const clChips = f => '<span class="tchip">' + clTypDot(f) + esc(typTxt(f)) + '</span>';
-const clRarTxt = c => '<div><dt>Seltenheit</dt><dd class="rarW ' + clRar(c) + '">' + RAR_NAME[+clRar(c).slice(3)] + '</dd></div>';
+const clRarName = c => Battle.isRgbMew(c) ? 'RGB' : RAR_NAME[+clRar(c).slice(3)]; // RGB-Mews sind eine eigene Seltenheit (Jan, 01.01.2027), der Goldrahmen bleibt
+const clRarTxt = c => '<div><dt>Seltenheit</dt><dd class="rarW ' + clRar(c) + '">' + clRarName(c) + '</dd></div>';
 const clWerte = (f, c, hp, mehr) => '<dl class="shStats neben"><div><dt>KP</dt><dd id="clShHp">' + (hp == null ? '' : Math.max(0, Math.round(hp)) + ' / ') + f.maxHp + '</dd></div><div><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></div>' + clWeak(f) + clResi(f) + clAlter(c) + (mehr || '') + clRarTxt(c) + '</dl>';
 // Animatic: Bild lebt. Normale Karten nur im Bildfenster, Full Arts (Art Rare, Ultra Rare, Gold …) auf der ganzen Karte
 const clFull = c => c?.fullArt ?? ((c?.stars || 0) > 0 || CL.rarTier(c?.rarEn || c?.rarity) >= 4); // fullArt: geerbter Rahmen, das Bild selbst kann trotzdem normal sein
@@ -3832,7 +3835,7 @@ function clEventHtml(s, r, P) {
       save();
     }
     const o = e.leg, c = P[o.id];
-    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Legendär, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
+    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', (Battle.isRgbMew(c) ? 'RGB' : 'Legendär') + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Weiterziehen')));
   }
   if (e.type === 'berries') {
