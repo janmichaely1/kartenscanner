@@ -2118,14 +2118,14 @@ function clParty() {
     if (!m) { h += '<div class="pslot empty" aria-hidden="true"><span class="bars"><span class="bar hp"></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"></span><span class="bar ch"></span></span>' : '<span class="bar xp"></span>') + '</span><span class="pfr"></span><span class="pname"></span></div>'; continue; }
     const sel = clSheet?.k === 'card' && clSheet.j === j, swap = clBankSwap != null && !clFightOn;
     const xp = Math.min(1, (m.kp || 0) / CL.kosNeeded(m.level, m.shiny)), css = c && picCss(c, 1);
-    const dead = clFightOn && clDead.has(m.id);
+    const kp = r.beg?.art === 'metro' ? CL.metroKp(r, m.id) : 1, dead = clFightOn && clDead.has(m.id) || !kp; // Kampfmetro: KP aus dem letzten Wagen, Besiegte setzen aus
     h += '<button class="pslot' + (sel ? ' sel' : '') + (swap ? ' swapT' : '') + (m.shiny ? ' shiny' : '') + (m.animatic ? ' ani' : '') + (dead ? ' dead' : '') + '" data-pj="' + j + '" aria-label="' + esc((c?.name || 'Karte') + ', Level ' + m.level + (m.animatic ? ', Animatic' : '') + (swap ? '. Hier tauschen' : '. Infos')) + '">' +
-      '<span class="bars"><span class="bar hp"><i></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
+      '<span class="bars"><span class="bar hp"><i' + (kp < 1 ? ' style="transform:scaleX(' + kp + ')" data-kp="' + kp + '"' : '') + '></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
       '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" style="' + css + '" src="' + esc(c.img) + '">' + (m.animatic ? clAniPortrait(esc(c.img), css) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: erleidet 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clStilBadge(m) + clItemBadge(clHold(m, j)) + clBerryBadge(clHold(m, j)) + clZweiBadge(c && clTrMods(r, c, m)) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
       '<span class="pname">' + (m.animatic ? '<span class="aniName">' + esc(c?.name || '…') + '</span>' : esc(c?.name || '…')) + '</span></button>';
   }
   el.innerHTML = h;
-  el.querySelectorAll('[data-pj]').forEach(b => { clPartyEls[+b.dataset.pj] = { root: b, hp: b.querySelector('.bar.hp i'), ch: [...b.querySelectorAll('.bar.ch i')], pfr: b.querySelector('.pfr'), hpV: 1, nx: [], dur: [], cv: [], dead: false }; });
+  el.querySelectorAll('[data-pj]').forEach(b => { clPartyEls[+b.dataset.pj] = { root: b, hp: b.querySelector('.bar.hp i'), ch: [...b.querySelectorAll('.bar.ch i')], pfr: b.querySelector('.pfr'), hpV: +(b.querySelector('.bar.hp i').dataset.kp ?? 1), nx: [], dur: [], cv: [], dead: false }; });
 }
 const clFlash = (el, c) => { const L = el.classList; if (!L.contains(c)) return L.add(c); L.remove(c); requestAnimationFrame(() => L.add(c)); }; // läuft die Bewegung noch: ein Bild später neu starten, statt das Layout mitten im Bild neu rechnen zu lassen
 const clHold = (m, j) => clFightOn && clFightMap.get(j) || m; // im Kampf zählt, was der Kämpfer gerade trägt
@@ -2529,8 +2529,9 @@ function clFoeTeam(r) {
   return r.gym.team || [];
 }
 function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
+  const metro = r.beg?.art === 'metro'; if (metro && !list) list = r.team.filter(m => CL.metroKp(r, m.id) > 0); // Kampfmetro: Besiegte setzen aus, die anderen behalten ihre KP
   const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, Battle.mitTafel(P[m.id], m.item), P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
+  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, Battle.mitTafel(P[m.id], m.item), P), poisonAdd, potion: tn.potion, cures: tn.cures, ...(metro ? { kpRest: CL.metroKp(r, m.id) } : {}), walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
 }
 // Leerlauf: Team steht in der aktuellen Arena, Fackeln und Wasser bewegen sich; neue Karten springen in den Ring
 const clBegStand = () => cur?.cardlocke?.beg || null; // laufende Begegnung, die Arena malt danach (Beerenhain: welche Beeren noch hängen)
@@ -2539,7 +2540,7 @@ function clIdle() {
   if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor') return; // Safari-Zone: darunter steht die Arena still
   const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), weg = r?.beg?.art === 'weg' ? r.beg : null, wahl = weg && (weg.pick.length ? weg.pick.map(q => [...r.team, ...(r.bank || [])].find(m => m.id === q)).filter(Boolean) : r.team.slice(0, weg.n)), own = r ? clOwnCards(r, P, wahl) : [], geg = weg ? clFoeMk(r, P, weg.team) : []; // zugewachsener Weg: Die Mogelbäume stehen schon vor dem Kampf quer, unten die gewählten Kämpfer
   const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
-  const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
+  const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '') + (f.kpRest || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
   if (!ArenaArt.da(id) && clVor !== id + '!') { if (clVor !== id) { clVor = id; ArenaArt.vor(id).then(() => { if (clVor !== id) return; clVor = id + '!'; clIdle(); }); } return; } // neue Arena erst im Hintergrund malen, das Spiel läuft solange weiter
   clVor = '';
@@ -2779,6 +2780,7 @@ function clRender() {
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !r.event.mons && clLoadDone && !CL.safariStart(r, clRanked, Math.random)) { r.event = CL.rollEvent(r, Math.random); save(); } // zu wenig Karten: anderes Event
   if (Safari.an && (!clSafariDa(r) || clSafE !== r.event)) clSafariZu();
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'metro' && !r.beg) { if (CL.metroStart(r)) clLog('🚇 Die Kampfmetro hält vor dir.', 'gain'); else CL.endEvent(r); save(); }
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2841,7 +2843,7 @@ function clRender() {
   }
   if (r.phase === 'boost' && r.boost) { // Traineritem: Szene über den ganzen Bildschirm, 2 zur Wahl
     const bs = r.boost, first = !bs.seen;
-    if (bs.candy) p = '<div class="ev">' + clEvScene('candy', '#3f9bf0', (bs.fund && P[bs.von]?.img ? clEvFig(clImg(P[bs.von], false, false)) : '') + clTiFig('candy'), bs.fund ? 'Gefunden!' : 'Sonderbonbons', bs.fund ? clFundTxt(P[bs.von], 'bonbon', bs.candy) : 'Noch <b>' + bs.candy + '</b>. Wer bekommt +1 Level?', bs.fund ? 'Wer bekommt +1 Level?' : (n => n < 2 ? '' : n < CL.candyN(r) ? 'Erst bekommt jedes Pokémon eins.' : 'Jedes Mal ein anderes Pokémon.')(r.team.length + (r.bank || []).length), clEvTeam(s, 'data-candy', (m, j) => CL.candyOk(r, j))) + '</div>';
+    if (bs.candy) p = '<div class="ev">' + clEvScene('candy', '#3f9bf0', (bs.fund && P[bs.von]?.img ? clEvFig(clImg(P[bs.von], false, false)) : '') + clTiFig('candy'), bs.fund ? bs.von === 'metro' ? 'Sonderbonbons' : 'Gefunden!' : 'Sonderbonbons', bs.fund && bs.von === 'metro' ? 'Im Koffer: noch <b>' + bs.candy + '</b>' : bs.fund ? clFundTxt(P[bs.von], 'bonbon', bs.candy) : 'Noch <b>' + bs.candy + '</b>. Wer bekommt +1 Level?', bs.fund ? 'Wer bekommt +1 Level?' : (n => n < 2 ? '' : n < CL.candyN(r) ? 'Erst bekommt jedes Pokémon eins.' : 'Jedes Mal ein anderes Pokémon.')(r.team.length + (r.bank || []).length), clEvTeam(s, 'data-candy', (m, j) => CL.candyOk(r, j))) + '</div>';
     else if (bs.tm) {
       const m = clTmRepl != null && CL.at(r, clTmRepl);
       p = '<div class="ev">' + (clMvVglOn('tmrepl', m) ? clMvVglScene(s, m, bs.tm) : clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P, bs.tm), true) + (clTmAlle(r).some(j => CL.canLearn(r, j, P, bs.tm)) ? '' : '<button id="clTmNo">Niemand kann sie lernen: weiter</button>'))) + '</div>';
@@ -2854,6 +2856,7 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
+  if (r.phase === 'event' && r.event?.type === 'metro' && r.beg) return clMetroPop(r);
   if (r.phase === 'event' && r.event?.type === 'safari' && !clLoadDone && !(r.event.mons || [{}]).every(m => P[m.id])) return clPopSet('<div class="hainP"><p class="evKey">Kartenwerte werden geladen …</p></div>');
   if (clSafariDa(r)) return clSafariPop(r, P);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
@@ -2876,6 +2879,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
+    if (r.beg?.art === 'metro') return clPopSet('<div class="wegP meP" style="--ec:#f0b83c"><h3>Kampfmetro, Wagen ' + (r.beg.w + 1) + '</h3><p>' + (r.beg.w === CL.METRO_N - 1 ? 'Hin und Her warten' : r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon wartet' : ' Pokémon warten')) + ' · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
     if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3><p>„Aua!“, ruft der Baum. Moment mal, seit wann rufen Bäume?</p>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
@@ -3629,7 +3633,7 @@ function clEventHtml(s, r, P) {
     const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found || e.type === 'find';
     const sw = it && e.swap != null && CL.heldFor(r, e.swap, e.pick);
     if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (['erbe', 'schatz'].includes(e.found) ? P[e.von]?.img ? clEvFig(clImg(P[e.von], false, false)) : '' : e.found === 'safari' ? '' : e.found === 'dig' ? clEvFig(clEvCard(EV_CARDS.dig[0], 'dig'), '', '', 'foil') : e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
-      clItKurz(e.pick), e.found === 'schatz' ? esc(P[e.von]?.name || 'Dein Pokémon') + ' hat das Item in der Arena gefunden.' : e.found === 'erbe' ? 'Das trug ' + (P[e.von] ? esc(P[e.von].name) : 'dein altes Pokémon') + '.' : e.found === 'legende' ? 'Das trug die andere Hälfte der LEGENDE.' : e.found === 'safari' ? 'Der Wärter der Safari-Zone schenkt es dir für seine Goldzähne.' : e.found === 'dig' ? 'Das hast du ausgegraben.' : e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy', null, m => clNutzt(e.pick, clFighter(s, { ...m, item: e.pick })) ? '' : 'ohne Wirkung') + (loot ? no(e.found === 'erbe' ? 'Wegwerfen' : 'Liegen lassen') : no('Anderes Item', 'clItemBack')));
+      clItKurz(e.pick), e.von === 'metro' ? 'Es lag im Koffer der Kampfmetro.' : e.found === 'schatz' ? esc(P[e.von]?.name || 'Dein Pokémon') + ' hat das Item in der Arena gefunden.' : e.found === 'erbe' ? 'Das trug ' + (P[e.von] ? esc(P[e.von].name) : 'dein altes Pokémon') + '.' : e.found === 'legende' ? 'Das trug die andere Hälfte der LEGENDE.' : e.found === 'safari' ? 'Der Wärter der Safari-Zone schenkt es dir für seine Goldzähne.' : e.found === 'dig' ? 'Das hast du ausgegraben.' : e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy', null, m => clNutzt(e.pick, clFighter(s, { ...m, item: e.pick })) ? '' : 'ohne Wirkung') + (loot ? no(e.found === 'erbe' ? 'Wegwerfen' : 'Liegen lassen') : no('Anderes Item', 'clItemBack')));
     return clEvScene('shop', '#ff7a90', art(), e.gross ? 'Großes Pokémon-Center' : 'Pokémon-Center', (n => (e.zwei ? 'Noch <b>' : 'Such dir <b>') + ['ein Geschenk', 'zwei Geschenke', 'drei Geschenke'][n - 1] + (e.zwei ? '</b> für dich.' : '</b> aus.'))(CL.shopN(r) - (e.zwei | 0)), e.refill && !e.zwei ? (r.boosts || []).filter(b => CL.stufeVon(b)).map(clBoostName).join(' und ') + ' wieder aufgefüllt.' : '', '<div class="evShelf' + (e.gross ? ' gross' : '') + '">' +
       e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + clItKurz(k) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
   }
@@ -3691,7 +3695,7 @@ function clEventHtml(s, r, P) {
       save();
     }
     const o = e.leg, c = P[o.id];
-    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Legendär, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
+    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', (e.metro ? 'Die Karte aus dem Koffer' : 'Legendär') + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Weiterziehen')));
   }
   if (e.type === 'berries') {
@@ -3768,6 +3772,27 @@ function clWegNass(s, r) {
   clRender();
   arena = new Battle.Arena($('clCanvas'), sim, { rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand }); arena.speed = btSpeed; arena.start(); clBackdrop();
 }
+// Kampfmetro (Jan, 01.01.2027): fünf Wagen, zwischen den Kämpfen wird nicht geheilt. Nach jedem Sieg aussteigen oder weiterfahren
+const clMeFach = { candy: ['Sonder\u00adbonbons', () => clBoostIcon({ k: 'candy' })], energy: ['Energie', () => ClArt.energy('Lightning')], item: ['Item', () => ClArt.itemIcon('claw')], energy2: ['Zwei Energien', () => ClArt.energy('Fire') + ClArt.energy('Water')], gold: ['Seltene Karte', () => '<i class="meKa">★</i>'] };
+const clMeKoffer = w => '<div class="meK" role="list" aria-label="Koffer">' + CL.METRO_LOHN.map((k, i) => '<span role="listitem" class="' + (i < w ? 'da' : i === w ? 'nx' : '') + '" aria-label="' + clMeFach[k][0] + (i < w ? ', im Koffer' : ', Wagen ' + (i + 1)) + '"><span class="meI">' + clMeFach[k][1]() + '</span><b>' + clMeFach[k][0] + '</b></span>').join('') + '</div>';
+let clMeAn = null; // Run, der gerade in den nächsten Wagen geht
+function clMetroPop(r) {
+  if (clMeAn === r) return clPopSet('');
+  const w = r.beg.w, fit = CL.metroFit(r), letzt = w === CL.METRO_N - 1, btns = (a, g) => '<div class="clBtns">' + a + g + '</div>';
+  if (!w) return clPopSet('<div class="ev">' + clEvScene('metro', '#f0b83c', clEvFig(clEvCard('sm/sm9/176', 'metro'), '', '', 'foil'), 'Kampfmetro', 'Fünf Wagen, in jedem wartet ein Kampf. <b>Dazwischen wird nicht geheilt.</b>', 'Mit jedem Wagen füllt sich der Koffer. Wer verliert, lässt ihn im Zug.', clMeKoffer(0) + btns('<button id="clMeAus">Weitergehen</button>', '<button class="pri" id="clMeGo">Einsteigen</button>'), 'trader') + '</div>');
+  clPopSet('<div class="wegP meP" style="--ec:#f0b83c"><h3>' + (w >= CL.METRO_N ? 'Endstation!' : 'Wagen ' + w + ' geschafft') + '</h3><p>' + (w >= CL.METRO_N ? 'Hin und Her salutieren: „Bravo! Der Koffer gehört dir.“' : !fit ? 'Dein Team kann nicht mehr kämpfen.' : letzt ? 'Im letzten Wagen warten <b>Hin und Her</b> mit zwei Elite-Pokémon.' : 'Der Schaffner fragt: „Aussteigen oder weiterfahren?“') + '</p>' + clMeKoffer(w) +
+    (w >= CL.METRO_N ? btns('', '<button class="pri" id="clMeAus">Koffer öffnen</button>') : btns('<button id="clMeAus">Aussteigen</button>', '<button class="pri" id="clMeGo"' + (fit ? '' : ' disabled') + '>Weiterfahren</button>')) + '</div>');
+}
+function clMetroGo(s, r) { // erst wird es dunkel, dann beginnt im nächsten Wagen der Kampf
+  if (clMeAn || clFightOn || !CL.metroDa(r) || !CL.metroFit(r) || !clRanked.length) return;
+  const M = ArenaHD.kit.METRO, da = M && arena?.sim.arenaId === 'metro'; clMeAn = r; if (da) M.weiter(); clRender();
+  setTimeout(() => { clMeAn = null; if (cur !== s || s.cardlocke !== r || !clOn() || clFightOn) return; if (!CL.metroWeiter(r, clRanked, Math.random)) return clRender(); save(); clStartFight(); }, da ? M.WEG : 0);
+}
+function clMetroAus(r) {
+  if (clMeAn || clFightOn) return; const q = CL.metroAus(r, clRanked, Math.random); if (!q) return;
+  if (q.n) clLog('🚇 Ausgestiegen nach Wagen ' + q.n + '.', 'gain'); if (q.en.length) { const t = q.en.map(t => TYP_W[t] || t).join('- und ') + '-Energie'; clMsg = { cls: 'win', html: q.en.map(t => ClArt.energy(t, 'msgIco')).join(' ') + ' Aus dem Koffer: ' + esc(t) + '!' }; clBanner(q.en.length + (q.en.length === 1 ? ' Energie' : ' Energien'), t, 'win'); }
+  save(); clRender();
+}
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
   const du = CL.duel(r);
@@ -3777,7 +3802,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
+  clLog(r.beg?.art === 'metro' ? (r.beg.w === CL.METRO_N - 1 ? 'Hin und Her schicken zwei Elite-Pokémon in den Wagen!' : 'Wagen ' + (r.beg.w + 1) + ': ' + foes.length + (foes.length === 1 ? ' Gegner wartet.' : ' Gegner warten.')) : r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
   const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
@@ -3857,11 +3882,11 @@ function clFightEnd(s, sm) {
   halleZaehlen(s, r.lastDmg.list);
   if (r.beg) { // Begegnung: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), B0 = CL.begVon(r);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), B0 = CL.begVon(r); // vor afterBeg: danach kann schon der nächste Gegner gemeint sein
     halleTot(s, lost, stage, geg);
-    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
+    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), rest: Object.fromEntries(mine.filter(f => !f.kopieVon).map(f => [f.cid, f.alive ? f.hp / f.maxHp : 0])) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'metro' && !won ? '<br>' + (rr.b.w ? 'Du musst aussteigen. Der Koffer bleibt im Zug.' : 'Du musst aussteigen.') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
     halleMerken(s); save(); return clRender();
@@ -3962,6 +3987,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clHainWeg') return clHainGo(r);
   if (b.id === 'clSafGo') return clSafariLos(r);
   if (d.saf != null) { CL.safariWahl(r, +d.saf); save(); return clRender(); }
+  if (b.id === 'clMeGo') return clMetroGo(cur, r);
+  if (b.id === 'clMeAus') return clMetroAus(r);
   if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
   if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }

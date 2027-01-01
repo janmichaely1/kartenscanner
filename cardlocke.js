@@ -1378,14 +1378,16 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
+  const METRO_REGION = 5, METRO_RATE = 0.02, METRO_N = 5; // Kampfmetro: ab Einall (fünfte Region), je freier Stufe
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
-    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
+    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
+    metro: { wenn: run => metroAb(run), rate: METRO_RATE, arena: 'metro', n: 'Kampfmetro', je: run => ({ gegner: run.beg && run.beg.w >= METRO_N - 1 ? 'Hin und Her' : 'die Fahrgäste' }), ende: metroEnde }
   };
-  const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
+  const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kampfmetro: wer gerade im Wagen wartet)
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    const L = Object.keys(BEGEGNUNG).filter(k => (BEGEGNUNG[k].wenn ? BEGEGNUNG[k].wenn(run) : run.stage >= BEGEGNUNG[k].from) && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
     return null;
   }
@@ -1399,7 +1401,7 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
-    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
+    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b, res) : null;
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
@@ -1422,6 +1424,40 @@
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
   function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
+  // ---- Kampfmetro (Jan, 01.01.2027), ab Einall (fünfte Region) ---- Fünf Wagen, in jedem ein Kampf, der nicht als Stufe zählt. Zwischen den Wagen wird nicht geheilt: Jedes Pokémon behält seine KP, Besiegte setzen bis zum Ende der Fahrt aus (im Nuzlocke sind sie verloren wie immer).
+  // Nach jedem Sieg kommt etwas in den Koffer, dann fragt der Schaffner: aussteigen oder weiterfahren? Wer verliert, lässt den ganzen Koffer im Zug. Im letzten Wagen warten Hin und Her mit zwei Elite-Pokémon
+  // run.beg = { art: 'metro', w: gewonnene Wagen 0–5, kp: { Karten-ID: Anteil der KP, 0 = besiegt }, team: nur während des Kampfs }. Zahlen von Claude gesetzt und gemessen (tools/metro-pruefen.js --messen), nicht von Jan
+  const METRO_LOHN = ['candy', 'energy', 'item', 'energy2', 'gold'], METRO_GEG = [0.2, 0.2, 0.2, 0.3], METRO_ELITE = { lv: 0.8, hp: 1.25 };
+  const metroAb = run => regionVon(run) === METRO_REGION && run.team.length > 0;
+  const metroDa = run => { const b = run && run.beg; return b && b.art === 'metro' && !b.team ? b : null; }; // steht gerade zwischen zwei Wagen
+  const metroKp = (run, id) => { const b = run && run.beg, q = b && b.art === 'metro' && b.kp[id]; return q == null || q === false ? 1 : q; };
+  const metroFit = run => run.team.some(m => metroKp(run, m.id) > 0); // ohne kampffähiges Pokémon im Team geht es nicht weiter
+  function metroStart(run) { return run.beg || (run.team.length ? run.beg = { art: 'metro', w: 0, kp: {} } : null); }
+  function metroWeiter(run, ranked, rnd) { // in den nächsten Wagen: true = es kommt zum Kampf
+    const b = metroDa(run); if (!b || b.w >= METRO_N || !metroFit(run) || !ranked.length) return false;
+    const c = curve(run.stage, run);
+    if (b.w < METRO_N - 1) b.team = pickIn(ranked, c.lo, c.hi, Math.max(1, Math.round(c.n * METRO_GEG[b.w])), rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
+    else { const lv = Math.max(1, Math.round(eliteLevel(run) / ELITE_LV_MUL * METRO_ELITE.lv)); b.team = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 2, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const k = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[x.type]), rnd), tier = 3 + Math.floor(rnd() * 3); return { id: x.id, level: lv, elite: true, hpMul: METRO_ELITE.hp, moves: [null, { k, tier, v: B.pickV(k, tier, rnd()) }] }; }); }
+    if (!b.team.length) { delete b.team; return false; } run.event = null; run.phase = 'fight'; return true;
+  }
+  function metroEnde(run, won, rnd, b, res) { // Sieg: KP merken, ein Fach mehr im Koffer. Niederlage: alles bleibt im Zug
+    if (!won) return null; for (const [id, q] of Object.entries((res && res.rest) || {})) b.kp[id] = q > 0 ? Math.max(0.01, Math.min(1, Math.round(q * 1000) / 1000)) : 0;
+    b.w++; delete b.team; run.beg = b; run.event = { type: 'metro' }; return null;
+  }
+  function metroGold(run, ranked, rnd) { // eine Karte der höchsten Seltenheit, die man noch nicht hat. Sets ohne Goldkarten: die seltensten, die es gibt
+    const own = teamIds(run), frei = ranked.filter(c => !own.has(c.id) && cardOpen(c, run.stage)), t = Math.max(-1, ...frei.map(stufe)), L = frei.filter(c => stufe(c) === t); if (!L.length) return null;
+    let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
+    const o = { id: L[i].id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) }; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(L[i], rnd, run); } return o;
+  }
+  // Aussteigen: der Koffer wird ausgepackt. Energien sofort, dann nacheinander Sonderbonbons, Item und Karte. Ohne gewonnenen Wagen geht man einfach weiter. Rückgabe { n: Wagen, en: Energien }
+  function metroAus(run, ranked, rnd) {
+    const b = metroDa(run); if (!b) return null; const n = b.w, q = { n, en: [] }; delete run.beg;
+    for (let i = (n > 1) + (n > 3) * 2; i > 0; i--) { const t = energyType(run, rnd, q.en[q.en.length - 1]) || energyType(run, rnd) || 'Colorless'; q.en.push(t); giveEnergy(run, t); }
+    const leg = n > 4 ? metroGold(run, ranked, rnd) : null; if (leg) { run.event = { type: 'legend', leg, metro: true }; run.phase = 'event'; } else { run.event = null; endEvent(run); }
+    const L = []; if (n > 0) L.push({ k: 'bonbon', von: 'metro', n: candyN(run) }); if (n > 2) L.push({ k: pickItem(lootKeys(run).filter(k => !ITEMS[k].berry), rnd), von: 'metro' });
+    if (L.length) { run.funde = L; run.fundZu = { phase: run.phase, event: run.event || null, boost: run.boost || null }; fundWeiter(run); }
+    return q;
+  }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
@@ -2065,7 +2101,7 @@
   let baumS = null, baum = null, baumN = {}; const skillTree = run => { const { s, v = 0 } = skillOf(run), q = s + ':' + v; if (q !== baumS) { baum = ST.build(s, v); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
   function neutral(run, k) { if (!run || !run.skill || !run.skill.h) return false; skillTree(run); return !!baumN[k] && ST.hat(run.skill.h, ...baumN[k]); } // hat man den neutralen Skill k?
   // Einwechseln: das Pokémon mit dem höchsten Level aus dem Pokéball, das nicht schon kämpft
-  const reserve = (run, pick) => neutral(run, 'New') ? (run.bank || []).filter(m => !(pick || []).includes(m.id)).sort((a, b) => b.level - a.level)[0] || null : null;
+  const reserve = (run, pick) => neutral(run, 'New') ? (run.bank || []).filter(m => !(pick || []).includes(m.id) && metroKp(run, m.id) > 0).sort((a, b) => b.level - a.level)[0] || null : null;
   function skillOf(run) {
     const S = run.skill = run.skill || { s: Math.floor(Math.random() * 1e9), v: 1, h: {}, f: {} };
     if ((run.boosts || []).some(b => b.k === 'energy')) { for (const b of run.boosts) if (b.k === 'energy' && ST.TYPES.includes(b.t)) S.f[b.t] = (S.f[b.t] || 0) + 1; run.boosts = run.boosts.filter(b => b.k !== 'energy'); } // Runs von früher: Jede gesammelte Energie wird zu einer freien Wahl
@@ -2147,7 +2183,7 @@
 
   const api = {
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    METRO_N, METRO_LOHN, METRO_REGION, metroDa, metroKp, metroFit, metroStart, metroWeiter, metroAus, FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 833</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -757,6 +757,12 @@ button.mv.on{border-color:var(--acc)}
 .sfP ul{margin:4px 0 9px;padding:0;list-style:none;font-size:13px;line-height:1.35}#clx .sfP .evKey{font-size:15px;line-height:1.35;margin:4px 0 6px;text-wrap:balance}.sfP li{margin:2px 0}
 #clx .sfW{display:grid;grid-template-columns:repeat(var(--n),minmax(0,64px));justify-content:center;gap:8px;margin:2px 0 10px}#clx #clPop .sfW button{min-height:0;padding:0;border:2px solid transparent;border-image:none;border-radius:6px;background:none;opacity:.62;transition:transform .15s,opacity .15s}#clx #clPop .sfW button.on{opacity:1;border-color:var(--gold);transform:translateY(-3px)}#clx .sfW img{display:block;width:100%;border-radius:4px}@media (max-height:480px){#clx .sfW{grid-template-columns:repeat(var(--n),minmax(0,42px));margin-bottom:6px}}.sfLeer{display:flex;gap:18px}.sfLeer svg{width:64px;height:64px;filter:grayscale(1);opacity:.6}
 #clMid:has(.wegP){align-items:flex-end}.wegP{text-align:center}.wegP p{margin:4px 0 8px;text-wrap:balance}.wegP .clBtns>button:only-child{grid-column:1/-1}.wegP .evTeam .evT{height:66px}.wegP .vsGo{margin-top:8px}.wegP .evWays .arenaEm{font-size:24px;line-height:1}#clx #clPop .wegP .evWays button{padding:8px 6px;gap:3px}#clx #clPop .wegP .evWays button:disabled{opacity:.5;filter:grayscale(.8)}
+/* Kampfmetro: Koffer mit fünf Fächern */
+.meK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0 8px;padding:6px;border-radius:10px;background:linear-gradient(#7a4428,#4c2616);box-shadow:inset 0 0 0 1.5px #b87848,inset 0 0 0 3px #2c130a,0 2px 6px rgba(0,0,0,.5)}
+.meK>span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px 4px;border-radius:6px;background:#26100a;min-width:0}.meK .meI{display:flex;align-items:center;justify-content:center;height:30px;opacity:.38;filter:grayscale(.9)}.meK .meI>*{width:28px;height:28px}.meK .meI>*+*{margin-left:-10px}
+#clx #clPop .meK b{font-size:11px;line-height:1.1;hyphens:manual;font-weight:600;color:#cdb6a4;text-align:center;min-height:2.2em;display:flex;align-items:center}.meK .nx{box-shadow:inset 0 0 0 1.5px #f0b83c}.meK .nx .meI{opacity:.8;filter:none}.meK .da{background:linear-gradient(#ffe9b0,#f0b83c)}.meK .da .meI{opacity:1;filter:none}#clx #clPop .meK .da b{color:#3a1c08}
+#clx #clPop .meP .clBtns:not(:has(>:only-child)){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}#clx #clPop .meP .clBtns button{font-size:14px;letter-spacing:0;padding:6px 4px;white-space:nowrap}
+.meKa{display:flex;align-items:center;justify-content:center;width:21px!important;height:29px!important;border-radius:3px;font-style:normal;font-size:14px;color:#fff8d8;background:linear-gradient(135deg,#ffe78a,#d8920c 55%,#ffe78a);box-shadow:inset 0 0 0 1.5px #8a5200}
 @keyframes clPopIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes clReveal{0%{opacity:0;transform:scale(.4) rotate(-6deg)}60%{opacity:1;transform:scale(1.05) rotate(1.5deg)}100%{transform:none}}
 #clBanner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;z-index:2}
@@ -1681,7 +1687,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="typen.js?v=1"></script>
 <script src="johto.js?v=820"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=828"></script>
+<script src="arenas.js?v=833"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=772"></script>
@@ -1715,8 +1721,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-johto.js?v=820"></script>
 <script src="arena-zornsee.js?v=820"></script>
 <script src="arena-dukatia.js?v=820"></script>
+<script src="arena-metro.js?v=833"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-art.js?v=828"></script>
+<script src="arena-art.js?v=833"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=820"></script>
 <script src="legende.js?v=2"></script>
@@ -1726,7 +1733,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=820"></script>
-<script src="battle.js?v=827"></script>
+<script src="battle.js?v=833"></script>
 <script src="effekte.js?v=820"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
@@ -1746,17 +1753,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=833"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=833"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=833"></script>
 </body>
 </html>
