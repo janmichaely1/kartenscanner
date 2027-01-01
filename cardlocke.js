@@ -1853,7 +1853,7 @@
   const KENN = new Map(), GRUPPE = new Map();
   function kenne(c) {
     const alt = KENN.get(c.id), rar = c.rarEn || c.rar || ''; if (alt && alt.ak === c.ak && alt.rar === rar && alt.s === (c.stars || 0) && alt.hp === c.hp && alt.en === c.en) return;
-    const n = String(c.en || '').toLowerCase().replace(/’/g, "'").replace(/[\s-]+/g, ' ').trim(), einzeln = !n || LG.hälfte(c.id) || LG.ist(c.id) || /v union$/.test(n); // Teile einer größeren Karte sind verschieden
+    const n = String(c.en || '').toLowerCase().replace(/’/g, "'").replace(/[\s-]+/g, ' ').trim(), einzeln = !n || B.isRgbMew(c) || LG.hälfte(c.id) || LG.ist(c.id) || /v union$/.test(n); // Teile einer größeren Karte sind verschieden, die drei RGB-Mews auch (Jan, 02.01.2027)
     const g = einzeln ? '' : [n, c.hp, c.atkEn || c.atk || '', c.dmg || 0].join('|');
     if (alt && alt.g && alt.g !== g) GRUPPE.get(alt.g).delete(c.id);
     if (g) { if (!GRUPPE.has(g)) GRUPPE.set(g, new Set()); GRUPPE.get(g).add(c.id); }
