@@ -265,9 +265,9 @@
 
   // ======== über den Karten ========
   const ICON = { heal: ['#ff5a7a', '#ffd0d8'], haste: ['#3ac4ff', '#e0f8ff'], shield: ['#7a9ad8', '#ffffff'], power: ['#ffa82e', '#fff4b0'], ...AR.FUND_COL };
-  function fund(c, k, x, y, t) { // Fundstück aus einem Schatz: Bonbon mit Papierzipfeln oder goldener Beutel
+  function fund(c, k, x, y, t) { // Fundstück aus einem Schatz: Sonderbonbon oder goldener Beutel
     glow(c, x, y, 20 + sin(t * 5) * 2, ICON[k][0], 0.8);
-    if (k === 'bonbon') { for (const s of [-1, 1]) poly(c, [x + s * 4, y, x + s * 10, y - 4.4, x + s * 8.6, y, x + s * 10, y + 4.4], '#1d5f8a'), poly(c, [x + s * 4.4, y, x + s * 9, y - 3, x + s * 7.8, y, x + s * 9, y + 3], '#8ad3ff'); oval(c, x, y, 6.2, 5.4, '#1d5f8a'); oval(c, x, y, 5.4, 4.6, rad(c, x - 2, y - 2, 0, x, y, 6, [0, '#ffffff'], [0.35, '#8ad3ff'], [1, '#3a8fe0'])); line(c, '#ffe066', 1.3, x - 4, y + 1.6, x + 4, y + 1.6); }
+    if (k === 'bonbon') root.ClArt.bonbon(c, x, y, 25, -0.38 + sin(t * 2.2 + x) * 0.16); // Zeichnung: clart.js
     else { oval(c, x, y + 1, 7, 6.2, '#6a3c10'); oval(c, x, y + 1, 6.1, 5.3, rad(c, x - 2, y - 1.6, 0, x, y + 1, 7, [0, '#fff6c8'], [0.4, '#f0b83c'], [1, '#b87414'])); poly(c, [x - 4, y - 8, x + 4, y - 8, x + 2, y - 4, x - 2, y - 4], '#f0b83c'); line(c, '#6a3c10', 1.2, x - 2.6, y - 4.2, x + 2.6, y - 4.2); star5(c, x, y + 1.4, 2.8, '#ffffff'); }
   }
   // Beeren liegen auf dem Boden (Jan, 30.12.2026): auf die Seite gekippt, Schatten nach rechts unten, der Tiefe nach zwischen Pokémon und Hindernissen (battle.js). Neu gefallene hüpfen zweimal auf und rollen aus
