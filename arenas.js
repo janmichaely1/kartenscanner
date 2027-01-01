@@ -288,7 +288,7 @@
       spots: [[[54, 126], [82, 118], [112, 102], [142, 126], [168, 138]], [[162, 282], [134, 288], [104, 304], [74, 280], [48, 270]]],
       obst: [o(48, 154, 8, 'qstein', 170, { fix: true, v: 0 }), o(168, 262, 8, 'qstein', 170, { fix: true, v: 0 }), o(170, 168, 8, 'qstein', 170, { fix: true, v: 1 }), o(46, 248, 8, 'qstein', 170, { fix: true, v: 1 }), o(14, 200, 7, 'qkristall', 50, { loot: 'heal' }), o(202, 216, 7, 'qkristall', 50, { loot: 'heal' }),
         o(128, 98, 5, 'qkrug', 14, { loot: 'mix', low: true }), o(88, 318, 5, 'qkrug', 14, { loot: 'mix', low: true }), o(104, 88, 8, 'qtruhe', 110, { fix: false, secret: 'loot', only: ['water', 'fire', 'fighting', 'metal'] })],
-      ev: ['geysir', 'geysire', 'dampf'], evGap: [15, 6], wx: { p: 0.15, k: ['rain', 'sun'] }, tags: 'neun Becken wie eine Blüte, Geysir in der Mitte',
+      ev: ['geysir', 'geysire', 'dampf'], evErst: 1.25, evGap: [18.75, 7.5] /* Jan, 01.01.2027: 20 % seltener, alle Abstände mal 1,25 */, wx: { p: 0.15, k: ['rain', 'sun'] }, tags: 'neun Becken wie eine Blüte, Geysir in der Mitte',
       feat: ['Türkise und grüne Becken sind angenehm warm: Wer darin steht, heilt langsam.', 'Goldene Becken sind zu heiß und tun weh, außer Feuer- und Wasser-Pokémon. Eis kühlt ein Becken 9 Sekunden lang ab, Feuer heizt ein warmes Becken 9 Sekunden lang auf.', 'In der Mitte bricht der große Geysir aus und schleudert alle hoch in die Luft, danach fallen sie herunter. Eine Wasser-Attacke dort löst ihn früher aus, dann trifft er nur die Gegner.', 'Elektro setzt das Becken unter Strom und trifft alle Gegner darin.', 'Kleine Geysire schießen überall hoch und werfen Pokémon ein Stück in die Luft. Dichter Dampf lässt Geschosse öfter danebengehen.', 'Wer über den Rand gestoßen wird, landet in den unteren Becken und ist 2 Sekunden langsamer.', 'In Kristallen und Krügen liegen Beeren. In der versinterten Truhe liegt ein Schatz (Wasser, Feuer, Kampf oder Metall öffnet sie).'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', spaet: true, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
@@ -596,7 +596,7 @@
       this.wx = null; this.baseWx = WEATHER[wx] ? wx : null; this.gust = null; this.q = []; this.danger = []; this.picks = []; this.ghosts = []; this.beam = null; this.tide = null; this.clouds = [];
       this.pads = (A.pads || []).map(p => ({ ...p, t0: -99 })); this.moon = (A.moon || []).map(m => ({ ...m, st: 'bud', t0: -9, until: 2 + sim.rnd() * 5 })); this.wisps = [];
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
-      this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
+      this.nextEv = A.ev && A.ev.length ? (EV_FIRST[0] + sim.rnd() * EV_FIRST[1]) * (A.evErst || 1) : Infinity; this.lastEv = null;
       if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring'); /* Windrose */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
       this.nets = (A.nets || []).map(n => ({ ...n, st: 'ok', until: 0, t0: -9 })); this.surf = null; this.arms = []; // Schiffswrack
       if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
@@ -1365,7 +1365,7 @@
     steer() { return null; }
   }
   // Heiße Quellen: warme und heiße Becken, Geysir in der Mitte
-  const WARM_HP = 0.006, HEISS_HP = 0.012, BECKEN_T = 9, GEYSIR_CD = 18, GEYSIR_R = 40;
+  const WARM_HP = 0.006, HEISS_HP = 0.012, BECKEN_T = 9, GEYSIR_CD = 22.5, GEYSIR_R = 40;
   class Quellen {
     constructor(E) { this.E = E; this.S = E.sim; this.b = BECKEN.map(b => ({ art: b[3], st: null, until: 0, ch: 0 })); this.next = 0; this.ruhe = 0; this.gey = null; }
     heiss(i, t) { const b = this.b[i]; if (!b.art) return false; return b.until > t ? b.st === 'heiss' : b.art === 2; }
