@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 830</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -757,6 +757,17 @@ button.mv.on{border-color:var(--acc)}
 .sfP ul{margin:4px 0 9px;padding:0;list-style:none;font-size:13px;line-height:1.35}#clx .sfP .evKey{font-size:15px;line-height:1.35;margin:4px 0 6px;text-wrap:balance}.sfP li{margin:2px 0}
 #clx .sfW{display:grid;grid-template-columns:repeat(var(--n),minmax(0,64px));justify-content:center;gap:8px;margin:2px 0 10px}#clx #clPop .sfW button{min-height:0;padding:0;border:2px solid transparent;border-image:none;border-radius:6px;background:none;opacity:.62;transition:transform .15s,opacity .15s}#clx #clPop .sfW button.on{opacity:1;border-color:var(--gold);transform:translateY(-3px)}#clx .sfW img{display:block;width:100%;border-radius:4px}@media (max-height:480px){#clx .sfW{grid-template-columns:repeat(var(--n),minmax(0,42px));margin-bottom:6px}}.sfLeer{display:flex;gap:18px}.sfLeer svg{width:64px;height:64px;filter:grayscale(1);opacity:.6}
 #clMid:has(.wegP){align-items:flex-end}.wegP{text-align:center}.wegP p{margin:4px 0 8px;text-wrap:balance}.wegP .clBtns>button:only-child{grid-column:1/-1}.wegP .evTeam .evT{height:66px}.wegP .vsGo{margin-top:8px}.wegP .evWays .arenaEm{font-size:24px;line-height:1}#clx #clPop .wegP .evWays button{padding:8px 6px;gap:3px}#clx #clPop .wegP .evWays button:disabled{opacity:.5;filter:grayscale(.8)}
+/* Gufa-Weitwurf (gufa-bild.js): gleicher Aufbau wie die Safari-Zone */
+#clGuf{position:absolute;inset:0;z-index:0;overflow:hidden;background:#56b0ea;color:var(--parch);-webkit-user-select:none;user-select:none}#clGuf[hidden]{display:none}#clx.gufSpiel #clGuf{z-index:7}#clGuf>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#clGuf :is(.guT,.guX,.guKI){position:absolute;opacity:0;pointer-events:none;transition:opacity .3s}#clGuf.spielt:not(.aus) :is(.guT,.guX){opacity:1}#clGuf.spielt:not(.aus):not(.ki) .guX,#clGuf.spielt.ki:not(.aus) .guKI{pointer-events:auto}#clGuf.spielt.ki:not(.aus) .guKI{opacity:1}#clGuf.ki .guX{display:none}
+#clGuf .guT{left:26px;right:26px;top:calc(var(--safe-t) + 14px);display:grid;justify-items:center;gap:8px;font:700 14px/1 Archivo,system-ui,sans-serif;color:#fff}
+#clGuf .guB{position:relative;width:min(100%,430px);height:14px;padding:3px;box-sizing:border-box;background:#0c2440d9;border-radius:9px}#clGuf .guB>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffb03a,#ffe58a);transform-origin:0 50%;transition:transform .5s}
+#clGuf .guB span{position:absolute;top:50%;display:grid;place-items:center;transform:translate(-50%,-50%);transition:transform .3s}#clGuf .guB span>svg,#clGuf .guB span>img{display:block;width:30px;height:30px;filter:grayscale(1) brightness(.72)}#clGuf .guB span.da{transform:translate(-50%,-50%) scale(1.18)}#clGuf .guB span.da>:is(svg,img){filter:drop-shadow(0 0 5px #ffe14a)}#clGuf .guB span b{position:absolute;right:-7px;bottom:-5px;min-width:16px;padding:2px 3px;text-align:center;font-size:12px;border-radius:8px;background:#0c2440;color:#fff}
+#clGuf .guZ{display:flex;align-items:center;gap:12px;margin-top:6px}#clGuf .guS{padding:6px 10px;border-radius:12px;background:#0c2440d9;white-space:nowrap}#clGuf .guS b{font-size:18px}#clGuf .guW{display:flex;gap:5px}#clGuf .guW i{display:grid;place-items:center;width:30px;height:24px;box-sizing:border-box;font-style:normal;font-size:12px;border-radius:8px;border:1.5px dashed #ffffffb0;background:#0c244066}#clGuf .guW .dran{border:2px solid #ffe14a}#clGuf .guW .da{border:0;background:#0c2440d9;color:#ffe58a}#clGuf .guW .weg{border:0;background:#8c1c2cd9}
+#clGuf .guK{position:relative;width:min(88%,380px);height:10px;margin-top:5px;border-radius:5px;background:linear-gradient(90deg,#f0cc90 11%,#1ca6b4 12%,#0c5a98)}#clGuf .guK i{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;background:url(gufa-bilder.webp?v=1) no-repeat}#clGuf .guK .schiggy{background-position:-62px -38px;background-size:170px auto;background-color:#9fdcf0}#clGuf .guK .enton{background-position:-60px 3px;background-size:100px auto;background-color:#7fd0f0}#clGuf .guK .flegmon{background-position:-146px 2px;background-size:170px auto;background-color:#9fdcf0}#clGuf .guK .ring{background:radial-gradient(#ee2f38 32%,#fff 34%);border-color:#f0304a;box-shadow:0 0 8px #ffe14a}#clGuf .guK u{position:absolute;left:0;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:#1a1a22;box-shadow:0 0 0 1.5px #ff5a9a}
+#clGuf .guN{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:12px;background:#0c2440b0;font-size:13px}#clGuf .guN svg{width:42px;height:16px}#clGuf .guN path{fill:none;stroke:#ffffff40;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}#clGuf .guN path.an{stroke:#8df0ff}#clGuf .guN[data-r=gegen] path.an{stroke:#ff9a8a}
+#clx #clGuf .guX{right:12px;bottom:calc(var(--safe-b) + 14px);min-height:44px;padding:0 4px;font:700 13px/1 Archivo,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}#clx #clGuf .guKI{left:50%;bottom:calc(var(--safe-b) + 22px);transform:translateX(-50%);min-height:44px;padding:0 18px;white-space:nowrap;font:700 14px/1 Archivo,system-ui,sans-serif;color:#fff0c4;background:#120f0ce6}
+@media (max-height:480px){#clGuf .guT{grid-template-columns:auto auto auto;align-items:center;justify-content:center;gap:6px 16px}#clGuf .guB{width:230px}#clGuf .guZ{margin:0}#clGuf .guK{grid-row:2;grid-column:1/3;width:min(100%,420px)}#clGuf .guN{grid-row:2}}
 @keyframes clPopIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes clReveal{0%{opacity:0;transform:scale(.4) rotate(-6deg)}60%{opacity:1;transform:scale(1.05) rotate(1.5deg)}100%{transform:none}}
 #clBanner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;z-index:2}
@@ -1580,6 +1591,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clSaf" hidden></div>
+  <div id="clGuf" hidden></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span><span id="clTime" role="timer" aria-label="Restzeit" hidden></span></button>
@@ -1746,17 +1758,19 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="gufa.js?v=830"></script>
+<script src="gufa-bild.js?v=830"></script>
+<script src="cardlocke.js?v=830"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=830"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=830"></script>
 </body>
 </html>
