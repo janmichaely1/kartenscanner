@@ -25,10 +25,15 @@
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
   // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers), bei der Kartenwahl fest 5 % einer Common (bis v855 6 %). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
   // RGB-Mew (Rot, Grün, Blau): ein Drittel so oft wie andere Super Art Rares (0,5 % einer Common, bis v855 1 %), ebenfalls überall (v638)
-  const CLASSIC_CHANCE = 0.4, CLASSIC_CARD = 0.05, RGB_CHANCE = 1 / 3, isClassic = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || ''), classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : isClassic(c) ? CLASSIC_CHANCE : 1;
+  const CLASSIC_CHANCE = 0.4, CLASSIC_CARD = 0.05, RGB_CHANCE = 1 / 3, RGB_FREMD = 0.001, isClassic = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || ''), classicMul = c => c.rgbFremd ? RGB_FREMD : B.isRgbMew(c) ? RGB_CHANCE : isClassic(c) ? CLASSIC_CHANCE : 1;
+  // Ist „30 Jahre“ nicht gewählt, kommen die drei RGB-Mews trotzdem in jedem Run vor, mit 0,1 % einer Common (Jan, 01.01.2027). Sie tragen dann rgbFremd und stehen nicht in der Rangliste, sondern daneben (ranked.rgb),
+  // damit Arenaleiter, Trainer und Sondertöpfe (Typ, Gold, Safari) bei den Sets der Session bleiben. mitRgb mischt sie dort dazu, wo sie vorkommen dürfen
+  const RGB_IDS = ['30th-R', '30th-G', '30th-B'], mitRgb = (L, ranked, ok) => { const X = (ranked.rgb || []).filter(c => !ok || ok(c)); return X.length && L.length ? [...L, ...X] : L; };
+  const ohneRgb = L => (L || []).filter(c => !B.isRgbMew(c)); // Gegner haben nie ein RGB-Mew, auch keine Arenaleiter, Trainer oder Geister (Jan, 01.01.2027)
   const pickClassic = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + classicMul(c), 0), i = 0; while (i < L.length - 1 && (x -= classicMul(L[i])) >= 0) i++; return L[i]; };
   // Häufigkeit einer Karte im Vergleich zu einer Common
   function cardChance(c) {
+    if (c.rgbFremd) return RGB_FREMD;
     const r = c.rarEn || c.rar, t = rarTier(r);
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     if (/mega attack/i.test(r || '')) return MEGA_ATK_CHANCE;
@@ -550,6 +555,8 @@
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && !c.noPool && c.id).map(c => ({ ...c, power: rankPower(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
     const n = list.length; list.forEach((c, i) => { c.rank = n > 1 ? i / (n - 1) : 0; });
+    const rgb = Object.values(poolMap || {}).filter(c => c && c.rgbFremd && !c.skip); // Rang wie in der Liste, nach ihrer Stärke
+    if (rgb.length) list.rgb = rgb.map(c => { const power = rankPower(c); return { ...c, power, rank: n ? list.filter(x => x.power < power).length / n : 0 }; });
     return list;
   }
   // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
@@ -604,11 +611,11 @@
   function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (cardStage(s) - 1)) }; }
   // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
   function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost, stage, gate, own, gold) {
-    const ex = exclude || new Set(), alle = list; let pool = [];
+    const ex = exclude || new Set(), alle = list, echte = L => L.filter(c => !c.rgbFremd).length; let pool = [];
     if (stage) { const al = list.filter(c => cardOpen(c, stage, gate)); if (al.length) list = al; } // noch nicht freigeschaltete Karten weglassen
     for (let w = 0; w <= 1.0001; w += 0.05) {
       pool = list.filter(c => !ex.has(c.id) && c.rank >= lo - w - 1e-9 && c.rank <= hi + w + 1e-9);
-      if (pool.length >= k) break;
+      if (echte(pool) >= k) break;
     }
     const out = [];
     // boost: IDs mit 10 % höherer Chance (z. B. schon gescannte Karten)
@@ -623,10 +630,10 @@
     const frueh = () => {
       if (!stage || rnd() >= earlyRate(stage)) return null;
       const s = earlyStage(stage, rnd), top = hi + (gate === GATE_FOE ? CFG.es : CFG.os) * (cardStage(s) - cardStage(stage)) + 1e-9;
-      const l = alle.filter(c => !ex.has(c.id) && !out.includes(c) && c.rank >= lo - 1e-9 && c.rank <= top && (c.rank > hi + 1e-9 || !cardOpen(c, stage, gate)) && cardOpen(c, s, gate));
+      const l = alle.filter(c => !c.rgbFremd && !ex.has(c.id) && !out.includes(c) && c.rank >= lo - 1e-9 && c.rank <= top && (c.rank > hi + 1e-9 || !cardOpen(c, stage, gate)) && cardOpen(c, s, gate));
       return l.length ? zieh(l) : null;
     };
-    while (out.length < k && pool.length) {
+    while (out.length < k && echte(pool)) { // ein fremdes RGB-Mew nie, nur weil sonst nichts übrig ist
       const c = frueh(); if (!c) { out.push(zieh(pool)); continue; }
       out.push(c); const i = pool.indexOf(c); if (i >= 0) pool.splice(i, 1);
     }
@@ -635,7 +642,7 @@
   }
   // Leuchtendes Booster (Wunsch des Nutzers): 5 % der Booster-Events. Nur Karten, die gerade im Team sind (ohne Pokéball), alle schillernd
   const GLOW_RATE = 0.05;
-  const glowCards = (run, ranked) => ranked.filter(c => run.team.some(m => m.id === c.id || LG.teile(m.id)[0] === c.id)); // verschmolzene LEGENDE: ihre obere Hälfte steht für sie
+  const glowCards = (run, ranked) => mitRgb(ranked, ranked).filter(c => run.team.some(m => m.id === c.id || LG.teile(m.id)[0] === c.id)); // verschmolzene LEGENDE: ihre obere Hälfte steht für sie
   function boosterGlow(run, ranked, rnd) { const e = run.event; if (!e || e.type !== 'booster') return false; if (e.glow == null) e.glow = glowCards(run, ranked).length > 0 && rnd() < GLOW_RATE; return e.glow; }
   // Neutrale Skills: legendäre (5) und epische Karten (4) je 50 % häufiger, jeden gibt es zweimal, zusammen also doppelt so oft (Jan, 01.01.2027). Gilt bei der Kartenwahl und im Premium-Booster, nicht bei Gegnern
   const seltenMul = run => ({ 5: 1 + (neutral(run, 'Nlg') ? 0.5 : 0) + (neutral(run, 'Nl2') ? 0.5 : 0), 4: 1 + (neutral(run, 'Nep') ? 0.5 : 0) + (neutral(run, 'Np2') ? 0.5 : 0) });
@@ -647,6 +654,7 @@
   function premiumCards(run, ranked, rnd, boost, own) {
     const w = offerWindow(run.stage), da = new Set(), out = [], T = [[], [], []];
     for (const c of ranked) if (cardOpen(c, run.stage)) T[Math.max(0, rarTier(c.rarEn || c.rar) - 3)].push(c); // 0 übrige, 1 lila, 2 gold
+    T[0] = mitRgb(T[0], ranked); // ohne „30 Jahre“ nicht als Goldkarte, sonst wären sie in Sets ohne Gold sicher dabei
     while (out.length < offerN(run)) {
       const x = rnd(), t = x < goldP(run) ? 2 : x < goldP(run) + lilaP(run) ? 1 : 0, L = [[0, 1, 2], [1, 0, 2], [2, 1, 0]][t].map(i => T[i].filter(c => !da.has(c.id))).find(l => l.length); if (!L) break;
       const [c] = pickIn(L, w.lo, w.hi, 1, rnd, null, false, boost, run.stage, undefined, own); da.add(c.id); out.push(c);
@@ -658,13 +666,13 @@
       const L = glowCards(run, ranked), out = []; while (out.length < offerN(run) && L.length) out.push(L.splice(Math.floor(rnd() * L.length), 1)[0]);
       if (out.length) return run.offer = out.map(c => { const o = { id: c.id, shiny: true }; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } return o; });
     }
-    const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
-    let cards = run.only === 'gold' ? premiumCards(run, ranked, rnd, boost, own) : pickIn(list, w.lo, w.hi, offerN(run), rnd, null, false, boost, run.stage, undefined, own, st ? null : seltenMul(run));
+    const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null, misch = mitRgb(list, ranked, c => st ? startFits(st, c) && !teamIds(run).has(c.id) : list === ranked || c.type === run.only);
+    let cards = run.only === 'gold' ? premiumCards(run, ranked, rnd, boost, own) : pickIn(misch, w.lo, w.hi, offerN(run), rnd, null, false, boost, run.stage, undefined, own, st ? null : seltenMul(run));
     if (st && st.flt === 'henri') cards = henriOffer(run, ranked, rnd);
     if (st && st.flt === 'flo') cards = floOffer(run, ranked, rnd);
     if (st && st.flt === 'lola') cards = lolaOffer(run, ranked, rnd);
     if (st && st.flt === 'fabi') cards = fabiOffer(run, ranked, rnd);
-    if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
+    if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(misch, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
     if (st && !st.auto && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
     run.offer = cards.map(c => {
       const o = { id: c.id, shiny: rnd() < shinyRate(run) || !!(st && st.shiny) };
@@ -828,6 +836,7 @@
   // Arenaleiter, Top 4 und Champions sollen sich in einem Run möglichst nicht wiederholen (Jan, 31.12.2026): Wer noch nicht oder am seltensten dran war, kommt zuerst. run.leiter: besiegte Arenaleiter (Typ oder Schlüssel aus GYMS2)
   const oft = (L, k) => (L || []).filter(x => x === k).length, selten = (L, z) => [...L].sort((a, b) => z(a) - z(b));
   function chooseGym(run, ranked, rnd) {
+    ranked = ohneRgb(ranked);
     run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance fängt wieder klein an
     if (!ranked.length) { if (run.seen) delete run.seen.duel; return null; } // keine Karten geladen: zählt nicht als Auftritt
     const ph = ligaPhase(run);
@@ -983,6 +992,7 @@
   function setJahr(ranked) { const J = ranked.slice(Math.floor(ranked.length * 0.7)).map(AL.jahr).filter(Boolean).sort((a, b) => a - b); return J[Math.floor(J.length / 2)] || AL.heute; }
   function ligaMild(ranked) { const j = setJahr(ranked), r = LIGA_ALT.find(x => j <= x[0]); return r ? r[1] : 1; }
   function gymTeam(run, ranked, rnd) {
+    ranked = ohneRgb(ranked);
     const g = run.gym; if (g.team && g.team.length) return g.team;
     const f = ligaMild(ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
     if (g.type && team.length && team.length < g.n) { g.n = team.length; g.pick = (g.pick || []).slice(0, g.n); } // weniger passende Pokémon als geplant: auch der Spieler wählt weniger
@@ -1002,6 +1012,7 @@
     return { id: e.id, level: eliteLevel(run), elite: true, hpMul: ELITE_HP, moves: [null, mv] };
   }
   function enemies(run, ranked, rnd) {
+    ranked = ohneRgb(ranked);
     const c = curve(run.stage, run);
     if (run.beg && run.beg.team) return run.beg.team.map(e => ({ ...e })); // Begegnung: Gegner stehen fest
     if (run.geist || run.rival || run.rocket) return (run.geist || run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
@@ -1222,6 +1233,7 @@
   const rivalTeam = (run, ranked, tr, rnd) => giveFoeItems(run, [...ranked, ...trainerCards(tr)], giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd);
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
+    ranked = ohneRgb(ranked);
     const E = ELITE_RIVALS[tr], c = curve(run.stage, run), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1)))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
       nm = x => (x.en || x.name || ''), kind = x => B.speciesKey(nm(x)), got = [];
     const eigen = ranked.filter(x => E.ace.test(nm(x))), A = pickOne(eigen.length ? eigen : E.extra, rnd), fest = E.aceMove && B.moveNamed(E.aceMove);
@@ -1240,6 +1252,7 @@
     return out;
   }
   function rivalMons(run, ranked, tr, rnd) {
+    ranked = ohneRgb(ranked);
     const c = curve(run.stage, run), lv = c.lvl + 1, top = Math.min(GYM_MAX, foeCap(run.stage)), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
     const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
     const pick = (list, k, up, rep) => pickIn(list, clamp01(c.lo + up), clamp01(c.hi + up), k, rnd, null, rep, null, run.stage, GATE_FOE);
@@ -1363,7 +1376,7 @@
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
     const mul = run ? 0.5 ** Math.max(0, regionVon(run) - regionVon(e)) : 1; // Geist aus einer früheren Region: je Region, in der er nie war, einmal halbiert wie das eigene Team beim Wechsel (Jan, 01.01.2027, vorher im Verhältnis der Gegner-Level)
     const sk = geistSkills(e, cards), tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra({ ...m, ...sk(m, []) }) }); return f.maxHp * f.dmg; };
-    return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map((x, i, L) => ({ ...x.m, ...sk(x.m, L.map(y => y.m)), level: Math.max(1, Math.round(x.m.level * mul * GEIST_LV)) }));
+    return geistWahl(e).filter(k => cards[k.id] && !B.isRgbMew(k)).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map((x, i, L) => ({ ...x.m, ...sk(x.m, L.map(y => y.m)), level: Math.max(1, Math.round(x.m.level * mul * GEIST_LV)) }));
   }
   function startGeist(run, e, cards) {
     const team = geistTeam(e, cards, run); if (!team.length) return false;
@@ -1410,6 +1423,7 @@
   const ROCKET_RE = new RegExp('(^|[^a-z])(' + ROCKET_MONS.map(n => n.toLowerCase().replace(/[.]/g, '\\.')).join('|') + ')(?![a-z])|rocket', 'i');
   const isRocketMon = c => !!c && ROCKET_RE.test((c.en || '') + ' | ' + (c.name || ''));
   function rocketTeam(run, ranked, rnd) {
+    ranked = ohneRgb(ranked);
     const c = curve(run.stage, run), lv = c.lvl + 1, n = Math.min(4, 2 + Math.floor(run.stage / 15)), got = new Set(), out = [];
     const take = list => { for (const x of pickIn(list.filter(y => !got.has(y.id)), clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), n - out.length, rnd, null, false, null, run.stage, GATE_FOE)) { got.add(x.id); out.push({ id: x.id, level: lv }); } };
     take(ranked.filter(isRocketMon)); // zuerst die typischen Rocket-Pokémon, jede Karte nur einmal
@@ -1568,7 +1582,7 @@
     if (art === 'weiter') { trickRaum(b, b.raum + 1, rnd); return { art }; }
     if (art === 'zurueck') { trickNeu(b, rnd); return { art }; }
     if (art === 'kampf') { // so viele und so starke Gegner wie in einem normalen Kampf dieser Stufe, möglichst Kampf-Pokémon
-      const c = curve(run.stage, run), K = ranked.filter(x => x.type === 'Fighting'), L = pickIn(K.length >= 6 ? K : ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE); if (!L.length) return null;
+      const c = curve(run.stage, run), K = ranked.filter(x => x.type === 'Fighting'), L = pickIn(K.length >= 6 ? K : ohneRgb(ranked), c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE); if (!L.length) return null;
       b.team = L.map(x => ({ id: x.id, level: c.lvl })); b.tuer = i; run.event = null; run.phase = 'fight'; return { art };
     }
     const q = { art }; run.event = null; delete run.beg;
@@ -1746,6 +1760,7 @@
   function legendMeet(run, ranked, rnd) {
     let L = legendPool(run, ranked); if (!L.length) return null;
     if (rnd() < earlyRate(run.stage)) { const f = legendPool(run, ranked, earlyStage(run.stage, rnd)).filter(c => !cardOpen(c, run.stage)); if (f.length) L = f; } // früher Fund wie bei der Kartenwahl
+    L = mitRgb(L, ranked, c => !teamIds(run).has(c.id));
     let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
     const o = { id: L[i].id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) };
     if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(L[i], rnd, run); }
@@ -1910,6 +1925,7 @@
     let near = cand.filter(c => Math.abs(c.rank - r0) <= TRADE_SPAN + 1e-9);
     if (!near.length) near = cand.slice().sort((a, b) => Math.abs(a.rank - r0) - Math.abs(b.rank - r0)).slice(0, 1);
     if (!near.length) return null;
+    near = mitRgb(near, ranked, c => !ids.has(c.id) && Math.abs(c.rank - r0) <= TRADE_SPAN + 1e-9);
     return { give, get: pickClassic(near, rnd).id, level: run.team[give].level + neuPlus(run) };
   }
   function acceptTrade(run, t) { if (t && run.team[t.give]) erben(run, run.team[t.give]), run.team[t.give] = neuDabei(run, member(t.get, t.level, false)); }
@@ -1917,7 +1933,7 @@
   function wonder(run, idx, ranked, rnd) {
     const old = at(run, idx); if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
-    const c = pickClassic(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
+    const c = pickClassic(mitRgb(cand, ranked, x => !ids.has(x.id)), rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
     if (run.event && run.event.type === 'wonder') erben(run, old); // am Automaten geht das Item mit
     setAt(run, idx, neuDabei(run, member(c.id, old.level + neuPlus(run), sh, ani, ani ? animaticMove(c, rnd, run) : null), rnd));
     return at(run, idx);
@@ -2409,7 +2425,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, SLOT_JACK, slotBild, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, RGB_IDS, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, SLOT_JACK, slotBild, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
