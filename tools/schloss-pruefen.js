@@ -39,6 +39,7 @@ const srv = http.createServer((q, s) => { let f = path.join(R0, decodeURICompone
     if (i) await g.evaluate(() => { const r = __cl.cur.cardlocke; for (const t in r.skill.f) r.skill.f[t] = 0; r.boost = null; r.event = { type: 'schloss' }; r.phase = 'event'; const s = __cl.cur; __t.auf(s); });
     if (i) { await g.click('.stX'); await g.waitForTimeout(500); } // Energien: der Skilltree geht von selbst auf
   }
+  assert.deepEqual(await g.evaluate(() => { const r = __cl.cur.cardlocke, e = __t.db.halle.find(x => x.id === r.halle); return [e.adel, e.name]; }), [2, 'Jan'], 'Titel steht in der Ruhmeshalle');
   const e = await da(); assert.deepEqual([e[0], e[3], e[4], e[5]], [2, 210, run.losses, 5]); await g.click('#clTrainer').catch(() => 0); await foto('9-trainer', 900); assert(await g.evaluate(() => document.getElementById('clSheet').innerText.includes('Graf')), 'Titel im Trainerfenster');
   await g.setViewportSize({ width: 1200, height: 800 }); await g.evaluate(() => { const r = __cl.cur.cardlocke; r.event = { type: 'schloss' }; r.phase = 'event'; __t.auf(__cl.cur); }); await g.waitForSelector('[data-brief]'); await foto('10-breit', 2500);
   { await g.setViewportSize({ width: 390, height: 844 }); await g.evaluate(() => { const r = __cl.cur.cardlocke; delete r.adel; delete r.beg; __t.auf(__cl.cur); }); await g.waitForSelector('[data-brief]'); await g.click('#kiBtn'); // Autoplay: Brief, Kämpfer, Kampf, Ehrung

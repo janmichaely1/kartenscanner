@@ -472,3 +472,5 @@
   #toast{left:16px;right:auto;width:240px;bottom:calc(16px + var(--safe-b))}
 }
 @media (max-width:379px){.hud .tt h2{font-size:18px}}
+/* Adelstitel aus dem Kampfschloss vor dem Namen: in der Liste in einer Zeile, auf Podest und Treppe klein darüber */
+#halle .hAd{font-style:normal;color:#e9c46a;opacity:1}:is(.haSo,.haT)>.hAd{font:700 11px/1.1 var(--cin);white-space:nowrap}#haPod>:nth-child(1) .hAd{font-size:12.5px}#haWeg.voll .haT>.hAd{line-height:1}@media (max-width:374px){#haWeg .haT>.hAd{font-size:9px}}
