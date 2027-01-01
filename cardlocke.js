@@ -312,7 +312,7 @@
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
     siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Effekte wie Betäubung, Lähmung oder Gift halten bei deinen Drachen-Pokémon nur halb so lang.' },
-    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon.', d: 'Dein erstes Pokémon, das im Kampf unter 25 % KP fällt, wird einmal voll geheilt.' },
+    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon. Du hast von Anfang an den Trank.', d: 'Du hast eine weitere Aufladung auf deinen Tränken.', dg: 'Das erste Pokémon unter 25 % KP wird einmal voll geheilt.' }, // dg: Fähigkeit als Gegnerin, dort gibt es keine Tränke,
     norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
     nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
     koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen 50 % länger und betäuben 3 statt 2 s.' },
@@ -456,7 +456,7 @@
       case 'janina': return { poisonMul: 2 };
       case 'jasmin': return B.hasType(c, 'Metal') ? { deflect: true } : {};
       case 'siegfried': return B.hasType(c, 'Dragon') ? { fxMul: 0.5 } : {};
-      case 'nurse': return { rescue: 1 };
+      case 'nurse': return run.stage ? {} : { rescue: 1 }; // eigener Run: Trank von Anfang an, eine Aufladung mehr (Jan, 02.01.2027, siehe trankAuf). Als Gegnerin (ohne Stufe), Geist und bei Violette heilt sie wie bisher
       case 'norman': return B.hasType(c, 'Colorless') ? { dmgMul: 1.2 } : {};
       case 'nio': return B.isGhost(c) ? { revive: 0.25 } : {};
       case 'koga': return { trapUp: { dur: 1.5, stun: 3 } };
@@ -517,7 +517,7 @@
   function newRun(mode, trainer) {
     const run = { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bank: [], arena: 'classic', arenaSince: 0, bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
     const t = TRAINERS[trainer]; if (!t) return run;
-    run.trainer = trainer;
+    run.trainer = trainer; dameTrank(run);
     if (t.fixed) { run.team.push({ ...member(t.fixed.card.id, t.fixed.level, t.fixed.shiny), noEvolve: !!t.fixed.noEvolve }); run.phase = 'fight'; }
     if (t.start) { run.phase = 'pick'; run.start = { ...t.start, left: t.start.picks || 1 }; } // Startwahl läuft (Angler: zusätzlich zum festen Karpador)
     return run;
@@ -1726,7 +1726,7 @@
     return true;
   }
   // Ältere Runs: Beeren, die noch auf dem Itemplatz liegen, ziehen um, sobald der Beerenplatz frei ist
-  function fixBerries(run) { for (const m of [...(run.team || []), ...(run.bank || []), ...careMembers(run)]) if (m.item && slotOf(m.item) === 'berry' && !m.berry) { m.berry = m.item; m.item = null; } }
+  function fixBerries(run) { dameTrank(run); for (const m of [...(run.team || []), ...(run.bank || []), ...careMembers(run)]) if (m.item && slotOf(m.item) === 'berry' && !m.berry) { m.berry = m.item; m.item = null; } }
   // Nach jedem Kampf: gegessene Beeren sind weg, eingesammelte gehören der Karte (eigener Platz, zählt nicht als Item). list: eigene Kämpfer
   function keepBerries(run, list, rnd = Math.random) { // Rückgabe: Karten, deren Beere nachgewachsen ist (neutraler Skill)
     const neu = [];
@@ -2148,6 +2148,9 @@
     const i = run.boosts.findIndex(b => b.k === o.k); if (i < 0) run.boosts.push(o); else run.boosts[i] = o;
     if (o.k === 'potion' && run.used) delete run.used.potion; // der neue Trank ist voll
   }
+  // Center-Dame: Trank von Anfang an (laufende Runs bekommen ihn beim Öffnen), jede Trank-Stufe hat 2 Aufladungen statt 1
+  const trankAuf = run => run.trainer === 'nurse' ? 2 : 1;
+  function dameTrank(run) { if (run.trainer === 'nurse' && !hasBoost(run, 'potion')) addBoost(run, { k: 'potion', s: 1 }); }
   const pinMul = run => 1 + PIN_UP * (run.boosts || []).filter(b => b.k === 'pin').length; // Schillerpin: je Pin +100 %, bis zu 5 (Wunsch des Nutzers, v651)
   const shinyRate = run => SHINY_RATE * pinMul(run) * (run.trainer === 'collector' ? 3 : 1) * (neutral(run, 'Nsc') ? 2 : 1); // Sammler: 3-mal so oft
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie, egal wie viele; unabhängig vom Schillern
@@ -2388,10 +2391,10 @@
   const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run); };
   // Toxinrezept: so viel mehr Giftschaden, je Rezept +50 %
   const TOXIN_UP = 0.5, poisonBoost = run => TOXIN_UP * (run.boosts || []).filter(b => b.k === 'toxin').length;
-  // Trank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. potion = Stufe des vollen Tranks (0 = keiner oder leer), cures = übrige Aufladungen
-  const tonics = run => { const u = run.used || {}; return { potion: u.potion ? 0 : itemStufe(run, 'potion'), cures: Math.max(0, itemStufe(run, 'cure') - (u.cure || 0)) }; };
+  // Trank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. potion = Stufe des Tranks (0 = keiner oder leer), potAuf = seine übrigen Aufladungen, cures = übrige Aufladungen
+  const tonics = run => { const u = run.used || {}, s = itemStufe(run, 'potion'), n = s ? Math.max(0, trankAuf(run) - (u.potion || 0)) : 0; return { potion: n ? s : 0, potAuf: n, cures: Math.max(0, itemStufe(run, 'cure') - (u.cure || 0)) }; };
   function tonicsUsed(run, sim) { // nach jedem Kampf
-    if (sim.potUsed) (run.used = run.used || {}).potion = true;
+    if (sim.potUsed.length) { const u = run.used = run.used || {}; u.potion = (u.potion || 0) + sim.potUsed.length; } // ältere Runs: true zählt als 1
     if (sim.cureN) { const u = run.used = run.used || {}; u.cure = (u.cure || 0) + sim.cureN; }
   }
   function restock(run) { const was = !!run.used; delete run.used; return was; }
@@ -2424,7 +2427,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digSchlaege, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, JI_LV, JI_SK, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiKann, jiWunsch, jiItem, jiEnergie, jiRette, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, LATI_AB, LATI_P, LATI_ANI, latiLos, latiGast, latiRuf, latiZurueck, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, trankAuf, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digSchlaege, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, JI_LV, JI_SK, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiKann, jiWunsch, jiItem, jiEnergie, jiRette, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, LATI_AB, LATI_P, LATI_ANI, latiLos, latiGast, latiRuf, latiZurueck, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, WHEEL_UP, wheelPlus, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
