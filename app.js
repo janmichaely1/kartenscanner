@@ -4206,7 +4206,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   } else if (b.id === 'clCancel') { clPick = null; clLearn = null; CL.backLegend(r); }
   else if (b.id === 'clBoosterOpen') { if (!CL.openBooster(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)))) { CL.endEvent(r); clMsg = { html: 'Das Booster ist leer.' }; } }
   else if (b.id === 'clSkip' && r.only) { CL.skipPick(r); clMsg = { html: 'Du lässt die Karten liegen.' }; }
-  else if (b.id === 'clSkip') { const up = CL.skipPick(r, CL.xpUpOf(r, P)); clMsg = { cls: 'win', html: '💪 Training: +1 Erfahrung für alle.' + (up.length ? '<br>' + ClArt.statIcon('lvl', 'msgIco') + ' ' + up.map(m => esc(P[m.id]?.name || '') + ' Level ' + m.level).join(', ') : '') }; }
+  else if (b.id === 'clSkip') { const n = CL.trainXp(r), up = CL.skipPick(r, CL.xpUpOf(r, P)); clMsg = { cls: 'win', html: '💪 Training: +' + n + ' Erfahrung für alle.' + (up.length ? '<br>' + ClArt.statIcon('lvl', 'msgIco') + ' ' + up.map(m => esc(P[m.id]?.name || '') + ' Level ' + m.level).join(', ') : '') }; }
   else if (r.event?.type === 'wheel' && (!r.event.spin || r.event.spin.res === 'x2') && (d.wheel != null || d.dreh || b.id === 'clRadCard')) { // Glücksrad: Karte wählen, dann drehen
     if (d.dreh) clRadStart(s, r); else { r.event.card = d.wheel != null ? CL.at(r, +d.wheel)?.id || null : null; Rad.los(); }
   } else if (b.id === 'clSlotInfo') { clSheet = null; clSheetToggle('slot', 0); return; }

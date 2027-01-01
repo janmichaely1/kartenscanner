@@ -20,4 +20,8 @@ for (const [L, e, g] of [[[], 0.5, 0.1], [['Nlg'], 0.5, 0.15], [['Nlg', 'Nl2'], 
 const ep = (L, x = {}) => { const r = lauf(mit(...L), { phase: 'fight', stage: 5, wins: 4, team: [{ id: 'a', level: 30, ...x }, { id: 'b', level: 30 }] }); CL.afterWin(r, { ko: [], kills: { a: 2 }, xp: { a: 1 }, xpUp: () => 1 }, R); return [r.team[0].kp || 0, r.team[1].kp || 0]; };
 assert.deepEqual(ep([]), [3, 0]); assert.deepEqual(ep(['Nko']), [5, 0]); assert.deepEqual(ep(['Nko'], { animatic: true }), [10, 0]); assert.deepEqual(ep(['Nko'], { item: 'luckyegg' }), [7, 0]);
 { const r = lauf(mit('Nko')); CL.skipPick(r); assert.equal(r.team[0].kp, 1, 'Training bleibt bei 1'); }
+// Trainieren: 2 statt 1 Erfahrung für Team und Pokéball, auch in Bäumen ohne Knospen (v: 0). Glücks-Ei gibt dabei weiter nur 1 dazu
+{ const tr = (L, x = {}) => { const r = lauf(mit(...L), { team: [{ id: 'a', level: 30, ...x }], bank: [{ id: 'b', level: 30 }] }); CL.skipPick(r); return [r.team[0].kp, r.bank[0].kp]; };
+  assert.deepEqual(tr([]), [1, 1]); assert.deepEqual(tr(['Ntr']), [2, 2]); assert.deepEqual(tr(['Ntr'], { animatic: true }), [4, 2]); assert.deepEqual(tr(['Ntr'], { item: 'luckyegg' }), [3, 2]);
+  assert.equal(CL.trainXp(lauf(mit('Ntr'))), 2); for (let s = 1; s <= 50; s++) for (const v of [0, 1]) { const B = ST.build(s, v); assert.equal(ST.TYPES.flatMap(t => B[t]).filter(n => n.s === 'Ntr').length, 1); } }
 console.log('Alles richtig');
