@@ -1607,13 +1607,16 @@
     const e = run.event; if (!e || e.type !== 'zorua') return false; if (e.id && run.team.some(m => m.id === e.id)) return true; if (e.ok != null) return true;
     const L = run.team.filter(m => m.id !== ZORUA.id), mit = f => L.filter(f), W = [mit(m => m.item), mit(m => m.berry), L].find(l => l.length); if (!W) return false; e.id = pickOne(W, rnd).id; return true;
   }
+  // Zoruas Rune: Wer es enttarnt, dem wächst sie im Skilltree an den Finsternis-Zweig, an den zuletzt freigeschalteten Skill, sonst an den ersten. run.skill.ru = dessen Nummer, ruNeu: Der Baum hat sie noch nicht gezeigt
+  function runeWachsen(run) { const S = skillOf(run); if (S.ru != null) return false; const N = skillTree(run).Darkness; S.ru = [...(S.h.Darkness || [])].reverse().find(i => ST.traegt(N[i])) ?? 0; S.ruNeu = true; return true; }
+  const skillBaum = run => ST.mitRune(skillTree(run), skillOf(run).h, skillOf(run).ru); // Baum und Stand samt Rune, nur zum Ansehen
   function zoruaEnde(run, ok, alle, rnd) { // gleich beim Tippen, damit ein Neustart nichts mehr ändert
     const e = run.event; if (!e || e.type !== 'zorua' || !e.id || e.ok != null) return false; e.ok = !!ok; if (alle) e.alle = true;
-    if (!ok) { const m = run.team.find(m => m.id === e.id), k = m && ['item', 'berry', 'berry2'].find(k => m[k]); if (k) { e.weg = m[k]; delete m[k]; } return true; }
+    if (ok) runeWachsen(run); if (!ok) { const m = run.team.find(m => m.id === e.id), k = m && ['item', 'berry', 'berry2'].find(k => m[k]); if (k) { e.weg = m[k]; delete m[k]; } return true; }
     const mv = animaticMove(ZORUA, rnd, run); e.leg = { id: ZORUA.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: !!alle || rnd() < shinyRate(run), trug: ZORUA_TRUG, moves: mv ? [null, mv] : [null] };
     if (rnd() < animaticRate(run)) { e.leg.ani = true; e.leg.mv = mv; } return true;
   }
-  const zoruaNote = m => m && m.trug ? 'Verkleidung: Fällt eins deiner Pokémon unter 50 % KP, sieht es einmal im Kampf ' + m.trug + ' s lang aus wie dein stärkstes. Alle Gegner greifen dann Zorua an, es weicht zu 50 % aus' : '';
+  const zoruaNote = m => m && m.trug ? 'Fällt eins deiner Pokémon unter 50 % KP, sieht es einmal im Kampf ' + m.trug + ' s lang aus wie dein stärkstes. Alle Gegner greifen es dann an, es weicht zu 50 % aus.' : '';
   // Safari-Zone (Event für Kanto, Jan, 31.12.2026): Sechs Pokémon streifen durchs hohe Gras, gefangen wird im Wurfspiel (safari.js, safari-bild.js). Eins der gefangenen darf man behalten.
   // Zuerst kommen Pokémon, die es in der Safari-Zone der ersten Generation gab, dazu ein seltenes (lila oder Goldrahmen, wenn es eins gibt). Stärke und Sperrstufen wie bei der Kartenwahl, Level wie bei der legendären Begegnung.
   // e.mons = [{ id, level, shiny, …, t: Seltenheit 0–5, st: 'da' gefangen, 'weg' geflohen }], dazu e.kugel, e.koeder, e.stein, e.zeit. e.zahn = Goldzähne gefunden, dafür gibt der Wärter ein Item
@@ -2126,6 +2129,7 @@
   function skillsFor(run, c, P) {
     if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
     const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n && n.s !== 'Qm') sk[n.s] = (sk[n.s] || 0) + 1; }
+    if (S.ru != null && ST.istZorua(c)) sk.Zz = 1; // Zoruas Rune
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
@@ -2162,7 +2166,7 @@
   }
 
   const api = {
-    ZORUA, ZORUA_TRUG, zoruaStart, zoruaEnde, zoruaNote,
+    ZORUA, ZORUA_TRUG, zoruaStart, zoruaEnde, zoruaNote, skillBaum, runeWachsen,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,

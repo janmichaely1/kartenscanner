@@ -81,7 +81,9 @@
   const KNOSPE = { Qm: { d: 'Mutationsknospe: Schaltet sofort die 2 verborgenen Skills dahinter frei' } };
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
-  const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : '';
+  // Zoruas Rune (Jan, 01.01.2027: „Hisui Zorak und Zorak 20% mehr KP und Schaden … als Rune beim Skilltree, wenn man die Zora Mission macht“): wächst im Run an den Finsternis-Zweig (skilltree.js: mitRune), gilt für jede Zorua- und Zoroark-Karte, egal welcher Typ
+  const RUNE = { Zz: { d: 'Zorua und Zoroark: +20 % KP und +20 % Schaden, auch in Hisui-Form' } }, istZorua = c => /\bzor(ua|oark)/i.test((c && (c.en || c.name)) || '');
+  const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : RUNE[k] ? RUNE[k].d : '';
   const has = (f, k) => (f && f.sk && f.sk[k]) || 0;
 
   // Feste Werte auf der Karte (vor makeFighter). skv = { farblos: Farblos-Pokémon im Team, stufe, zweige: andere begonnene Zweige }
@@ -90,6 +92,7 @@
     const z = 1 + 0.03 * (q('C8') ? v.zweige || 0 : 0);
     mul('dmgMul', (1 + 0.05 * q('S1')) * z); mul('hpMul', (1 + 0.05 * q('S3')) * z); mul('cdTrain', Math.max(0.5, 1 - 0.05 * q('S2'))); mul('walkUp', 1 + 0.05 * q('S7'));
     const add = (q('K5') ? Math.max(1, c.level || 1) : 0) + (q('C6') ? (v.farblos || 1) * Math.floor((v.stufe || 0) / 10) : 0); if (add) x.hpAdd = (x.hpAdd || 0) + add;
+    if (q('Zz')) { mul('hpMul', 1.2); mul('dmgMul', 1.2); } // Zoruas Rune
     if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.06);
     return x;
   }
@@ -332,6 +335,6 @@
       }
     });
   }
-  const api = { STD, LIST, NEUT, KNOSPE, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, KNOSPE, RUNE, istZorua, text, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);

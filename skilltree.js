@@ -76,11 +76,17 @@
   const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(v ? knospen(T, seed) : T, seed, 3); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
-  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
+  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !n.w && !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
-  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
-  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
+  // Zoruas Rune: ein Skill, der erst im Run an den Finsternis-Zweig wächst. Kein Teil des ausgelosten Baums, seine Nummern bleiben gleich. p = Nummer des Skills, an dem sie hängt (run.skill.ru), fehlt sie, kommt alles unverändert zurück
+  const traegt = n => !!n && !n.n && !n.w && n.s !== 'Qm' && n.l < 6;
+  function mitRune(tree, have, p) {
+    if (p == null) return { tree, have, i: -1 }; const N = tree.Darkness.map(n => ({ ...n, k: [...n.k] })), i = N.length; if (!traegt(N[p])) p = 0;
+    N.push({ p, l: N[p].l + 1, k: [], s: 'Zz', w: 1, von: 'von Zorua' }); N[p].k.push(i); return { tree: { ...tree, Darkness: N }, have: { ...have, Darkness: [...(have.Darkness || []), i] }, i };
+  }
+  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k] || SK.RUNE[k];
+  const api = { TYPES, mitRune, traegt, istZorua: SK.istZorua, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);
