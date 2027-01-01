@@ -124,8 +124,8 @@
     }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
-      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.fo ? 2 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
-      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : a.fo ? 'Er bringt ein Fossil-Teil.' : 'Er bringt ' + a.lv + ' Level.' };
+      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.fo ? 2 : 0) + (a.pk ? a.pk === 'gold' ? 5 : 2 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
+      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : a.fo ? 'Er bringt ein Fossil-Teil.' : a.pk ? a.pk === 'gold' ? 'Er bringt einen Premium-Booster.' : 'Er bringt ein Booster.' : 'Er bringt ' + a.lv + ' Level.' };
     }
     if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig', 'jirachi', 'fossil'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
@@ -266,7 +266,7 @@
     if (e.type === 'kammer') { const m = r.beg && r.regi && r.regi[r.beg.regi] && r.regi[r.beg.regi].m, i = m ? [...m].findIndex((q, j) => q !== r.beg.an[j]) : -1; if (!m) return null; return i < 0 ? { sel: '#clKamGo', txt: 'Öffnet die Kammer', why: 'Das ist das Muster von der Platte.' } : { sel: '[data-kam="' + i + '"]', txt: 'Drückt das Muster', why: 'So stand es auf der Platte.', quick: true }; }
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
-    if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
+    if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: e.pk ? e.pk === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster' : 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
     if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
     if (e.type === 'safari') {
