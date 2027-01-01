@@ -205,13 +205,14 @@
       lolaCard('swsh3-81', 'swsh/swsh3/81', 30, 'Klauenschlitzer', 'Claw Slash', ['Darkness'], 'Rare'),
       lolaCard('sv02-097', 'sv/sv02/097', 0, 'Geisterauge', 'Ghost Eye', ['Metal'], 'Rare')
     ] };
-  // Fabi (Jan, 31.12.2026): immer ein zufälliger Starter der Generationen 1 bis 4, möglichst aus den Sets, sonst ein mitgelieferter. Nur dieses eine Pokémon (m.ep2, bleibt beim Entwickeln)
+  // Fabi (Jan, 31.12.2026 und 1.1.2027): Wahl aus 3 Startern der Generationen 1 bis 4 mit drei verschiedenen Typen, möglichst aus den Sets, sonst mitgelieferte. Nur dieses eine Pokémon (m.ep2, bleibt beim Entwickeln)
   // bekommt doppelte Erfahrung, egal woher (xpFor). Level, die es direkt gibt (Sonderbonbons, Arenaleiter, doppelte Karte), verdoppelt er nicht
   const FABI_EP = 2, STARTER = [['bulbasaur', 'ivysaur', 'venusaur'], ['charmander', 'charmeleon', 'charizard'], ['squirtle', 'wartortle', 'blastoise'], ['chikorita', 'bayleef', 'meganium'], ['cyndaquil', 'quilava', 'typhlosion'], ['totodile', 'croconaw', 'feraligatr'],
     ['treecko', 'grovyle', 'sceptile'], ['torchic', 'combusken', 'blaziken'], ['mudkip', 'marshtomp', 'swampert'], ['turtwig', 'grotle', 'torterra'], ['chimchar', 'monferno', 'infernape'], ['piplup', 'prinplup', 'empoleon']];
   const inEn = l => { const R = new RegExp('\\b(' + l.join('|') + ')\\b', 'i'); return c => R.test((c && c.en) || '') && !/&/.test(c.en); }, isStarter = inEn(STARTER.map(l => l[0])), isStarterLine = inEn(STARTER.flat());
+  const FABI_TYP = ['Grass', 'Fire', 'Water'].map((t, i) => [t, inEn(STARTER.filter((l, j) => j % 3 === i).map(l => l[0]))]); // STARTER steht immer in der Reihenfolge Pflanze, Feuer, Wasser
   const fabiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, retreat) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [{ Grass: 'Fire', Fire: 'Water', Water: 'Lightning' }[type]], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
-  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', rival: false, start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
+  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', rival: false, start: { flt: 'fabi', picks: 1, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
     s: 'Startet immer mit einem Generation 1 bis 4 Starter.', d: 'Dein Starter bekommt doppelte Erfahrungspunkte.',
     extra: [
       fabiCard('sv03.5-001', 'sv/sv03.5/001', 'Bisasam', 'Bulbasaur', 'Grass', 70, 20, 'Egelsamen', 'Leech Seed', 2),
@@ -513,10 +514,14 @@
   // Flo: ein zufälliges Mampfaxo aus den Sets, gibt es dort keins, ein mitgeliefertes
   function floOffer(run, ranked, rnd) { const l = ranked.filter(isMunchlax); return [pickOne(l.length ? l : TRAINERS.flo.extra.filter(isMunchlax), rnd)]; }
   function lolaOffer(run, ranked, rnd) { const l = ranked.filter(c => isMimikyu(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK); return [pickOne(l.length ? l : TRAINERS.lola.extra, rnd)]; }
-  // Fabi: erst das Pokémon auslosen (jedes gleich oft), dann eine seiner Karten. Wie bei Lola nichts zu Starkes
+  // Fabi: je ein Pflanzen-, Feuer- und Wasser-Starter, die Generation ist egal. Je Typ erst das Pokémon auslosen (jedes gleich oft), dann eine seiner Karten. Wie bei Lola nichts zu Starkes
+  // Karten mit fremdem Typ (Delta Species) kommen nur, wenn ihn keiner der anderen beiden hat
   function fabiOffer(run, ranked, rnd) {
-    const l = ranked.filter(c => isStarter(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK), L = l.length ? l : TRAINERS.fabi.extra, art = pickOne([...new Set(L.map(c => B.speciesKey(c.en)))], rnd);
-    return [pickOne(L.filter(c => B.speciesKey(c.en) === art), rnd)];
+    const l = ranked.filter(c => isStarter(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK), da = new Set();
+    return mix(FABI_TYP.map(([typ, passt]) => {
+      const ok = c => passt(c) && (c.type === typ || (!FABI_TYP.some(t => t[0] === c.type) && !da.has(c.type))), e = l.filter(ok), L = e.length ? e : TRAINERS.fabi.extra.filter(ok);
+      const art = pickOne([...new Set(L.map(c => B.speciesKey(c.en)))], rnd), c = pickOne(L.filter(x => B.speciesKey(x.en) === art), rnd); da.add(c.type); return c;
+    }), rnd);
   }
   // Genug Karten für die Startwahl geladen? (die Kartenwerte laden nach und nach)
   const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => startFits(run.start, c) && minStage(c) <= 1).length >= 3;
@@ -1227,7 +1232,7 @@
     return true;
   }
   // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt sein Team an: Platz 1 immer (geistEins in app.js), Plätze 2 bis 10 zu 50 %, 11 bis 20 zu 33 % (Jan, 30.12.2026), statt des normalen Kampfs der Stufe.
-  // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers wirkt
+  // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers und sein Skilltree wirken, die Level sind 10 % niedriger (Jan, 01.01.2027)
   // Raikou, Entei und Suicune (Jan, 31.12.2026; Karten und Ablauf im Kampf: trio.js). Einer von ihnen kommt in 15 % der normalen Kämpfe, nur in Region 2 (Johto).
   // run.trio: { hp: { Tier: Anteil der KP, der noch übrig ist }, mv: { Tier: zweite Attacke }, hab: [gefangene] }. KP doppelt, Schaden ohne Zuschlag, dazu der Animatic-Bonus (Jan); Level: Festlegung von Claude
   const TRIO_AB = 2, TRIO_P = 0.1, TRIO_HP = 2, trioLevel = run => Math.max(legendLevel(run.stage), curve(run.stage, run).lvl); // TRIO_P: 10 % der normalen Kämpfe (Jan, 01.01.2027, vorher 15 %)
@@ -1246,7 +1251,7 @@
     delete t.hp[k]; t.hab.push(k); const leg = { id: c.id, level: trioLevel(run), shiny: false, ani: true, mv: t.mv[k] || null };
     return run.snatch = { leg, from: c.kurz, trio: k };
   }
-  const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
+  const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_LV = 0.9, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
   const geistChance = platz => platz >= GEIST_AB2 ? GEIST_RATE2 : GEIST_RATE; // Plätze 11 bis 20: 33 %, davor 50 % (Jan, 30.12.2026)
   // Nach jedem Kampf gegen einen Geist, gewonnen oder verloren, kommt 3 Stufen lang keiner (Jan, 30.12.2026). Gezählt in Siegen wie bei resting. vor: so viele Stufen vorausgeschaut
   const geistRuht = (run, vor = 0) => run.geistW != null && run.wins + vor - run.geistW < GEIST_PAUSE;
@@ -1271,11 +1276,22 @@
     return { id: k.id, level: Math.max(1, Math.min(999, k.lv)), shiny: !!k.sh, animatic: !!k.ani, moves: out.length ? out : [null], item: k.item || null, berry: k.beere || null, ...(k.beere2 ? { berry2: k.beere2 } : {}), hpUp: k.hpUp || 0, dmgUp: k.dmgUp || 0, ...(p == null ? {} : { pick: p }), ...(k.rv && k.rv.r ? { rv: { ...k.rv } } : {}), ...(B.STYLES[k.stil] ? { style: k.stil } : {}) };
   }
   // Kämpferwerte eines Geister-Pokémon (für clFoeMk, die KI und die Auswahl)
-  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }) });
+  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }), ...(e.sk ? { sk: e.sk, skv: e.skv } : {}), ...(e.res ? { res: e.res } : {}) });
+  // Gespeicherter Skilltree eines Runs { s, v, h }: der Baum und die Skills, die darin wirklich erreichbar sind (fremde Daten)
+  function skillRein(K) {
+    const tree = ST.build(K.s, K.v), have = {};
+    for (let neu = true; neu;) { neu = false; for (const t of ST.TYPES) for (const i of K.h[t] || []) if (tree[t][i] && !ST.hat(have, t, i) && ST.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
+    return { tree, have };
+  }
+  // Skills, die bei den Pokémon eines Geists wirken: (Pokémon, Mitkämpfer) → { sk, skv, res }. Runs von vor v713 haben keinen Skilltree gespeichert
+  function geistSkills(e, cards) {
+    if (!e.skill) return () => ({}); const skill = { s: e.skill.s, v: e.skill.v || 0, h: skillRein(e.skill).have, f: {} };
+    return (m, team) => skillsFor({ skill, team, stage: e.stufe }, B.mitTafel(cards[m.id], m.item), cards);
+  }
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
     const mul = run && regionVon(run) > regionVon(e) ? Math.min(1, foeLevelRoh(e.stufe, run) / foeLevelRoh(e.stufe, e)) : 1; // Geist aus einer früheren Region: Dort waren die Level auf dieser Stufe viel höher, darum im selben Verhältnis niedriger wie bei den übrigen Gegnern
-    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
-    return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map(x => ({ ...x.m, level: Math.max(1, Math.round(x.m.level * mul)) }));
+    const sk = geistSkills(e, cards), tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra({ ...m, ...sk(m, []) }) }); return f.maxHp * f.dmg; };
+    return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map((x, i, L) => ({ ...x.m, ...sk(x.m, L.map(y => y.m)), level: Math.max(1, Math.round(x.m.level * mul * GEIST_LV)) }));
   }
   function startGeist(run, e, cards) {
     const team = geistTeam(e, cards, run); if (!team.length) return false;
@@ -2156,7 +2172,7 @@
     BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
-    newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
+    GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
