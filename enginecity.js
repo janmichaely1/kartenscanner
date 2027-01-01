@@ -7,14 +7,16 @@
 
   // ======== Räderwerk: drei Zahnräder liegen flach im Boden und greifen ineinander. z = Zähne, dreh = Drehrichtung. Teilkreise berühren sich genau ========
   const RAD = [{ x: 54, y: 166, r: 45, z: 25, dreh: -1 }, { x: 108, y: 212, r: 32.4, z: 18, dreh: 1 }, { x: 162, y: 258, r: 45, z: 25, dreh: -1 }], RAND = 17; // RAND = Tempo am Zahnkranz in Bildpunkten je Sekunde
-  const radAb = (q, x, y) => hyp(x - q.x, (y - q.y) / ST), radAn = (x, y, m = 1) => RAD.findIndex(q => radAb(q, x, y) < q.r + m);
-  const DECKEL = [[136, 178], [80, 246], [202, 164], [14, 260], [108, 128], [108, 296]], DECKEL_R = 9; // Schachtdeckel
+  // Zahnkranz außen herum (Wunsch von Jan: der äußerste Kreis dreht sich mit). Innen verzahnt, Teilkreis = Mitte + zwei große Halbmesser, damit beide großen Räder genau hineingreifen. Ein Hohlrad läuft wie die Räder darin
+  const KRANZ = { x: MX, y: MY, r: 122.4, z: 68, dreh: -1, innen: 115 };
+  const radAb = (q, x, y) => hyp(x - q.x, (y - q.y) / ST), radAn = (x, y, m = 1) => { const i = RAD.findIndex(q => radAb(q, x, y) < q.r + m); return i < 0 && radAb(KRANZ, x, y) > KRANZ.innen - m ? 3 : i; }, rad = i => RAD[i] || KRANZ; // 3 = Zahnkranz
+  const DECKEL = [[136, 178], [80, 246], [193, 160], [23, 264], [108, 128], [108, 296]], DECKEL_R = 9; // Schachtdeckel
   const TITEL = { ueberdruck: 'ÜBERDRUCK!', volldampf: 'VOLLDAMPF!' }, FARBEN = { ueberdruck: '#dfe8f4', volldampf: '#ffb04a' };
   const arena = () => ({ n: 'Engine City', em: '⚙️', hd: true, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [MX, MY, 116, 110] }, crumb: [], haz: [], grass: [],
-    obst: [...paar(184, 180, 7, 'erohr', 45, { rx: -1, ry: 0 }), ...paar(132, 115, 7, 'erohr', 45, { rx: 0, ry: 1 }), ...paar(150, 203, 5, 'ehebel', 99999, { fix: true }), ...paar(203, 198, 5, 'elampe', 90), ...paar(91, 121, 7, 'ekiste', 45, { loot: 'heal' }), ...paar(163, 124, 8, 'ekohle', 70, { loot: 'mix' }),
+    obst: [...paar(184, 180, 7, 'erohr', 45, { rx: -1, ry: 0 }), ...paar(134, 130, 7, 'erohr', 45, { rx: 0, ry: 1 }), ...paar(150, 203, 5, 'ehebel', 99999, { fix: true }), ...paar(203, 198, 5, 'elampe', 90), ...paar(87, 127, 7, 'ekiste', 45, { loot: 'heal' }), ...paar(170, 140, 8, 'ekohle', 70, { loot: 'mix' }),
       o(160, 157, 10, 'ekessel', 120, { secret: 'loot', only: ['fire', 'metal', 'electric', 'fighting'] })],
     ev: ['ueberdruck', 'volldampf'], wx: { p: 0.3, k: ['fog', 'rain'] }, tags: 'drehende Zahnräder, Dampfrohre, Hebel',
-    feat: ['Drei Zahnräder liegen im Boden und greifen ineinander. Wer darauf steht, fährt mit.', 'Feuer heizt das Räderwerk auf: 5 Sekunden lang läuft es doppelt so schnell. Wasser und Eis halten es 3 Sekunden lang an.', 'Zwei Hebel stehen in der Mitte. Wer einen trifft, dreht die Laufrichtung um.', 'Dampfrohre platzen nach genug Treffern. 5 Sekunden lang bläst der Dampf alle weg, die davorstehen.', 'Überdruck: Vier Schachtdeckel fliegen nacheinander in die Luft. 7 % Schaden, und alle in der Nähe werden weggeschleudert.', 'Volldampf: 5 Sekunden lang rasen die Zahnräder, danach laufen sie andersherum.', 'In Kisten und Kohlenwagen liegen Beeren. Kohle brennt.', 'Im alten Dampfkessel liegt ein Schatz (Feuer, Metall, Elektro oder Kampf öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] });
+    feat: ['Drei Zahnräder und ein riesiger Zahnkranz am Rand greifen ineinander. Wer darauf steht, fährt mit.', 'Feuer heizt das Räderwerk auf: 5 Sekunden lang läuft es doppelt so schnell. Wasser und Eis halten es 3 Sekunden lang an.', 'Zwei Hebel stehen in der Mitte. Wer einen trifft, dreht die Laufrichtung um.', 'Dampfrohre platzen nach genug Treffern. 5 Sekunden lang bläst der Dampf alle weg, die davorstehen.', 'Überdruck: Vier Schachtdeckel fliegen nacheinander in die Luft. 7 % Schaden, und alle in der Nähe werden weggeschleudert.', 'Volldampf: 5 Sekunden lang rasen die Zahnräder, danach laufen sie andersherum.', 'In Kisten und Kohlenwagen liegen Beeren. Kohle brennt.', 'Im alten Dampfkessel liegt ein Schatz (Feuer, Metall, Elektro oder Kampf öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] });
 
   // ======== Regeln. E = Env, siehe arenas.js. Alle Werte von Claude gesetzt ========
   const HEISS_T = 5, HEISS = 2, HALT_T = 3, ELEM_CD = 6, VOLL_T = 5, VOLL = 3.2, TRAEGE = 2.4, HEBEL_CD = 9, STRAHL_T = 5, STRAHL_L = 68, STRAHL_V = 62, DECK_R = 18, DECK_WARN = 1.25, DECK_HIT = 0.07, DECK_STOSS = 17;
@@ -22,7 +24,7 @@
   const imStrahl = (q, x, y) => { const dx = x - q.x, dy = (y - q.y) / ST, l = dx * q.rx + dy * q.ry, b = Math.abs(dx * q.ry - dy * q.rx); return l > -4 && l < STRAHL_L && b < strahlB(l) ? 1 - 0.55 * Math.max(0, l) / STRAHL_L : 0; };
   class Engine {
     constructor(E) { this.E = E; this.S = E.sim; this.w = 0; this.v = 1; this.sinn = 1; this.heiss = -9; this.halt = -9; this.voll = -9; this.elemT = -99; this.hebelT = -99; this.strahlen = []; this.auf = DECKEL.map(() => -99); } // w = Weg am Zahnkranz, v = Tempo (1 = normal, Vorzeichen = Richtung)
-    winkel(i) { const q = RAD[i]; return this.w * q.dreh / q.r; }
+    winkel(i) { const q = rad(i); return this.w * q.dreh / q.r; }
     get laeuft() { return Math.abs(this.v) > 0.15; }
     amBoden(f, t) { return !(f.flyUntil > t || f.floatUntil > t || f.liftUntil > t || f.holdUntil > t || f.hop || f.slip || f.sh || f.hole || (f.dash && f.dash.until > t)); }
     touch(k, x, y, r, a) {
@@ -42,12 +44,12 @@
     }
     step(t, dt, al) {
       const S = this.S, E = this.E, voll = t < this.voll + VOLL_T && t >= this.voll, ziel = (voll ? VOLL : t < this.halt + HALT_T ? 0 : t < this.heiss + HEISS_T ? HEISS : 1) * this.sinn; this.v += (ziel - this.v) * Math.min(1, dt * TRAEGE); const ds = this.v * RAND * dt; this.w += ds;
-      for (const f of al) { if (!f.alive) continue; const i = this.amBoden(f, t) ? radAn(f.x, f.y) : -1; if (i !== f.eRad) { if (i >= 0 && f.eRad != null) E.ev('etritt', { x: f.x, y: f.y, i }); f.eRad = i; } if (i < 0 || (f.kb && f.kb.until > t) || t - f.enterT < 0.5) continue; const q = RAD[i], a = ds * q.dreh / q.r, dx = f.x - q.x, dz = (f.y - q.y) / ST, c = cos(a), s = sin(a); E.shift(f, dx * c - dz * s - dx, (dx * s + dz * c - dz) * ST); }
+      for (const f of al) { if (!f.alive) continue; const i = this.amBoden(f, t) ? radAn(f.x, f.y) : -1; if (i !== f.eRad) { if (i >= 0 && f.eRad != null) E.ev('etritt', { x: f.x, y: f.y, i }); f.eRad = i; } if (i < 0 || (f.kb && f.kb.until > t) || t - f.enterT < 0.5) continue; const q = rad(i), a = ds * q.dreh / q.r, dx = f.x - q.x, dz = (f.y - q.y) / ST, c = cos(a), s = sin(a); E.shift(f, dx * c - dz * s - dx, (dx * s + dz * c - dz) * ST); }
       if (this.strahlen.length) { this.strahlen = this.strahlen.filter(q => q.t1 > t); for (const q of this.strahlen) for (const f of al) { if (!f.alive || f.item === 'heavy' || f.elite || S.magOn(f) || f.hop || f.sh || f.hole) continue; const k = imStrahl(q, f.x, f.y); if (!k) continue; if (!(f.eDampf > t - 0.5)) E.ev('ebluest', { x: f.x, y: f.y }); f.eDampf = t; E.shift(f, q.rx * k * STRAHL_V * dt, q.ry * k * STRAHL_V * dt * ST); } }
     }
     speed() { return 1; }
     steer() { return null; }
   }
-  const api = { AN, arena, KLASSEN: { enginecity: Engine }, TITEL, FARBEN, RAD, RAND, ST, radAb, radAn, DECKEL, DECKEL_R, DECK_R, DECK_WARN, STRAHL_T, STRAHL_L, strahlB, imStrahl, HEISS_T, HALT_T, VOLL_T, HEBEL_CD };
+  const api = { AN, arena, KLASSEN: { enginecity: Engine }, TITEL, FARBEN, RAD, KRANZ, RAND, ST, radAb, radAn, DECKEL, DECKEL_R, DECK_R, DECK_WARN, STRAHL_T, STRAHL_L, strahlB, imStrahl, HEISS_T, HALT_T, VOLL_T, HEBEL_CD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.EngineCity = api;
 })(typeof self !== 'undefined' ? self : this);
