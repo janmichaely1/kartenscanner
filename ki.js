@@ -257,6 +257,7 @@
     if (e.type === 'schmiede') { const i = (e.w || []).findIndex((t, i) => !e.ab[i] && r.bag[t] > 0); return i >= 0 ? { sel: '[data-smgib="' + i + '"]', txt: 'Gibt Zobiris den ' + CL.STONES[e.w[i]], why: 'Dafür gibt es eine Energie.' } : e.ab && e.ab.some(Boolean) ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Kein passender Stein im Beutel.' }; }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
     if (e.type === 'kammer') { const m = r.beg && r.regi && r.regi[r.beg.regi] && r.regi[r.beg.regi].m, i = m ? [...m].findIndex((q, j) => q !== r.beg.an[j]) : -1; if (!m) return null; return i < 0 ? { sel: '#clKamGo', txt: 'Öffnet die Kammer', why: 'Das ist das Muster von der Platte.' } : { sel: '[data-kam="' + i + '"]', txt: 'Drückt das Muster', why: 'So stand es auf der Platte.', quick: true }; }
+    if (e.type === 'tempel') { const b = CL.tempelAuf(r), L = b && CL.eisWeg(b.eis, b.s); return !L ? null : L.length > CL.EIS.zuege - b.z ? { sel: '#clEisWeg', txt: 'Verlässt den Tempel', why: 'Die Züge reichen nicht mehr.' } : { sel: '[data-eis="' + L[0] + '"]', txt: 'Rutscht über das Eis', why: 'So geht es am schnellsten zur Platte.', quick: b.z > 0 }; }
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
@@ -405,7 +406,7 @@
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
 
   function marke(el) { document.querySelectorAll('.kiPick').forEach(x => x !== el && x.classList.remove('kiPick')); if (el && !el.classList.contains('kiPick')) { el.classList.add('kiPick'); el.scrollIntoView({ block: 'nearest' }); } }
-  const knopf = p => { for (const id of p.open ? ['clSheet', 'clParty'] : p.skt ? ['clSkt'] : ['clPop', 'clParty', 'clSheet', 'clKam']) { const el = $(id).querySelector(p.sel); if (el) return el; } return null; };
+  const knopf = p => { for (const id of p.open ? ['clSheet', 'clParty'] : p.skt ? ['clSkt'] : ['clPop', 'clParty', 'clSheet', 'clKam', 'clEis']) { const el = $(id).querySelector(p.sel); if (el) return el; } return null; };
   const licht = () => { const b = $('kiBtn'); b.classList.toggle('on', K.an); b.classList.toggle('denkt', K.an && K.denkt); b.setAttribute('aria-pressed', String(K.an)); b.setAttribute('aria-label', K.an ? 'KI spielt, antippen und selbst weiterspielen' : 'KI spielen lassen'); };
 
   async function denke(tok) {

@@ -1372,7 +1372,8 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (f.traege > t ? TRAEGE : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
+      if (f.traege && t >= f.traege) { f.traege = 0; this.events.push({ e: 'gigas', f, t, x: f.x, y: f.y }); }
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -2325,6 +2326,7 @@
       if (this.skOn && !o.self && a !== b) d *= this.skDmg(a, b, def, o);
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
       if (def.ringCut) d *= def.ringCut; // Feenringe um den Angreifer
+      if (!o.self && a.traege > t) d *= TRAEGE; // Regigigas ist noch nicht richtig wach
       if (!o.self && a.st && a.st.tired > t) d *= TIRED; // von Taras Fee-Attacke getroffen
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (!o.self && a !== b) d *= this.resOf(b, def.k || a.k);
@@ -3169,6 +3171,16 @@
     if (!ruhig && L.length) sim.t = L[0].ausBaum.t0 - 0.4;
     return sim;
   }
+  // Blizzach-Tempel: Regigigas ist die ersten 10 s halb so schnell und halb so stark und startet je Regi aus Hoenn (regis) mit 15 % weniger KP. Im Vorspiel (t < 0) erwacht die Statue, die Felsen versinken (arena-blizzach.js),
+  // dein Team läuft herein und Regigigas springt aufs Eis. id: Wer über das Eis gerutscht ist und schon auf der Platte steht
+  const TRAEGE = 0.5, TRAEGE_T = 10, REGI_KP = 0.15, GIGAS_VOR = 3.8;
+  function gigasWacht(sim, { regis = [], id = null, ruhig = true } = {}) {
+    const G = sim.slots.find(f => f && f.team !== 'p'); if (!G) return sim; sim.ruhig = !!ruhig; G.noDrop = true; G.traege = TRAEGE_T; G.riese = 1.22; G.hp = Math.max(1, Math.round(G.maxHp * (1 - REGI_KP * regis.length))); [G.x, G.y] = sim.clampXY(108, 206);
+    for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; if (ruhig) continue; const pl = f.cid === id; f.einlauf = { x: pl ? 108 : 108 + (f.x - 108) * 0.35, y: pl ? 154 : 352, zx: f.x, zy: f.y, t0: pl ? -2.2 : -2.5 + (f.slot % 5) * 0.12, t1: pl ? -1.5 : -1.2 + (f.slot % 5) * 0.12, hop: pl ? 16 : 0 }; f.x = f.einlauf.x; f.y = f.einlauf.y; }
+    if (regis.length) sim.gigasHint = regis.map(a => ({ stein: 'REGIROCK', eis: 'REGICE', metall: 'REGISTEEL' })[a]).join(' & ') + ' ' + (regis.length > 1 ? 'SCHWÄCHEN' : 'SCHWÄCHT') + ' REGIGIGAS';
+    if (!ruhig) { G.ausBaum = { x: 108, y: 84, t0: -0.85, t1: -0.1 }; sim.t = sim.gigasT = -GIGAS_VOR; }
+    return sim;
+  }
   // Zugewachsener Weg: Ein eigenes Pokémon gießt die Mogelbäume mit seiner Wasser-Attacke (echter Angriff, macht aber nichts kaputt). Beim ersten Treffer rennen sie den Weg hinauf davon. rufe: { schreck, fertig }
   const wasserZug = f => f.moves.find(m => m.k === 'water' && m.def.arch !== 'mirror') || null;
   function giessen(sim, rufe = {}) {
@@ -3217,7 +3229,7 @@
       const loop = now => {
         if (!this.running) return;
         if (this.paused) { last = now; requestAnimationFrame(loop); return; } // Optionen offen: das Bild bleibt stehen
-        if (this.opts.idle && (this.fc = (this.fc || 0) + 1) % 2) { requestAnimationFrame(loop); return; } // Leerlauf: halbe Bildrate reicht, schont den Akku
+        if (this.opts.idle && !this.opts.voll && (this.fc = (this.fc || 0) + 1) % 2) { requestAnimationFrame(loop); return; } // Leerlauf: halbe Bildrate reicht, schont den Akku
         const real = Math.min(0.05, (now - last) / 1000); last = now;
         if (!this.opts.idle && FX() && !FX().lite) { this.lag = (this.lag || 0.016) * 0.985 + real * 0.015; if (this.lag > 0.038) FX().lite = true; } // dauerhaft unter etwa 26 Bildern pro Sekunde: Attacken ohne Lichtschein
         this.tick(real, now);
@@ -3240,7 +3252,15 @@
     // Vor dem Kampf (sim.t < 0, siehe vomBaum): Nur die Zeit läuft, die Gegner fallen auf ihre Plätze
     vorspiel(dt) {
       const S = this.sim, t = S.t = Math.min(0, S.t + dt);
+      for (const f of S.slots) if (f && f.einlauf) { const e = f.einlauf, q = Math.max(0, Math.min(1, (t - e.t0) / (e.t1 - e.t0))), k = q * q * (3 - 2 * q); f.x = e.x + (e.zx - e.x) * k; f.y = e.y + (e.zy - e.y) * k - (e.hop ? Math.sin(q * Math.PI) * e.hop : Math.abs(Math.sin(q * 13)) * 3 * (q < 1 ? 1 : 0)); if (q >= 1) { f.x = e.zx; f.y = e.zy; f.einlauf = null; } }
+      if (S.gigasHint && t >= -0.1) { this.title = { s: S.gigasHint, t0: t, c: '#ffd45c' }; S.gigasHint = null; }
+      if (S.gigasT) { const u = t - S.gigasT; if (u > 1 && t < -0.9) { this.shakeUntil = this.quakeUntil = t + 0.05; this.shakeAmp = 1.5; } for (const f of S.slots) if (f && f.riese && f.ausBaum && !f.ausBaum.da && t >= f.ausBaum.t1) { f.ausBaum.da = true; this.gigasFx(f.x, f.y, t); } }
       for (const f of S.slots) if (f && f.ausBaum && !f.ausBaum.da && t >= f.ausBaum.t1) { f.ausBaum.da = true; this.burst(f.x, f.y, 12, ['#8ed848', '#5e9a2e', '#c89c62', '#eafa94'], 42, 0.5, 40); if (!S.ruhig) { this.shakeUntil = this.quakeUntil = t + 0.12; this.shakeAmp = 2.2; } }
+    }
+    // Regigigas landet oder wacht richtig auf: Schneewolke, Risse, Druckwelle
+    gigasFx(x, y, t) {
+      this.burst(x, y - 2, 46, ['#ffffff', '#d4f2ff', '#98d8f4', '#ffdc5c'], 120, 0.8, 60, 2); this.glows.push({ x, y: y - 12, r: 40, c: '#8adcff', c2: '#ffffff', t0: t, dur: 0.5 }); this.stoss?.(x, 1);
+      if (!this.sim.ruhig) { this.shakeUntil = this.quakeUntil = t + 0.4; this.shakeAmp = 4; }
     }
     center(f) { if (f.exec && !f.exec.back && this.sim.t >= f.exec.t1) return { x: f.exec.x, y: f.exec.y }; return { x: Math.round(f.x), y: Math.round(f.y) - 14 }; }
     // ---- Partikel ----
@@ -3270,6 +3290,7 @@
       for (const ev of this.sim.events) {
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'king') { this.burst(ev.x, ev.y - 14, 30, ['#ffffff', '#ffe98a', '#ffcc33', '#ff9a3c'], 80, 0.6, -40, 2); this.num(ev.x, ev.y - 34, 'KILL-KING!', '#ffd84a'); }
+        else if (ev.e === 'gigas') { this.gigasFx(ev.x, ev.y, t); this.title = { s: 'REGIGIGAS IST HELLWACH!', t0: t, c: '#ffd45c' }; }
         else if (ev.e === 'gast') { if (root.Trio) root.Trio.ereignis(this, ev, t); }
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
@@ -3568,6 +3589,7 @@
         for (const o of fs) if (o.sh && o.sh.b === f) this.dreamShade(o.sh, f, t); // Schatten hinter dem Ziel
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t);
+        else if (f.alive && (f.klein || f.riese) && !(f.sh || t - f.eliteT < 0.35)) { const k = f.klein || f.riese; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); ctx.translate(-f.x, -f.y); this.drawFighter(f, t); ctx.restore(); } // Blizzach-Tempel: klein auf dem Rutschfeld, Regigigas übergroß
         else if (f.alive && f.rutsch) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(Math.max(0.2, Math.abs(Math.cos((t - f.rutsch.t0) * 11))), 1); ctx.translate(-f.x, 0); this.drawFighter(f, t); ctx.restore(); } // Pfeilplatten im Rocket-Versteck: Die Karte wirbelt beim Rutschen
         else if (f.alive && t - f.eliteT < 0.35) { const u = (t - f.eliteT) / 0.35, k = 0.66 + 0.34 * u + 0.22 * Math.sin(u * Math.PI); ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); ctx.translate(-f.x, -f.y); this.drawFighter(f, t); ctx.restore(); } // wächst zum Elite-Pokémon
         else if (f.alive && ((f.rolle && this.sim.neu.includes(f.rolle.o)) || (f.rolleT1 > t && !(f.st.stun > t) && !(f.st.sleep > t))) && FX() && FX().neuRolle) FX().neuRolle(this, f, t); // Walzer: Steinkugel
@@ -4462,7 +4484,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { fluchT: Math.floor(FLUCH_T), schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { WERTE, SLOTS, STYLES, gigasWacht, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

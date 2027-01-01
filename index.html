@@ -744,7 +744,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .scr{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px}
 #clx #clPop.reveal{animation:clReveal .7s cubic-bezier(.2,1.5,.4,1) both}
 #clMid:has(.hainP){align-items:flex-end}#clx .scr:has(.hainP){padding:5px 8px 6px}.hainP{text-align:center}#clx .hainP p{margin:0 0 5px;font-size:13px;line-height:1.3}#clx #clPop .hainP .clBtns{margin:0}#clx #clPop .hainP button{min-height:44px;white-space:nowrap;padding:6px 8px;font-size:14px}
-#clKam{position:absolute;inset:0}#clKam[hidden]{display:none}#clx #clKam button{position:absolute;min-height:0;min-width:0;margin:0;padding:0;background:none;border:0;border-image:none;box-shadow:none;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#clx #clKam button:focus-visible{outline:2px solid #ffe9a8}#clx .kamP h3{margin:0 0 3px}#clx.wide .kamP h3{display:none}
+#clKam{position:absolute;inset:0}#clKam[hidden]{display:none}#clx #clKam button{position:absolute;min-height:0;min-width:0;margin:0;padding:0;background:none;border:0;border-image:none;box-shadow:none;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#clx #clKam button:focus-visible{outline:2px solid #ffe9a8}#clEis{position:absolute;inset:0;touch-action:none;cursor:grab}#clEis[hidden],#clEis button[hidden]{display:none}#clx #clEis button{position:absolute;min-height:0;min-width:0;margin:0;padding:0;background:none;border:0;border-image:none;box-shadow:none;border-radius:6px;-webkit-tap-highlight-color:transparent}#clx #clEis button:focus-visible{outline:2px solid #ffe9a8}#clx #clPop .eisP{display:flex;align-items:center;justify-content:space-between;gap:10px}#clx .eisP p{margin:0;flex:1}.eisZ{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}.eisZ b{font-size:24px;color:#ffe08c;font-variant-numeric:tabular-nums}.eisZ.knapp b{color:#ff7a6a}#clx .kamP h3{margin:0 0 3px}#clx.wide .kamP h3{display:none}
 #clMid:has(.wegP){align-items:flex-end}.wegP{text-align:center}.wegP p{margin:4px 0 8px;text-wrap:balance}.wegP .clBtns>button:only-child{grid-column:1/-1}.wegP .evTeam .evT{height:66px}.wegP .vsGo{margin-top:8px}.wegP .evWays .arenaEm{font-size:24px;line-height:1}#clx #clPop .wegP .evWays button{padding:8px 6px;gap:3px}#clx #clPop .wegP .evWays button:disabled{opacity:.5;filter:grayscale(.8)}
 @keyframes clPopIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes clReveal{0%{opacity:0;transform:scale(.4) rotate(-6deg)}60%{opacity:1;transform:scale(1.05) rotate(1.5deg)}100%{transform:none}}
@@ -1565,7 +1565,7 @@ button.mv.on{border-color:var(--acc)}
     <linearGradient id="clgHeart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".55" stop-color="#d0202c"/><stop offset="1" stop-color="#7a0c14"/></linearGradient>
   </defs></svg>
   <canvas id="clBack" width="54" height="72" aria-hidden="true"></canvas><i id="clDunkel" aria-hidden="true"></i><i id="clBlitz" aria-hidden="true"></i>
-  <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas><div id="clKam" hidden role="group" aria-label="Neun Felder im Boden"></div></div>
+  <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas><div id="clKam" hidden role="group" aria-label="Neun Felder im Boden"></div><div id="clEis" hidden role="group" aria-label="Eisfläche"></div></div>
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
@@ -1708,6 +1708,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-flossbrunn.js?v=781"></script>
 <script src="arena-quellen.js?v=781"></script>
 <script src="arena-kammer.js?v=790"></script>
+<script src="arena-blizzach.js?v=830"></script>
 <script src="arena-weg.js?v=758"></script>
 <script src="arena-art.js?v=830"></script>
 <script src="bilder.js?v=3"></script>
