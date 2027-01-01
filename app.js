@@ -2763,10 +2763,12 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
 }
 // Die Frage von N (Jan, 01.01.2027): Frage, zwei Antworten mit dem Skill darunter, darüber drei Steine für die bisherigen Antworten. Regeln in cardlocke.js (nStart …)
 const clNSteine = r => '<span class="nSt" role="img" aria-label="Frage ' + Math.min(CL.N_FRAGEN, CL.nSkills(r).length + 1) + ' von ' + CL.N_FRAGEN + '">' + Array.from({ length: CL.N_FRAGEN }, (_, i) => '<i class="' + ({ w: 'w', i: 'i' }[CL.nSkills(r)[i]?.[1]] || '') + '"></i>').join('') + '</span>';
+const N_KARTE = ['bw/bw3/101', 'sv/sv10.5b/170', 'sv/sv10.5b/163']; // N kommt als echte Karte (Jan, 01.01.2027: „Mach bei N, dass da eine Karte kommt“), bei jeder Frage eine andere
 function clNPop(r) {
-  const e = r.event, T = CL.N_TEXT[e.f], first = !e.seen, ant = (a, n) => '<button class="nA ' + a + '" data-nant="' + a + '"><small>' + n + '</small><b>' + T[a] + '</b><span>' + esc(CL.skillInfo('V' + a + e.f).d).replace(/(\d) %/g, '$1\u00a0%') + '</span></button>';
-  clPopSet('<div class="ev">' + clEvScene('n', '#9fb2e8', '<img class="nFig" alt="N" src="n.webp?v=1">' + clNSteine(r), 'N', '„' + T.f + '“', '', '<div class="nAnt">' + ant('w', 'Wahrheit') + ant('i', 'Ideale') + '</div>', 'n') + '</div>', first);
-  if (first) { e.seen = true; save(); }
+  const e = r.event, T = CL.N_TEXT[e.f], first = !e.seen, neu = first || Date.now() - e.seen < 1500, ant = (a, n) => '<button class="nA ' + a + '" data-nant="' + a + '"><small>' + n + '</small><b>' + T[a] + '</b><span>' + esc(CL.skillInfo('V' + a + e.f).d).replace(/(\d) %/g, '$1\u00a0%') + '</span></button>';
+  clPopSet('<div class="ev">' + clEvScene('n', '#9fb2e8', '<figure class="evFig foil nK' + (neu ? ' neu' : '') + '"><div class="evCard"><img alt="N" src="https://assets.tcgdex.net/de/' + N_KARTE[CL.nSkills(r).length] + '/high.webp">' + (neu ? '<div class="nRu">' + ClArt.cardBack() + '</div>' : '') + '</div></figure>' + clNSteine(r), 'N', '„' + T.f + '“', '', '<div class="nAnt">' + ant('w', 'Wahrheit') + ant('i', 'Ideale') + '</div>', 'n') + '</div>', first);
+  const k = $('clPop').querySelector('.nK'), im = k?.querySelector('img'); if (im && !k.classList.contains('da')) { const da = () => k.classList.add('da'); im.onload = da; im.onerror = () => { im.onerror = da; im.src = 'n.webp?v=1'; }; if (im.complete && im.naturalWidth) da(); } // dreht sich erst um, wenn das Bild da ist. Ohne Netz: nur die Figur
+  if (first && !$('clPop').hidden) { e.seen = Date.now(); save(); }
 }
 function clNAntwort(r, a) { // der Skill wächst sofort am Skilltree, erst danach geht es weiter
   const i = CL.nAntwort(r, a); if (i == null) return; const k = CL.nSkills(r)[i]; clLog('Neuer Skill von N (' + (a === 'w' ? 'Wahrheit' : 'Ideale') + '): ' + CL.skillInfo(k).d + '.', 'gain'); save(); clRender(); clSkt(null, [['N', i]]);
