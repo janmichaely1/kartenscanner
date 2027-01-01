@@ -18,20 +18,21 @@
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
-  const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
-  const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
-  const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
-  const MEGA_ATK_CHANCE = 0.35; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v707 40 %, Wunsch des Nutzers)
+  const STAR_CHANCE = [1, 0.12 / 0.33, 0.015 / 0.075]; // Art Rare deutlich seltener (mal Lila 0,33 = 12 %), Super Art Rare noch viel seltener (mal Gold 0,075 = 1,5 %, bis v855 2 %, bis v707 2,5 %, Wunsch des Nutzers)
+  const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.33, 0.075]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (bis v855 lila 40 %, gold 15 %; v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
+  const EX_CHANCE = 0.4; // bis v855 60 %. v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
+  const MEGA_ATK_CHANCE = 0.25; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v855 35 %, bis v707 40 %, Wunsch des Nutzers)
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
-  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
-  // RGB-Mew (Rot, Grün, Blau): halb so oft wie andere Super Art Rares, ebenfalls überall (v638)
-  const CLASSIC_CHANCE = 0.4, RGB_CHANCE = 0.5, classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || '') ? CLASSIC_CHANCE : 1;
+  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers), bei der Kartenwahl fest 5 % einer Common (bis v855 6 %). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
+  // RGB-Mew (Rot, Grün, Blau): ein Drittel so oft wie andere Super Art Rares (0,5 % einer Common, bis v855 1 %), ebenfalls überall (v638)
+  const CLASSIC_CHANCE = 0.4, CLASSIC_CARD = 0.05, RGB_CHANCE = 1 / 3, isClassic = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || ''), classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : isClassic(c) ? CLASSIC_CHANCE : 1;
   const pickClassic = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + classicMul(c), 0), i = 0; while (i < L.length - 1 && (x -= classicMul(L[i])) >= 0) i++; return L[i]; };
   // Häufigkeit einer Karte im Vergleich zu einer Common
   function cardChance(c) {
     const r = c.rarEn || c.rar, t = rarTier(r);
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     if (/mega attack/i.test(r || '')) return MEGA_ATK_CHANCE;
+    if (t === 5 && !c.stars && !B.isBwr(r) && isClassic(c)) return CLASSIC_CARD; // unabhängig vom Wert der Goldkarten
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
