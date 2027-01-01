@@ -1901,7 +1901,7 @@ const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? 
 const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style="background:' + Battle.COL[k] + '"></i>').join('');
 // Hälfte einer LEGENDE: Hinweis, dass sie mit der anderen verschmilzt
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
-const clSkTxt = (r, c) => { const L = Battle.typesOf(c).filter(t => CL.skillOf(r).h[t]?.length).map(t => { const n = {}; for (const i of CL.skillOf(r).h[t]) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
+const clSkTxt = (r, c) => { const W = CL.skillWirkt(r, Battle.typesOf(c)), L = [...new Set(W.map(([t]) => t))].map(t => { const n = {}; for (const [q, i] of W) if (q === t) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
   return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
 const clHalbTxt = c => { const h = Legende.hälfte(c.id); return h ? '<p class="trNote">' + (h === 'oben' ? 'Obere' : 'Untere') + ' Hälfte einer LEGENDE. <span class="muted">Hast du beide Hälften, verschmelzen sie zu einer Karte mit zwei Typen.</span></p>' : ''; };
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity || c?.rar); // Rahmenfarbe nach Seltenheit
@@ -2752,7 +2752,7 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
   SkilltreeUI.open($('clSkt'), {
     auf, vonSelbst: !!auf && KI.an,
     tree: CL.skillTree(r), have: () => JSON.parse(JSON.stringify(CL.skillOf(r).h)), frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, geht: (t, i) => CL.skillPay(r, t, i), an, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    wer(k, t) { if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = mine(t); if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + '-Pokémon', false]; },
+    wer(k, t, z) { if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = [...new Set([...mine(t), ...(z ? mine(z) : [])])]; if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + (z ? '- oder ' + TYP_W[z] : '') + '-Pokémon', false]; },
     nimm(t, i, mit) {
       const { s: k, q, n } = CL.skillTree(r)[t][i], lv0 = CL.levelsOf(r); if (!CL.unlockSkill(r, t, i, mit)) return false; if (n) CL.rollLearn(r, lv0, P, Math.random); clLog('Skill freigeschaltet (' + (n ? 'neutral' : TYPE_DE[t] + (q ? ', Mutation' : '')) + '): ' + CL.skillInfo(k).d + '.', 'gain'); if (k === 'Qm') for (const j of CL.skillTree(r)[t][i].k) clLog('Aus der Knospe: ' + CL.skillInfo(CL.skillTree(r)[t][j].s).d + '.', 'gain'); save();
       if (clSktKi) { clSktBis = Date.now() + 2100 / btSpeed; clSktT = setTimeout(() => { if (clSktKi && !CL.skillFree(r).length) SkilltreeUI.close(); }, 2000 / btSpeed); }
@@ -4471,10 +4471,10 @@ function halleSkt(e, von) {
   for (let neu = true; neu;) { neu = false; for (const t of Skilltree.TYPES) for (const i of e.skill.h[t] || []) if (tree[t][i] && !Skilltree.hat(have, t, i) && Skilltree.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
   SkilltreeUI.open($('haSkt'), {
     schau: true, titel: 'Skilltree' + (e.name ? ' von ' + e.name : ''), tree, have: () => JSON.parse(JSON.stringify(have)), frei: () => [], zahl: () => 0, geht: () => [], nimm: () => false, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    wer(k, t) {
+    wer(k, t, z) {
       if (k === 'Qm') return ['Gibt zwei Skills auf einmal', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true];
-      const at = CL.skillInfo(k).at?.split(', '), L = W.filter(m => (m.typ || '').split(/[^A-Za-zÄÖÜäöüß]+/).includes(TYPE_DE[t]) && (!at || m.mv.some(x => at.includes(x.n))));
-      return L.length ? ['Wirkt bei: ' + namen(L), true] : [at ? 'Niemand im Team hat diese Attacke' : 'Kein ' + TYP_W[t] + '-Pokémon im Team', false];
+      const at = CL.skillInfo(k).at?.split(', '), L = W.filter(m => (m.typ || '').split(/[^A-Za-zÄÖÜäöüß]+/).some(x => x === TYPE_DE[t] || z && x === TYPE_DE[z]) && (!at || m.mv.some(x => at.includes(x.n))));
+      return L.length ? ['Wirkt bei: ' + namen(L), true] : [at ? 'Niemand im Team hat diese Attacke' : 'Kein ' + TYP_W[t] + (z ? '- oder ' + TYP_W[z] : '') + '-Pokémon im Team', false];
     },
     zu() { if (von?.isConnected) von.focus({ preventScroll: true }); }
   });

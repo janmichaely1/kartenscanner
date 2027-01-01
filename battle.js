@@ -923,7 +923,7 @@
   function typed(d, k, c) {
     if (d.art && !d.fuer) { const e = d.art[fitKey(c.en || c.name)]; if (e) d = { ...d, ...e }; } // Ankerschuss: bei Moruda stärker
     if (d.lade && d.rz == null) d = NEU.nachRueckzug(d, c.retreat); // Elektroball: Tempo, Größe und Aufladen hängen am Rückzug
-    k = d.k || k; const k2 = c.ck2 || kind2(c); if (sameType(k, c.ck || kindOf(c)) || (k2 && sameType(k, k2))) return d;
+    k = d.k || k; const k2 = c.ck2 || kind2(c); if (sameType(k, c.ck || kindOf(c)) || (k2 && sameType(k, k2)) || (c.sk && c.sk[SK.TYP_SK[k]])) return d;
     if (k === 'fighting') return d.knock > 0 ? { ...d, typeP: 0, knock: Math.round(d.knock / 0.13) / 10 } : d;
     return d.typeP === 1 ? d : { ...d, typeP: 0 };
   }
@@ -2473,8 +2473,8 @@
     // Typ-Effekte: Chance je Treffer siehe typeChance, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
     typeEffect(a, b, d, ch, k = a.k, p) {
       const t = this.t, rnd = this.rnd;
-      if (p !== 1 && !sameType(a.ck, k) && !(a.ck2 && sameType(a.ck2, k))) return; // nur beim eigenen Typ
-      if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && (a.sk.F1 || a.sk.W1 || a.sk.E1 || a.sk.Y1 || a.sk.D1) && p !== 0 ? 0.07 : 0)) return;
+      if (p !== 1 && !sameType(a.ck, k) && !(a.ck2 && sameType(a.ck2, k)) && !(a.sk && a.sk[SK.TYP_SK[k]])) return; // nur beim eigenen Typ, mit Mutation auch beim Typ des Skills
+      if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && a.sk[SK.TYP_SK[k]] && p !== 0 ? 0.07 : 0)) return;
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
         case 'fire': if (b.alive) this.burnUp(b, a); break; // Verbrennung: 4 % max. KP pro Sekunde, erneut = nur länger
@@ -3057,7 +3057,7 @@
       a.hp = Math.min(a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
     }
   }
-  SK.install(Sim, { dist, ell, BOOST, boosted, atk, fxDur, scoped, CHAIN: BONUS_CHAIN }); // Skilltree
+  SK.install(Sim, { dist, ell, BOOST, boosted, atk, fxDur, sameType, scoped, CHAIN: BONUS_CHAIN }); // Skilltree
   NEU.install(Sim, { dist, ell, inShape, fxDur, unmoved, BOOST, boosted, cdFor, CD_GRUND, lineWalk: AR.lineWalk }); // neue Attacken
   function simulate(cards, rnd, opts) {
     const s = new Sim(cards, rnd, opts); let n = 0;

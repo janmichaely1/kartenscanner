@@ -1,4 +1,4 @@
-// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 45 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
+// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 48 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
 (function (root) {
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
@@ -25,7 +25,7 @@
     return N;
   }
   // Mutation: Selten führt von einem Skill der Ebene 3 ein Strang zu einem besonderen Skill der Ebene 4 im Zweig nebenan. Der hat dann zwei Ursprünge:
-  // aufgedeckt über jeden der beiden, freizuschalten mit jeder der beiden Energien. m am Ausgangspunkt: [Typ, Nummer] des Ziels, q am Ziel: [Typ, Nummer] des Ausgangspunkts
+  // aufgedeckt über jeden der beiden, freizuschalten mit jeder der beiden Energien, wirkt bei Pokémon beider Typen (wirkt). m am Ausgangspunkt: [Typ, Nummer] des Ziels, q am Ziel: [Typ, Nummer] des Ausgangspunkts
   const MUT_P = 0.5;
   function mutate(tree, seed) {
     const R = rng(seed + 424243), reihe = N => { const O = []; (function go(i) { O.push(i); N[i].k.forEach(go); })(0); return O; }, eine = L => L[Math.floor(R() * L.length)];
@@ -72,15 +72,28 @@
     }
     return tree;
   }
-  // g: 3 kommt ganz zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(v ? knospen(T, seed) : T, seed, 3); };
+  // 3 Standard-Skills mehr je Zweig (Jan, 01.01.2027): je einer auf Ebene 3, 4 und 5, alle verschieden, als Sackgasse, möglichst an einem Skill ohne dritten Nachfolger. Kommt nach allem anderen, damit die Nummern in den Bäumen laufender Runs gleich bleiben
+  function mehrStd(tree, seed) {
+    TYPES.forEach((t, x) => {
+      const N = tree[t], alt = N.length, R = rng(seed + 909091 + x * 7919), zieh = L => L.splice(Math.floor(R() * L.length), 1)[0], S = Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(t));
+      for (const l of [2, 3, 4]) {
+        const da = n => n.l === l && !n.n && !n.m && n.s !== 'Qm', P = N.map((n, i) => i).filter(i => i < alt && da(N[i])), m = Math.max(2, Math.min(...P.map(i => N[i].k.length))), p = zieh(P.filter(i => N[i].k.length <= m)), k = N[p].k, frei = S.filter(s => !k.some(j => N[j].s === s)), s = zieh(frei); S.splice(S.indexOf(s), 1);
+        N.push({ p, l: l + 1, k: [], s }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1);
+      }
+    });
+    return tree;
+  }
+  // g: 3 kommt fast zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
+  // Welche freigeschalteten Skills bei einem Pokémon mit den Typen T wirken: [Zweig, Nummer]. Alle aus den eigenen Zweigen, dazu Mutationen, die aus einem dieser Typen stammen
+  const wirkt = (tree, have, T) => [...T, ...TYPES.filter(t => !T.includes(t))].flatMap(t => (have[t] || []).filter(i => { const n = tree[t][i]; return n && (T.includes(t) || !!n.q && T.includes(n.q[0])); }).map(i => [t, i]));
   const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
-  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
+  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, wirkt, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);
