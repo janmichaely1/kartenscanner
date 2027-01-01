@@ -7,7 +7,7 @@
   const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
-  const DATEIEN = ['turm', 'johto', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-hain', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'arena-vulkan', 'arena-hoehle', 'arena-rocket', 'arena-riff', 'arena-hoenn', 'arena-wueste', 'arena-baumhausen', 'arena-moosbach', 'arena-flossbrunn', 'arena-quellen', 'arena-verlies', 'arena-johto', 'arena-zornsee', 'arena-dukatia', 'arena-weg', 'arena-trick', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  const DATEIEN = ['turm', 'johto', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-hain', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'arena-vulkan', 'arena-hoehle', 'arena-rocket', 'arena-riff', 'arena-hoenn', 'arena-wueste', 'arena-baumhausen', 'arena-moosbach', 'arena-flossbrunn', 'arena-quellen', 'arena-verlies', 'arena-johto', 'arena-zornsee', 'arena-dukatia', 'arena-weg', 'arena-trick', 'arena-kammer', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
   // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
@@ -29,7 +29,8 @@
     return j.p;
   }
   // unter den Karten: Kulisse, Flächen, Geräte im Boden, Warnkreise
-  function under(g, t) { if (!g.sim.env || g.sim.arenaId === 'classic') return H3.classic(g, t); /* Steinring hat nur mit festem Wetter eine Umgebung */ if (mycel(g)) { H.under(g, t); H3.boden(g, t); } else H3.under(g, t); }
+  function under(g, t) { boden(g, t); const p = g.opts.platte; if (p) H.kit.PLATTE?.(g, p); H.kit.KAMMER?.(g, t); }
+  function boden(g, t) { if (!g.sim.env || g.sim.arenaId === 'classic') return H3.classic(g, t); /* Steinring hat nur mit festem Wetter eine Umgebung */ if (mycel(g)) { H.under(g, t); H3.boden(g, t); } else H3.under(g, t); }
   // über den Karten: Ausbrüche, Geister, Fundstücke, Wetter, Ereignisname
   function over(g, t) {
     const E = g.sim.env, V = g.view, ctx = g.ctx; if (!E) return; H3.over(g, t); if (mycel(g)) H.over(g, t);
