@@ -112,5 +112,7 @@
   // Zuletzt gespielte Runs. Nur nach Zeit gefragt, damit kein eigener Index nötig ist; beendete sortiert die App aus
   async function halleNeueste(ab, n) { await halleInit(); return (await S.getDocs(S.query(col(HALLE, 'scans'), S.where('t', '>=', ab), S.orderBy('t', 'desc'), S.limit(n)))).docs.map(d => ({ ...d.data(), id: d.id })); }
 
-  root.Shared = { init, halleSetzen, halleTop, halleNeueste, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
+  // Runs, in denen einer dieser Geister Pokémon besiegt hat (höchstens 30 IDs je Abfrage)
+  async function halleGeister(ids) { if (!ids.length) return []; await halleInit(); return (await S.getDocs(S.query(col(HALLE, 'scans'), S.where('gIds', 'array-contains-any', ids.slice(0, 30)), S.limit(100)))).docs.map(d => ({ ...d.data(), id: d.id })); }
+  root.Shared = { init, halleGeister, halleSetzen, halleTop, halleNeueste, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
 })(self);
