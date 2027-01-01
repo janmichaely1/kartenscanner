@@ -3049,7 +3049,7 @@ function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während d
 }
 // Kleines Bild für die Auswahl der Urlauberin
 const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), schmiede: () => ClArt.stone('Psychic'), trick: () => '<span class="evTuer">' + [0, 1].map(k => '<img alt="" src="' + ArenaHD.kit.TRICKHAUS.bild(0, 1, k) + '">').join('') + '</span>', attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
-const clEvPack = glow => '<span class="evPack' + (glow ? ' glow' : '') + '"><span>' + ClArt.packTop() + '</span><span>' + ClArt.packBody(!glow) + '</span></span>';
+const clEvPack = (glow, pk) => '<span class="evPack' + (glow || pk === 'gold' ? ' glow' : '') + '"><span>' + ClArt.packTop(pk === 'gold') + '</span><span>' + ClArt.packBody(!glow && !pk, pk === 'gold') + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
 function clFlunArt(r, e) {
@@ -3583,7 +3583,8 @@ function clIcogDraw() { // Wörter der Icognito oben links: Buchstabe, Wort, Stu
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
 const clPgC = n => '<canvas class="pgC" data-pg="' + n + '" aria-hidden="true"></canvas>', clAufSeed = a => a.k.length * 31 + a.k.charCodeAt(0) * 7 + a.n;
 function clPgMal(el) { for (const c of el.querySelectorAll('.pgC')) { const w = c.offsetWidth, h = c.offsetHeight; if (!w || !h || c.dataset.g === w + 'x' + h) continue; c.dataset.g = w + 'x' + h; Auftrag.pergament(c, w, h, +c.dataset.pg); } }
-const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level', a.sk && a.sk + ' zufällige Skills', a.plan && 'Trainingsplan', a.fo && '1 Fossil-Teil'].filter(Boolean).join(' und ');
+const clAufPk = a => a.pk === 'gold' ? '1 Premium-Booster' : '1 Booster';
+const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level', a.sk && a.sk + ' zufällige Skills', a.plan && 'Trainingsplan', a.fo && '1 Fossil-Teil', a.pk && clAufPk(a)].filter(Boolean).join(' und ');
 // Belohnung als Siegel: Antippen beschreibt den Lohn im Mini-Fenster (effekte.js), auf dem Blatt steht er nicht mehr (Jan, 31.12.2026)
 const clAufS = (n, d, c, bild, cls) => '<i' + (cls ? ' class="' + cls + '"' : '') + ' role="button" tabindex="0" data-effn="' + esc(n) + '" data-effd="' + esc(d) + '" data-effc="' + c + '" aria-label="Lohn: ' + esc(n) + '">' + bild + '</i>';
 const clAufSiegel = (a, r = cur?.cardlocke) => '<span class="pgS">' + [
@@ -3591,20 +3592,21 @@ const clAufSiegel = (a, r = cur?.cardlocke) => '<span class="pgS">' + [
   a.lv && clAufS(a.lv + ' Level', a.lv > 1 ? 'Du verteilst sie frei auf deine Pokémon.' : 'Für ein Pokémon deiner Wahl.', '#4fa8f0', clBoostIcon({ k: 'candy' }) + (a.lv > 1 ? '<em>' + a.lv + '</em>' : ''), 'lv'),
   a.sk && clAufS(a.sk + ' zufällige Skills', 'Sofort im Skilltree freigeschaltet.', '#7dffb0', ClArt.slotSym('tree') + '<em>' + a.sk + '</em>'),
   a.plan && clAufS('Trainingsplan', 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt' + (r?.team?.length ? ', gerade Level\u00a0' + CL.planZiel(r) : '') + '. Es zählen deine 5 höchsten Level, auch im Pokéball.', '#ffc62e', clBoostIcon({ k: 'plan' }), 'lv'),
-  a.fo && clAufS('Fossil-Teil', 'Ein Teil einer Fossilkarte, angefangene zuerst. Ab der Hälfte der Teile kannst du sie im Fossil-Labor wecken.', '#7df4ff', FO_ICO, 'lv')].filter(Boolean).join('') + '</span>';
+  a.fo && clAufS('Fossil-Teil', 'Ein Teil einer Fossilkarte, angefangene zuerst. Ab der Hälfte der Teile kannst du sie im Fossil-Labor wecken.', '#7df4ff', FO_ICO, 'lv'),
+  a.pk && clAufS(SLOT_TXT[a.pk][0], SLOT_TXT[a.pk][1], a.pk === 'gold' ? '#ffc62e' : '#8cc6ff', ClArt.slotSym(a.pk))].filter(Boolean).join('') + '</span>';
 const clAufBlatt = a => '<b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span>';
-const clAufQ = (sm, mine, ko) => ({ t: sm.t, fx: sm.fxN, beeren: sm.beerenN || 0, schaetze: sm.schaetzeN || 0, mine: mine.map(f => ({ id: f.cid, k: f.kills || 0, ko: ko(f), level: f.level, typen: Battle.typesOf(f), voll: f.vollN || 0, heim: f.heimN || 0 })) }); // was ein Kampf für Aufträge hergibt
+const clAufQ = (sm, mine, ko) => ({ t: sm.t, fx: sm.fxN, beeren: sm.beerenN || 0, schaetze: sm.schaetzeN || 0, ...Auftrag.koZeit(sm.ko), mine: mine.map(f => ({ id: f.cid, k: f.kills || 0, ko: ko(f), level: f.level, typen: Battle.typesOf(f), voll: f.vollN || 0, heim: f.heimN || 0, doppel: f.doppelN || 0, ate: f.ate || 0, kp: f.hp / f.maxHp })) }); // was ein Kampf für Aufträge hergibt
 const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KARTE, 'auftrag'), '', '', 'foil'), 'Neue Aufträge', 'Such dir einen aus.', 'Tippe auf ein Siegel, um den Lohn zu sehen.',
   '<div class="pgL">' + r.auf.wahl.map((a, i) => '<button class="pg" data-auf="' + i + '">' + clPgC(clAufSeed(a) + i) + '<span class="pgT">' + clAufBlatt(a) + '</span>' + clAufSiegel(a) + '</button>').join('') + '</div>').replace('class="evx"', 'class="evx aux"');
 // Neue Aufträge sind da, der alte war noch offen (Wunsch des Nutzers): erst dieses Fenster, dann die Auswahl
 const clAufAlt = a => clEvScene('auftrag', '#a08c78', '<div class="pg gross alt">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><span class="pgF"><i style="--k:' + a.p / a.n + '"></i><em>' + a.p + ' von ' + a.n + '</em></span></span>' + clAufSiegel(a) + '<strong class="pgZ">Zu spät</strong></div>', 'Auftrag abgelaufen', 'Er wurde nicht rechtzeitig erledigt.', 'Dafür gibt es neue Aufträge.', '<button class="pri" id="clAufNeu">Weiter</button>');
 let clAufSkBis = null; // dieser Lohn hat den Skilltree schon geöffnet
 const clAufLohn = (s, r) => {
-  const a = r.auf.lohn, n = a.skl?.length || 0, was = [a.en && clAufLohnT({ en: a.en }), a.lv && a.lv + ' Level', n && (n > 1 ? n + ' Skills' : '1 Skill'), a.fo && '1 Fossil-Teil'].filter(Boolean).join(' und ');
+  const a = r.auf.lohn, n = a.skl?.length || 0, was = [a.en && clAufLohnT({ en: a.en }), a.lv && a.lv + ' Level', n && (n > 1 ? n + ' Skills' : '1 Skill'), a.fo && '1 Fossil-Teil', a.pk && clAufPk(a)].filter(Boolean).join(' und ');
   if (n && !a.auf && !KI.an && clAufSkBis !== a) { clAufSkBis = a; setTimeout(() => { if (clOn() && !clFightOn && cur?.cardlocke === r && r.auf?.lohn === a && !SkilltreeUI.an) { a.auf = true; save(); clSkt(null, a.skl); } }, 1100); } // wie am Glücksautomaten: Der Baum deckt sie nacheinander auf
   const blatt = '<div class="pg gross">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span></span>' + clAufSiegel(a) + '<strong class="pgZ">Geschafft</strong></div>';
   if (a.plan) { const z = CL.planZiel(r); return clEvScene('auftrag', '#d8b070', blatt, 'Trainingsplan!', 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt: <b>Level ' + z + '</b>.', 'Gerechnet aus deinen 5 höchsten Leveln, auch im Pokéball. Wer soll trainieren?', clEvTeam(s, 'data-aufp', (m, j) => CL.planOk(r, j), m => '+' + (z - m.level) + ' Level')); }
-  return clEvScene('auftrag', '#d8b070', blatt, 'Auftrag erfüllt!', was ? 'Du bekommst <b>' + was + '</b>.' : '', a.bon ? (a.bon > 1 ? 'Noch ' + a.bon + ' Level. ' : '') + 'Wer bekommt +1 Level?' : n ? 'Schon freigeschaltet.' : '',
+  return clEvScene('auftrag', '#d8b070', blatt, 'Auftrag erfüllt!', was ? 'Du bekommst <b>' + was + '</b>.' : '', a.bon ? (a.bon > 1 ? 'Noch ' + a.bon + ' Level. ' : '') + 'Wer bekommt +1 Level?' : n ? 'Schon freigeschaltet.' : a.pk ? r.phase === 'fight' && !CL.duel(r) ? 'Du öffnest ' + (a.pk === 'gold' ? 'ihn' : 'es') + ' gleich.' : 'Du öffnest ' + (a.pk === 'gold' ? 'ihn' : 'es') + ' vor dem nächsten Kampf.' : '',
     (n ? clSkListe(r, a.skl) : '') + (a.bon ? clEvTeam(s, 'data-aufb') : '<button class="pri" id="clAufOk">Weiter</button>') + (n ? clEvBtns('<button data-skt="' + esc(a.skl[0][0]) + '">Skilltree ansehen</button>') : ''));
 };
 const clAufZahl = (r, a) => { const sm = clFightOn && arena?.sim; const zahl = Auftrag.ART[a.k].kampf || Auftrag.ART[a.k].live; if (!sm || !zahl) return a.p; const m = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p'); return m.length ? Math.min(a.n, a.p + zahl({ won: false, neu: Auftrag.neuestes(r), ...clAufQ(sm, m, () => false) }, a)) : a.p; }; // im Kampf zählt alles außer Siegen sofort mit
@@ -3727,6 +3729,7 @@ function clEventHtml(s, r, P) {
     if (CL.ELITE_RIVALS[e.tr]) return clEvScene('rival', EL_COL[e.tr], clEvFig(clFullImg(e.tr), '', '', 'foil'), '<small class="elK">Elite-Rivale</small> ' + esc(t.n) + ' fordert dich heraus!', eff(t.d), '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')), e.tr);
     return clEvScene('rival', '#ff5a3d', clEvFig(clFullImg(e.tr), '', '', 'foil'), esc(t.n) + (/&/.test(t.n) ? ' fordern' : ' fordert') + ' dich heraus!', clLockedTr().includes(e.tr) ? 'Gewinn, dann ist der <b>Trainer frei</b>.' : 'Kampf gegen <b>' + e.team.length + ' Pokémon</b>.', '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')));
   }
+  if (e.type === 'booster' && e.pk) return clEvScene(e.pk === 'gold' ? 'glow' : 'booster', e.pk === 'gold' ? '#ffd76a' : '#5aa2f2', clEvPack(false, e.pk), e.pk === 'gold' ? 'Premium-Booster!' : 'Dein Booster!', '', 'Der Lohn für deinen Auftrag.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>'));
   if (e.type === 'booster') { const neu = e.glow == null, gl = CL.boosterGlow(r, clRanked, Math.random); if (neu) save();
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
   if (e.type === 'snatch') { // Team Rockets Superball
