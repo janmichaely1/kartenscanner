@@ -1,10 +1,10 @@
-// Event „Alph-Ruinen“ (Johto): ein zerbrochenes Steinbild durch Schieben zusammensetzen, dann erwachen die Icognito. Ihre Buchstaben ergeben ein Wort, das dem ganzen Team hilft, je übrigem Zug 1 Stufe lang.
+// Event „Alph-Ruinen“ (Johto): ein zerbrochenes Steinbild durch Schieben zusammensetzen, dann erwachen die Icognito. Ihre Buchstaben ergeben ein Wort, das dem ganzen Team hilft, 5 Stufen lang und je übrigem Zug 1 Stufe mehr.
 // Oben die Regeln (ohne DOM, in Node testbar), dann die Icognito-Buchstaben, unten die gemalten Steinbilder. Prüfen: node tools/alph-pruefen.js
 // e = run.event: m = Motiv, b = Stein je Platz (8 = Lücke), k = Züge übrig, w = Wörter zur Wahl, wort = gewähltes Wort, ende = 'klar' | 'zu'
 // run.icog = [{ w: Wort, n: Stufen übrig }]
 (function (root) {
   'use strict';
-  const N = 3, FELDER = N * N, LUECKE = FELDER - 1, MISCH = 10, ZUEGE = 30, WAHL = 3;
+  const N = 3, FELDER = N * N, LUECKE = FELDER - 1, MISCH = 10, ZUEGE = 30, BASIS = 5, WAHL = 3;
   const MOTIVE = ['kabuto', 'amonitas', 'aerodactyl', 'hooh'];
   // mods: Werte wie in trainerMods (cardlocke.js), xp: Erfahrung
   const WORT = {
@@ -40,8 +40,8 @@
     return null;
   }
   function woerter(run, rnd) { const da = new Set((run.icog || []).map(q => q.w)), L = Object.keys(WORT).filter(w => !da.has(w)), o = []; while (L.length && o.length < WAHL) o.push(L.splice(Math.floor(rnd() * L.length), 1)[0]); return o; }
-  // Übrige Züge = Stufen mit Bonus (Jan, 31.12.2026), auch beim allerletzten Zug mindestens 1
-  const dauer = e => Math.max(1, e.k || 0), lang = e => dauer(e) === 1 ? '1 Stufe lang' : dauer(e) + ' Stufen lang';
+  // Geschafft = 5 Stufen mit Bonus, jeder übrige Zug kommt dazu (Jan, 02.01.2027)
+  const dauer = e => BASIS + (e.k || 0), lang = e => dauer(e) + ' Stufen lang';
   function nimm(run, w, n) { if (!WORT[w]) return false; run.icog = [...(run.icog || []).filter(q => q.w !== w), { w, n }]; return true; }
   // Nach jeder gewonnenen Stufe. Rückgabe: Wörter, deren Wirkung jetzt endet
   function stufe(run) { if (!run.icog) return []; const aus = []; run.icog = run.icog.filter(q => --q.n > 0 || (aus.push(q.w), false)); if (!run.icog.length) delete run.icog; return aus; }
@@ -157,6 +157,6 @@
     rahmenBild = document.createElement('canvas'); rahmenBild.width = rahmenBild.height = S; rahmenBild.getContext('2d').drawImage(cv, 0, 0);
   }
   function vorlage(cv, m) { const S = 200, c = document.createElement('canvas'); c.width = c.height = PX; licht(c.getContext('2d'), hoehe(m).h, PX, PX, 0, 0, PX); cv.width = cv.height = S; cv.getContext('2d').drawImage(c, 0, 0, S, S); } // kleines fertiges Bild
-  const api = { N, FELDER, LUECKE, MISCH, ZUEGE, dauer, lang, WAHL, MOTIVE, WORT, RAND, ICO, ring, neu, schieb, rat, klar, woerter, nimm, stufe, mods, xp, ico, wort, stein, glut, rahmen, vorlage };
+  const api = { N, FELDER, LUECKE, MISCH, ZUEGE, BASIS, dauer, lang, WAHL, MOTIVE, WORT, RAND, ICO, ring, neu, schieb, rat, klar, woerter, nimm, stufe, mods, xp, ico, wort, stein, glut, rahmen, vorlage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Alph = api;
 })(typeof self !== 'undefined' ? self : this);
