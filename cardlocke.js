@@ -16,6 +16,7 @@
   const LATI = typeof module !== 'undefined' && module.exports ? require('./lati.js') : root.Lati; // Latias und Latios
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
+  const AG = typeof module !== 'undefined' && module.exports ? require('./angeln.js') : root.Angeln; // Barschwa angeln: Regeln und Karten
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.12 / 0.33, 0.015 / 0.075]; // Art Rare deutlich seltener (mal Lila 0,33 = 12 %), Super Art Rare noch viel seltener (mal Gold 0,075 = 1,5 %, bis v855 2 %, bis v707 2,5 %, Wunsch des Nutzers)
@@ -42,11 +43,11 @@
   // Eine Karte aus L ziehen, jede so oft wie bei der Kartenwahl (Händler, Wundertausch, auch der am Glücksautomaten; bis v895 zählte dort nur Classic Collection und RGB-Mew; Jan, 01.01.2027)
   // Die Skills für legendäre und epische Karten zählen mit (seltenMul), auch alles, was später dazukommt
   const pickSelten = (L, rnd, run) => { const g = seltenMul(run), w = c => (g[rarTier(c.rarEn || c.rar)] || 1) * cardChance(c); let x = rnd() * L.reduce((a, c) => a + w(c), 0), i = 0; while (i < L.length - 1 && (x -= w(L[i])) >= 0) i++; return L[i]; };
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.02, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.15, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 7, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
   EVENT_PCT.gts = [0, 0, 0]; // Globaler Tausch (gts.js): fertig, aber erst ab Sinnoh (Region 4), die es noch nicht gibt. Anteil dort: GTS.PCT (Vorschlag von Claude)
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
@@ -56,8 +57,8 @@
   const spaet = (run, stage = run ? run.stage : 1) => regionVon(run) > 1 || (stage >= EVENT_END && !(run && run.mode === 'nuzlocke'));
   // Anteile der Events ab Johto in % (Jan, 31.12.2026), Summe 100: Steine 5 und Wundertausch 2 (Jan, 01.01.2027), keine legendäre Begegnung (dafür Raikou, Entei und Suicune), das Pokémon-Center (shop) bekommt den Rest
   const JOHTO_PCT = { shop: 18 /* davon rund 3 fürs Fossil-Labor */, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 7 /* wie in Kanto: 2 vom Fossil-Labor (Jan, 01.01.2027) */, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
-  // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen, dafür das Trickhaus mit 5. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
-  const HOENN_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, weg: 1 }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
+  // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen und ohne Mogelbäume (Jan, 02.01.2027), dafür das Trickhaus mit 5 und Barschwa angeln mit 3. Ziel fürs Pokémon-Center: 15, die übrigen 3 bekommt Groudon gegen Kyogre, sobald es drin ist. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
+  const HOENN_PCT = { shop: 18, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, angeln: 3 }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
   const eventPct = (k, stage, run) => k === 'gts' ? regionVon(run) >= GTS.AB ? GTS.PCT : 0 : regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul, run) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage, run) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage, run), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
@@ -68,8 +69,8 @@
   }
   // Pause (Wunsch des Nutzers): Was gerade kam, kommt in den nächsten 5 gewonnenen Stufen nicht wieder. 'duel' = Rivale und Arenaleiter zusammen.
   // Gezählt werden Siege, nicht die Stufe: Die fällt nach einer Niederlage zurück
-  const REST = 5;
-  const resting = (run, k) => { const w = (run.seen || {})[k]; return w != null && run.wins - w <= REST; };
+  const REST = 5, REST_DUEL = 4; // REST_DUEL: nach Arenaleiter oder Rivale (Jan, 02.01.2027; davor 5)
+  const resting = (run, k) => { const w = (run.seen || {})[k]; return w != null && run.wins - w <= (k === 'duel' ? REST_DUEL : REST); };
   const markSeen = (run, k) => { (run.seen = run.seen || {})[k] = run.wins; };
   // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
@@ -745,7 +746,7 @@
   const neuPlus = run => run && run.neuLv || 0; // Glücksautomat „Neue Karten +1 Level“ (Jan, 29.12.2026): gilt den ganzen Run für jede neue Karte, egal woher (Kartenwahl, Begegnung, Beute, Tausch), und stapelt sich
   const LBALL_UP = 1, lballPlus = run => LBALL_UP * (run && run.boosts || []).filter(b => b.k === 'lball').length; // Levelball (Jan, 31.12.2026): je Ball +1 Level (Jan, 1.1.2027, vorher 2), unbegrenzt stapelbar, addiert sich mit Prof. Eich
   const pickLevel = run => newLevel(run) + neuPlus(run) + (neutral(run, 'Nlv') ? 5 : 0) + lballPlus(run); // Nlv und Levelball nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
-  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
+  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her', 'reif']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
   // Jedes Pokémon, das neu dazukommt: Pepper gibt ihm eine zufällige Beere. Bei allen anderen Trainern gibt es keinen zweiten Beerenplatz (Beute eines Geists)
   function neuDabei(run, m, rnd = Math.random) { if (!twoB(run)) delete m.berry2; else if (!m.berry2) putItem(m, pickItem(berryKeys().filter(k => k !== m.berry), rnd), run); return m; }
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
@@ -938,7 +939,7 @@
     add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, N)); add(C.extra); // aus: zufällige aus so vielen der stärksten
     return [...(A ? [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }] : []), ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
-  function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
+  function gymMon(run, x, rnd) { const mv = rnd() < (regionVon(run) === 2 ? 0 : GYM_MOVE2) /* Johto: zweiAtk sorgt für genau die Hälfte */ ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
     const g = run.gym, G = GYMS2[g.who], [lo, hi] = gymFenster(run), fest = x => G.pair.some(f => f(x));
@@ -965,6 +966,19 @@
     const [lo, hi] = gymFenster(run), out = [], da = new Set();
     for (const l of listen) for (const x of out.length < n ? pickIn(l, lo, hi, n - out.length, rnd, da) : []) { out.push(x); da.add(x.id); }
     return out;
+  }
+  // In Johto hat die Hälfte der Pokémon (aufgerundet) von Rivalen (auch Elite-Rivalen), Arenaleitern und Champions zwei Attacken, ab Hoenn alle. Die Top 4 haben immer zwei (Jan, 02.01.2027). Kanto und Geister bleiben, wie sie sind.
+  // Wer schon zwei hat, behält sie. Mew hat weiter nur Metronom, Arceus und LEGENDE-Karten haben von selbst zwei (fixedMoves)
+  function zweiAtk(run, cards, team, tr, rnd) {
+    const reg = regionVon(run); if (reg < 2) return team;
+    const karte = e => cards.find(x => x.id === e.id), zwei = (e, i) => { const c = karte(e); return (e.moves || []).length > 1 /* null = eigene Attacke */ || !!c && (B.isArceus(c) || !!c.duo || !!trainerMods({ trainer: tr, team }, c, i).second); }; // Mew zählt als eine
+    const frei = team.map((_, i) => i).filter(i => karte(team[i]) && !zwei(team[i], i) && !isMew(karte(team[i]))), fehlt = reg > 2 ? frei.length : Math.max(0, Math.ceil(team.length / 2) - team.filter(zwei).length), dran = new Set(mix(frei, rnd).slice(0, fehlt));
+    return team.map((e, i) => {
+      if (!dran.has(i)) return e; const c = karte(e);
+      const md = trainerMods({ trainer: tr, team }, c, i);
+      const da = (e.moves || [])[0] || null, fest = md.ownMv && B.moveNamed(md.ownMv), mv = animaticMove(c, rnd, run, [da, fest].filter(Boolean)); // fest: Biankas Miltank kann Walzer
+      return mv ? { ...e, moves: [da, mv] } : e;
+    });
   }
   // Items der Gegner (Jan, 29.12.2026): Rivalen, Arenaleiter, Top 4 und Champion. Je im Run besiegtem Champion trägt ein Pokémon mehr eins, höchstens 6. Nicht: normale Gegner, Elite-Gegner, Team Rocket
   // Welche Pokémon, lost der Zufall. Jedes Item höchstens einmal je Team und nur, wenn es dem Träger etwas bringt
@@ -999,7 +1013,7 @@
   function gymTeam(run, ranked, rnd) {
     ranked = ohneRgb(ranked);
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    const f = ligaMild(ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+    const f = ligaMild(ranked), alle = [...ranked, ...champCards(run)], tr = foeTrainer({ gym: g }), team = giveFoeItems(run, alle, zweiAtk(run, alle, gymMons(run, ranked, rnd), tr, rnd), tr, rnd);
     if (g.type && team.length && team.length < g.n) { g.n = team.length; g.pick = (g.pick || []).slice(0, g.n); } // weniger passende Pokémon als geplant: auch der Spieler wählt weniger
     return g.team = f < 1 ? team.map(e => ({ ...e, dmgMul: f * (e.dmgMul || 1) })) : team;
   }
@@ -1028,7 +1042,7 @@
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
-  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
+  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(stage), Math.ceil(stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
   // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)
   const kosNeeded = (level, shiny) => { const l = Math.max(1, level || 1); return 3 + l + Math.floor(l / 10) - (shiny ? Math.floor((4 + l) * 0.2 + 1e-9) : 0); };
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
@@ -1096,7 +1110,7 @@
     if (!run.leiter) run.leiter = badgesOf(run); run.badges = []; run.top4 = null; // Schatulle: nur der Champion bleibt (Jan). Betrifft Runs, die nach ihrem Champion schon wieder Orden hatten
     run.regLv = foeLevelRoh(run.stage, run) / 2; run.regAb = run.stage; run.region = n; const lv = [];
     for (const m of [...run.team, ...(run.bank || []), ...careMembers(run)]) {
-      const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; lv.push([m.id, alt, neu]); // auf0: Der Stand des Auftrags „Aufstieg“ bleibt
+      const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
     }
     if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
     run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte;
@@ -1145,7 +1159,7 @@
   }
   const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + (neutral(run, 'Ne2') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // mit einem Skill 15 %, mit beiden 20 % Grundchance. v845: 10 % plus 20 % pro Stufe ohne Event (Wunsch von Jan, 1.1.2027; ab v823 15 % plus 15 %, ab v579 13 % plus 11 %, davor 10 % plus 10 %); nach Event zurück auf 10 %
   const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
-  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 2 % plus 1,5 % pro Stufe ohne Arenaleiter (Jan, 01.01.2027; davor 1,1 % plus 1,1 %), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 111 (90 bis 133), Champion auf 177
+  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 15 % plus 1,5 % pro Stufe ohne Arenaleiter, frühestens auf Stufe 7 (Jan, 02.01.2027; davor 2 % und Stufe 9), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 75 (60 bis 90), Champion auf 120
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random); if (run.geist) run.geistW = run.wins;
     run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
@@ -1235,7 +1249,7 @@
     delete run.zerr; return { id: z.m.id, bank };
   }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
-  const rivalTeam = (run, ranked, tr, rnd) => giveFoeItems(run, [...ranked, ...trainerCards(tr)], giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd);
+  const rivalTeam = (run, ranked, tr, rnd) => { const alle = [...ranked, ...trainerCards(tr)]; return giveFoeItems(run, alle, zweiAtk(run, alle, giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd), tr, rnd); };
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
@@ -1796,7 +1810,7 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'jirachi', 'fossil', 'safari'].includes(e.type) || !e.leg || e.type === 'jirachi' && !e.wz) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'jirachi', 'fossil', 'safari', 'angeln'].includes(e.type) || !e.leg || e.type === 'jirachi' && !e.wz) return null;
     if (e.type === 'fossil') { const c = FOSSIL_K.find(x => x.id === e.leg.id); if (c) run.gast = { ...(run.gast || {}), [c.id]: c }; } // Kartenwerte: Sein Set ist oft nicht gewählt
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
@@ -2266,6 +2280,24 @@
   function alphStart(run, rnd) { const e = alphE(run); if (!e || e.b) return false; ALP.neu(e, rnd); return true; }
   function alphZieh(run, i, rnd) { const e = alphE(run), z = e && ALP.schieb(e, i); if (z && e.ende === 'klar') e.w = ALP.woerter(run, rnd); return z || null; }
   function alphWort(run, w) { const e = alphE(run); if (!e || e.ende !== 'klar' || e.wort || !(e.w || []).includes(w)) return false; e.wort = w; return ALP.nimm(run, w, ALP.dauer(e)); }
+  // Event Barschwa angeln (angeln.js): 5 Würfe auf 20 Felder. Das gefangene Barschwa wird nach 7 bis 10 Level-Ups zu Milotic aus demselben Set (m.reif, angeln.js)
+  const angelE = run => run.event && run.event.type === 'angeln' ? run.event : null;
+  function angelStart(run, rnd) { const e = angelE(run); if (!e || e.w) return false; AG.neu(e, rnd); return true; }
+  function angelWurf(run, i, rnd) {
+    const e = angelE(run), h = e && AG.wirf(e, i); if (h !== 'da') return h || null;
+    const ids = teamIds(run), frei = AG.BARSCHWA.filter(c => !ids.has(c.id) && !AG.miloticZu(c.id).some(q => ids.has(q.id))), c = pickSelten(frei.length ? frei : AG.BARSCHWA, rnd, run); // am liebsten eins, dessen Milotic man noch nicht hat
+    const o = e.leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run)}; o.reif = AG.reif(o.level, rnd); if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); }
+    run.gast = { ...(run.gast || {}), [c.id]: c }; return h; // Kartenwerte: sein Set ist oft nicht gewählt
+  }
+  // Ist ein Barschwa so weit? Dann entwickelt es sich, auch im Pokéball. Rückgabe: { alt, neu: Karten, vor: Pokémon davor, m } oder null
+  function angelReif(run, rnd) {
+    const ids = teamIds(run); for (const m of [...run.team, ...(run.bank || [])]) {
+      if (AG.noch(m) !== 0) continue; const L = AG.miloticZu(m.id).filter(c => !ids.has(c.id)); if (!L.length) continue;
+      const alt = AG.karte(m.id), neu = pickSelten(L, rnd, run), vor = { ...m }; run.gast = { ...(run.gast || {}), [neu.id]: neu };
+      entwickle(run, m, neu.id, { [alt.id]: alt, [neu.id]: neu }); delete m.reif; return { alt, neu, vor, m };
+    }
+    return null;
+  }
   // Aufträge (auftrag.js)
   // Trainingsplan (Jan, 31.12.2026): ganz seltener Lohn. Ein Pokémon mit tieferem Level steigt auf den Team-Durchschnitt, gerechnet aus den 5 höchsten Leveln in Team und Pokéball
   const PLAN_AB = 5; // angeboten wird er nur, wenn er gerade mindestens so viele Level brächte
@@ -2446,7 +2478,7 @@
   }
 
   const api = {
-    gtsWahl, gtsStart, gtsTausch, HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
+    gtsWahl, gtsStart, gtsTausch, angelStart, angelWurf, angelReif, HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
