@@ -40,7 +40,7 @@
     sanktionskern: { k: 'dragon', n: 'Sanktionskern', nur: ['dragon', 'fighting'], ult: true, quake: true, arch: 'zone', range: 110, r: 48, lx: 46, ly: 34, w: 13, zug: 0.24, ruhe: 0.35, mult: 0.5, wucht: 1, typeP: 0, delay: 0.45, vis: 'nKern', shake: 0.45, cdFix: 8 },
     // Zenitstürmer (Jan, 02.01.2027): hat nur das Rayquaza aus dem Event Groudon gegen Kyogre (nur: leer, also lost ihn niemand aus).
     // gone: weg aus dem Bild, davon am Ende ziel s Warnung und ab s Sturz; rush: Flug über die Map; nach: so lange nach dem Abflug folgt die Böe, sie braucht boe s; boeM, boeK: ihr Schaden und Rückstoß
-    zenit: { k: 'dragon', n: 'Zenitstürmer', nur: [], ult: true, arch: 'phantom', range: 999, w: 22, delay: 0.5, gone: 1.3, ziel: 0.35, ab: 0.16, rush: 0.4, mult: 1, stunFor: 1, nach: 1, boe: 0.5, wb: 30, boeM: 0.3, boeK: 46, typeP: 0, vis: 'nZenit', shake: 0.3, cdFix: 7.5 },
+    zenit: { k: 'dragon', n: 'Zenitstürmer', nur: [], ult: true, arch: 'phantom', range: 999, w: 22, delay: 0.5, gone: 1.3, ziel: 0.35, ab: 0.16, rush: 0.4, mult: 1, stunFor: 1, nach: 1, boe: 0.5, wb: 30, boeM: 0.3, boeK: 46, typeP: 0, vis: 'nZenit', shake: 0.3, cdFix: 8.5 },
     // Farblos
     imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, nach: 0.9, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
     rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.4, knock: 10, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
