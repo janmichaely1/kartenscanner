@@ -504,7 +504,7 @@
   // Verschmolzene LEGENDE-Karten (legende.js) haben zwei feste Typen: type und type2, art = das Pokémon zu jedem Typ
   const kind2 = c => c.type2 ? kindOf({ ...c, type: c.type2, type2: null, en: (c.art || [])[1] || c.en }) : null, typesOf = c => !c ? [] : c.type2 ? [c.type, c.type2] : [c.type], hasType = (c, t) => !!c && (c.type === t || c.type2 === t);
   const halb = (c, i) => c.type2 ? { ...c, type: i ? c.type2 : c.type, type2: null, en: (c.art || [])[i] || c.en, name: (c.art || [])[i] || c.name } : c; // dieselben Werte, aber nur eins der beiden Pokémon (für die Wahl der Attacken)
-  const kindOf = c => { const k = TYPE_KEY[c.type] || 'normal'; return k === 'water' && isIce(c.en || c.name) ? 'ice' : k; }; // Attackentyp einer Karte
+  const kindOf = c => { const k = TYPE_KEY[c.type] || 'normal'; return k === 'water' && (c.eis || isIce(c.en || c.name)) ? 'ice' : k; }; // Attackentyp einer Karte
   const tierOf = dmg => dmg >= 180 ? 5 : dmg >= 120 ? 4 : dmg >= 70 ? 3 : dmg >= 30 ? 2 : 1;
   // Stärkere Angriffe brauchen etwas länger, schnelle Pokémon (wenig Rückzug) weniger
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];

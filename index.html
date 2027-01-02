@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 907</p>
+    <p class="ver">Version 909</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1556,6 +1556,15 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop .smGo{min-height:58px;font-size:20px;touch-action:manipulation}#clx .smF{position:absolute;left:0;top:0;z-index:60;pointer-events:none}#clx .smF svg{width:100%;height:100%;display:block}
 #clx.wide .evx.smx.smx{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
 @media (prefers-reduced-motion:reduce){#clx .smW::before{animation:none}}
+/* Wetterinstitut: Bild mit dem gewählten Wetter, acht Wetter zur Wahl, Formen von Formeo */
+#clx .evx.wix{grid-template-rows:minmax(0,1fr) auto}#clx .wiB{position:relative;width:min(100cqw,620px);height:min(100cqh,470px);flex:none;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px #0a0706,0 0 0 3px #7f8f9c,0 0 0 4px #0a0706,0 12px 24px #000a;box-sizing:border-box}#clx .evx.wix .evHero{padding:5px;box-sizing:border-box}#clx .wiB canvas{display:block;width:100%;height:100%}
+#clx .wiG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#clx #clPop .wiG button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:72px;margin:0;padding:6px 0;text-align:center}#clx .wiG svg{width:36px;height:36px}#clx #clPop .wiG b{font:600 11.2px/1.1 Archivo,system-ui,sans-serif;letter-spacing:-.02em}
+#clx #clPop .wiG button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 30%,#16131c);box-shadow:0 0 0 1px var(--c),0 0 14px color-mix(in srgb,var(--c) 55%,transparent)}
+#clx .wiT{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;margin:0;text-align:center;font:500 14px/1.3 Archivo,system-ui,sans-serif;color:#e5dcc6}#clx .wiT b{font-size:16px;color:#ffe3ad}
+#clx .wiF{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;text-align:center}#clx .wiF div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:4px;opacity:.72}#clx .wiF .an{opacity:1;background:#fff1;box-shadow:0 0 0 2px var(--ec)}#clx .wiF img{display:block;width:min(100%,62px);aspect-ratio:63/88;object-fit:cover;border-radius:4px}#clx .wiF b{font:700 13px/1.15 Archivo,system-ui,sans-serif}#clx .wiF span{font:500 11.5px/1.15 Archivo,system-ui,sans-serif;color:#d3cbe0}
+@media (max-height:700px){#clx #clPop .wiG button{min-height:0;padding:4px 0}#clx .wiG{gap:5px}#clx .wiG svg{width:28px;height:28px}#clx .wiT{min-height:0}#clx #clPop .wiG b{font-size:10.4px;letter-spacing:-.04em}}
+#clx .wiT{flex-shrink:0}#clx.wide.low #clPop .wiG button{min-height:0;padding:3px 0;gap:1px}#clx.wide.low .wiG{gap:5px}#clx.wide.low .wiG svg{width:25px;height:25px}#clx.wide.low .wix .evBody{gap:5px}#clx.wide.low .wiT{min-height:0;gap:0;font-size:13px}#clx.wide.low .wiT b{display:none}
+#clx.wide .evx.wix.wix{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}#clx .evObj .wiZ{width:72%;height:72%}
 /* Alph-Ruinen: Steinbild zum Schieben */
 #clx .evx.alx{grid-template-rows:minmax(0,1fr) auto}#clx .alW{--w:min(100cqh,100cqw,560px);position:relative;width:var(--w);height:var(--w);flex:none;filter:drop-shadow(0 12px 22px #000c)}#clx .alW>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #clx .alB{position:absolute;inset:8.5%}#clx #clPop .alB button{position:absolute;left:0;top:0;width:calc(100%/3);height:calc(100%/3);min-width:0;min-height:0;margin:0;padding:0;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%));transition:transform .16s cubic-bezier(.3,.7,.3,1);touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -1641,7 +1650,7 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
     <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button><button id="clSt" hidden></button>
-    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button>
+    <div id="clIcog" role="group" aria-label="Wirkt gerade" hidden></div><button id="clFot" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clFotN" hidden role="status"></div>
@@ -1795,7 +1804,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=881"></script>
 <script src="attack-fx4.js?v=820"></script>
-<script src="battle.js?v=908"></script>
+<script src="battle.js?v=909"></script>
 <script src="effekte.js?v=880"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
@@ -1810,22 +1819,23 @@ button.mv.on{border-color:var(--acc)}
 <script src="grabung.js?v=878"></script>
 <script src="schmiede.js?v=820"></script>
 <script src="alph.js?v=820"></script>
+<script src="wetter.js?v=909"></script>
 <script src="fossil-daten.js?v=812"></script>
 <script src="fossil.js?v=836"></script>
 <script src="auftrag.js?v=881"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=907"></script>
+<script src="cardlocke.js?v=909"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=907"></script>
+<script src="ki.js?v=909"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=907"></script>
+<script src="app.js?v=909"></script>
 </body>
 </html>
