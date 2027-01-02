@@ -1193,6 +1193,7 @@
     // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
     // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
+      { const z = this.streit && this.streit.ziel(a); if (z) return z; } // Groudon und Kyogre haben es aufeinander abgesehen
       const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
       if (k && k < n) {
         if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
@@ -1452,13 +1453,14 @@
       const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       if (this.gast) this.gast.step(); // Raikou, Entei oder Suicune platzt herein (trio.js)
+      if (this.streit) this.streit.step(); // Groudon gegen Kyogre (urzeit.js)
       if (this.lati) this.lati.step(); // Latias oder Latios schaut zu und fliegt über die Map (lati.js)
-      const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
-      if (this.teams && this.limit && !teamEnd && this.zeit >= this.limit) this.timeUp = this.standing();
+      const teamEnd = this.streit ? !!this.streit.ende : this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
+      if (this.teams && this.limit && !teamEnd && !this.streit && this.zeit >= this.limit) this.timeUp = this.standing();
       if ((teamEnd || this.timeUp) && this.gast && this.gast.halt()) return; // erst flieht der wilde Gast
       if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && one)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
-        if (this.teams) { this.winTeam = this.timeUp ? this.timeUp.win : this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
+        if (this.teams) { this.winTeam = this.streit ? this.streit.ende : this.timeUp ? this.timeUp.win : this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
         for (const f of this.alive()) if (f.sh) this.surface(f);
         for (const f of [...this.alive(), ...this.ko]) f.ringTime = this.ringT(f); // Zeit im Ring ab Betreten
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
@@ -3309,6 +3311,7 @@
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'king') { this.burst(ev.x, ev.y - 14, 30, ['#ffffff', '#ffe98a', '#ffcc33', '#ff9a3c'], 80, 0.6, -40, 2); this.num(ev.x, ev.y - 34, 'KILL-KING!', '#ffd84a'); }
         else if (ev.e === 'gast') { if (root.Trio) root.Trio.ereignis(this, ev, t); }
+        else if (ev.e === 'streit') { if (root.Urzeit) root.Urzeit.ereignis(this, ev, t); }
         else if (ev.e === 'lati') { if (root.Lati) root.Lati.ereignis(this, ev, t); }
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'uhrWeg') { for (const c of [...this.charges, ...this.casts]) if (c.a === ev.a && c.def.kreis) { c.t1 = ev.um(c.t1); if (c.tc) c.tc = ev.um(c.tc); } }
@@ -3656,6 +3659,7 @@
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       const smooth = this.sm; this.sm = false;
       if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Geister, Wetter, Ereignisname
+      if (this.sim.streit && root.Urzeit) root.Urzeit.malen(this, t); // Rayquaza beendet den Streit
       if (this.sim.lati && root.Lati) root.Lati.malen(this, t); // schaut vom Rand aus zu oder fliegt über allem vorbei
       this.drawParts(false, this.hd || smooth);
       ctx.globalAlpha = 1;

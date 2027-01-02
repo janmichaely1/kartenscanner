@@ -234,7 +234,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'urzeit', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -263,6 +263,7 @@
     }
     if (e.type === 'schmiede') { const i = (e.w || []).findIndex((t, i) => !e.ab[i] && r.bag[t] > 0); return i >= 0 ? { sel: '[data-smgib="' + i + '"]', txt: 'Gibt Zobiris den ' + CL.STONES[e.w[i]], why: 'Dafür gibt es eine Energie.' } : e.ab && e.ab.some(Boolean) ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Kein passender Stein im Beutel.' }; }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
+    if (e.type === 'urzeit') { const n = t => A.filter(l => B.hasType(P[l[0].id], t)).length, k = n('Water') > n('Fire') ? 'kyogre' : 'groudon'; return nuz && r.team.length < 3 ? { sel: '#clUrWeg', txt: 'Hält sich aus dem Streit heraus', why: 'Der Kampf wäre jetzt zu gefährlich.' } : { sel: '[data-urzeit="' + k + '"]', txt: 'Hilft ' + (k === 'kyogre' ? 'Kyogre' : 'Groudon'), why: 'Das Wetter danach passt besser zum Team.' }; }
     if (e.type === 'trick') { const b = r.beg; if (!b || b.team) return null; const zu = [0, 1, 2].filter(i => !b.auf.includes(i)), i = b.raum === 2 || !zu.includes(b.tipp) ? zu[0] : b.tipp; return nuz && r.team.length < 2 && b.raum < 2 ? { sel: '#clTrickWeg', txt: 'Verlässt das Trickhaus', why: 'Ein Kampf wäre jetzt zu gefährlich.' } : { sel: '[data-trick="' + i + '"]', txt: 'Öffnet eine Tür', why: b.raum === 2 ? 'Hinter jeder liegt ein Schatz.' : 'Der Trickmeister sagt öfter die Wahrheit, als er schwindelt.' }; }
     if (e.type === 'kammer') { const m = r.beg && r.regi && r.regi[r.beg.regi] && r.regi[r.beg.regi].m, i = m ? [...m].findIndex((q, j) => q !== r.beg.an[j]) : -1; if (!m) return null; return i < 0 ? { sel: '#clKamGo', txt: 'Öffnet die Kammer', why: 'Das ist das Muster von der Platte.' } : { sel: '[data-kam="' + i + '"]', txt: 'Drückt das Muster', why: 'So stand es auf der Platte.', quick: true }; }
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
@@ -406,7 +407,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'urzeit', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
