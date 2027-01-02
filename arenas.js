@@ -26,8 +26,24 @@
   // pads: Sprungpilze · moon: Mondblumen
   // nets: Fischernetze · start: Startplätze je Team · powder: Anteil der Frachtkisten mit Sprengladung
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
-  // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante. gate: 1 = Treppe mit Fallgitter
+  // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante.
   // zone: Ebene eines Punkts aus einer Karte statt aus Rechtecken (Kanto-Garten) · spots: feste Startplätze je Team · warp: Pokémon nutzen die Teleporter für lange Wege
+  // Schneelandschaft (Wunsch von Jan): zwei Eisschollen im Packeis, an einer Ecke leicht verbunden, links und rechts führt je ein Weg über zwei Trittschollen. Punktgespiegelt um (108, 182).
+  // rand = sichtbarer Rand der Schollen, begehbar ist alles ab 7 Pixel dahinter; tritt = Trittschollen [x, y, Radius]
+  const SCHOLLEN = (() => {
+    const p1 = ([x, y, ...r]) => [216 - x, 364 - y, ...r], dreh = L => L.map(p1), OBEN = [[84, 187], [52, 178], [10, 172], [-19, 140], [-32, 96], [-12, 58], [30, 34], [84, 41], [122, 28], [166, 40], [199, 74], [194, 112], [203, 142], [172, 166], [132, 182]], UNTEN = dreh(OBEN);
+    const T = [[-11, 175, 17], [8, 205, 16]], tritt = [...T, ...dreh(T)], WEG = [[15, 151], [-11, 175], [8, 205], [30, 233]], WEGE = [WEG, dreh(WEG)], R = new Uint8Array(320 * 320);
+    const innen = (P, x, y) => { let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[j], [c, d] = P[i], q = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); m = Math.min(m, Math.hypot(x - a - (c - a) * q, y - b - (d - b) * q)); } return inPoly(P, x, y) ? m : -m; };
+    const strecke = (L, x, y) => { let m = 1e9; for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, d] = L[i], q = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); m = Math.min(m, Math.hypot(x - a - (c - a) * q, y - b - (d - b) * q)); } return m; };
+    const fest = (x, y) => innen(OBEN, x, y) > 7 || innen(UNTEN, x, y) > 7 || Math.abs(y - 182) < 16 && Math.abs(x - 108) < 25 + Math.max(0, Math.abs(y - 182) - 2) * 1.5 || WEGE.some(L => strecke(L, x, y) < 11) || tritt.some(([a, b, r]) => Math.hypot(x - a, y - b) < r - 3);
+    const land = (x, y) => { const u = Math.floor(x) + 52, v = Math.floor(y) - 22; if (u < 0 || v < 0 || u > 319 || v > 319) return false; const i = v * 320 + u; return (R[i] || (R[i] = fest(u - 51.5, v + 22.5) ? 2 : 1)) === 2; }; // wird sehr oft gefragt: je Bildpunkt gemerkt
+    let RAND = null; const ufer = (x, y) => { if (land(x, y)) return [x, y]; let nah = null, nd = 5; for (let v = Math.floor(y) - 5; v <= y + 5; v++) for (let u = Math.floor(x) - 5; u <= x + 5; u++) if (land(u, v)) { const a = Math.max(u, Math.min(u + 0.99, x)), b = Math.max(v, Math.min(v + 0.99, y)), d = Math.hypot(a - x, b - y); if (d < nd) { nd = d; nah = [a, b]; } } if (nah) return nah; /* knapp daneben: genau an die Kante, so gleitet man am Ufer entlang und bleibt nicht hängen */ if (!RAND) { RAND = []; for (let v = 24; v < 342; v += 2) for (let u = -44; u < 262; u += 2) if (land(u, v) && ![[4, 0], [-4, 0], [0, 4], [0, -4]].every(([a, b]) => land(u + a, v + b)) && [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => land(u + a, v + b))) RAND.push([u, v]); } let b = RAND[0], bd = 1e9; for (const p of RAND) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = p; } } return b; };
+    const aussen = [...OBEN.slice(3, 13).map(([x, y]) => { const u = x - 90, v = y - 106, l = Math.hypot(u, v); return [x + u / l * 5, y + v / l * 5]; }), [234, 138], [252, 160], [252, 194]];
+    return { rand: [OBEN, UNTEN], tritt, feet: { p: [...aussen, ...dreh(aussen)] }, land, ufer };
+  })();
+
+  const EISWALL = [[[12, 74], [26, 66], [40, 63]], [[136, 78], [147, 88], [152, 102]], [[22, 130], [35, 138], [50, 140]]];
+
   // Heiße Quellen (Hoenn): neun runde Becken, die ineinander übergehen: [x, y, r, Art], Kreise wie im Bild gestaucht (0,83). Art: 0 Geysir, 1 warm, 2 heiß, 3 warm, 4 grün
   const BECKEN = [[108, 208, 50, 0], [72, 148, 48, 1], [144, 268, 48, 1], [152, 154, 42, 2], [64, 262, 42, 2], [26, 200, 36, 3], [190, 216, 36, 3], [112, 98, 30, 4], [104, 318, 30, 4]], QST = 0.83;
   const becken = (x, y) => { let i = 0, d = 1e9; BECKEN.forEach((b, j) => { const e = Math.hypot(x - b[0], (y - b[1]) / QST) - b[2]; if (e < d) { d = e; i = j; } }); return [d, i]; }, beckenUfer = (x, y) => { const [d, i] = becken(x, y); if (d <= -2) return [x, y]; const b = BECKEN[i], k = (b[2] - 3) / (d + b[2]); return [b[0] + (x - b[0]) * k, b[1] + (y - b[1]) * k]; };
@@ -37,8 +53,18 @@
   // spaet: in Cardlocke erst ab der zweiten Region, im normalen Modus ab Stufe 100 (cardlocke.js: spaet, arenaDa; dort stehen auch die Arenen der Regionen). Free for all: immer · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
-  const BIG = { x: -27, y: -30, w: 270, h: 360 }, MAX = { x: -51, y: -26, w: 318, h: 424 }, HOF = { x: -72, y: -2, w: 360, h: 480 }, WEIT = { x: -54, y: -30, w: 324, h: 432 }, KRATER = { x: -42, y: -46, w: 300, h: 400 }; // HOF: Burghof, am weitesten herausgezoomt. MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
+  const BIG = { x: -27, y: -30, w: 270, h: 360 }, HOF = { x: -72, y: -2, w: 360, h: 480 }, WEIT = { x: -54, y: -30, w: 324, h: 432 }, KRATER = { x: -42, y: -46, w: 300, h: 400 }; // HOF: Burghof, am weitesten herausgezoomt.
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
+  // Stufenpyramide: Maße im Bild. E = Ebenen mit begehbarer Fläche (x0 … y1) auf einem Sockel: D = Breite der schrägen Seiten, H = Höhe im Bild, h = sichtbare Vorderseite (Höhe und Schräge). KOPF = Steinköpfe vor der Pyramide.
+  // Die Seiten und die Vorderseite sind Mauer, hinten verdeckt die Pyramide den Boden. Seitentreppen laufen im Bild schräg: sk = um so viel liegt ihr Fuß tiefer
+  const PYR = { E: [{ x0: 20, y0: 122, x1: 196, y1: 258, z: 1, D: 18, H: 42, h: 56 }, { x0: 68, y0: 154, x1: 148, y1: 202, z: 2, D: 9, H: 24, h: 31 }], KOPF: [[30, 326], [186, 326]] };
+  const pyrZone = (x, y) => { const c = pyrZelle(x, y); if (c.w) { const q = pyrZelle(...c.raus); if (q.w) c.raus = q.raus; } return c; }; // raus = nächster feste Boden, falls jemand in der Mauer landet
+  const pyrZelle = (x, y) => {
+    for (let i = PYR.E.length - 1; i >= 0; i--) { const l = PYR.E[i], a = x < l.x0 ? l.x0 - x : x > l.x1 ? x - l.x1 : 0; if (a > l.D || y < l.y0 + (2 * l.H - l.h) * a / l.D || y > l.y1 + l.h) continue; if (!a && y <= l.y1) return { z: l.z }; return { w: true, z: l.z - 1, l, raus: a && y < l.y1 + 4 ? [x < l.x0 ? l.x0 - l.D - 2 : l.x1 + l.D + 2, y] : [x, l.y1 + l.h + 2] }; }
+    for (const s of ARENAS.pyramid.stairs) if (s.sk && x > s.x0 && x < s.x1 && y > s.y1 && y <= s.y1 + s.sk) return { w: true, z: 0, raus: [x, s.y1 + s.sk + 2] }; // Wange unter der Seitentreppe
+    for (const [a, b] of PYR.KOPF) if (Math.abs(x - a) < 13 && y > b - 14 && y < b + 3) return { w: true, z: 0, raus: [x, b + 5] };
+    return { z: 0 };
+  };
   // Windrose: Ringmauer aus vier Bögen, dazwischen oben, rechts, unten und links je ein Durchgang. hp 0 und stop = unzerstörbar, hält Geschosse und Strahlen auf. a = Winkel, end = Pfosten am Durchgang
   const RING = Array.from({ length: 40 }, (_, i) => { const a = (Math.floor(i / 10) * 90 + 18 + (i % 10) * 6) * Math.PI / 180; return o(108 + Math.cos(a) * 78, 236 + Math.sin(a) * 72, 7, 'ring', 0, { stop: true, fix: true, a, end: i % 10 === 0 || i % 10 === 9 }); });
   // Kanto-Garten: Gelände als Karte in Bildkoordinaten, je 2 px ein Feld. LOCH = See und Bach samt Felswand unter dem Nordufer (Ebene 0), HOCH = Felsplateaus (Ebene 2), alles andere Ebene 1.
@@ -87,11 +113,14 @@
       bubble: { x: 108, y: 194, ax: 58, ay: 40, r: 24, T: 26 },
       ev: ['quake'], wx: { p: 0.15, k: ['sandstorm', 'sun'] }, tags: 'Zeitblase, brüchiger Boden, kippende Säulen',
       feat: ['In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um, auch bei Erdbeben.'] },
-    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, view: BIG, feet: { e: [108, 196, 114, 102] }, pond: { x: 108, y: 198, rx: 40, ry: 24 },
-      haz: [{ k: 'lake', x: 108, y: 198, rx: 40, ry: 24, dps: 0.02, slow: true, st: 'ice', fix: true }],
-      obst: [o(40, 160, 7, 'pine', 120), o(176, 236, 7, 'pine', 120), o(18, 222, 7, 'pine', 120), o(160, 142, 7, 'snowman', 100, { loot: 'shield' }), o(80, 128, 6, 'icecr', 70, { boom: 'ice' }), o(136, 268, 6, 'icecr', 70, { boom: 'ice' }), o(56, 254, 6, 'crystal', 90), o(200, 174, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
-      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zugefrorener See, Frostkristalle, Eiszapfen',
-      feat: ['Rückstoß rutscht hier weiter.', 'Feuer schmilzt den See, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
+    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, maze: true, kb: 1.35, view: KRATER, feet: SCHOLLEN.feet, rand: SCHOLLEN.rand, tritt: SCHOLLEN.tritt, levels: [], see: true, ufer: SCHOLLEN.ufer, zone: (x, y) => SCHOLLEN.land(x, y) ? { z: 0 } : { w: true, z: 0 },
+      spots: [[[-12, 114], [44, 104], [88, 66], [130, 92], [178, 116]], [[228, 250], [172, 260], [128, 298], [86, 272], [38, 248]]],
+      haz: [[88, 106], [128, 258]].map(([x, y]) => ({ k: 'lake', x, y, rx: 25, ry: 23, dps: 0.02, slow: true, st: 'ice', fix: true })),
+      // Eiswälle: je drei Stücke stehen dicht an dicht und lassen sich einzeln zerschlagen. w = Richtung des Walls, v = Form
+      obst: [...EISWALL.flatMap(L => [L, L.map(([x, y]) => [216 - x, 364 - y])]).flatMap((L, n) => L.map(([x, y], i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(2, i + 1)]; return o(x, y, 7, 'eiswall', 90, { fix: true, w: (Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI) % Math.PI, v: ((n >> 1) * 3 + i) % 6 }); })),
+        o(148, 146, 7, 'icecr', 70, { boom: 'ice' }), o(68, 218, 7, 'icecr', 70, { boom: 'ice' }), o(108, 306, 8, 'iceblk', 70, { loot: 'shield', selten: true }), o(108, 54, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
+      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zwei Eisschollen, Trittschollen, Eiswälle, zugefrorene Teiche',
+      feat: ['Zwei Eisschollen treiben im Packeis. In der Mitte hängen sie zusammen, links und rechts führen Trittschollen außen herum.', 'Eiswälle geben Deckung und lassen sich Stück für Stück zerschlagen. Feuer schmilzt sie schneller.', 'Wer ins Meer gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Rückstoß rutscht hier weiter.', 'Feuer schmilzt die Teiche, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'In einem Eisblock steckt etwas zum Einsammeln. Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
     bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, view: WEIT, feet: { p: [[-42, 138], [258, 138], [258, 240], [-42, 240]] }, edge: { p: [[-58, 126], [274, 126], [274, 252], [-58, 252]] },
       obst: [o(48, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(168, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(-6, 160, 6, 'lantern', 90, { boom: 'fire', small: true }), o(222, 218, 6, 'lantern', 90, { boom: 'fire', small: true }), o(108, 154, 6, 'coil', 200)],
       crumb: [{ x: 18, y: 214, r: 11 }, { x: 78, y: 170, r: 11 }, { x: 108, y: 216, r: 11 }, { x: 138, y: 206, r: 11 }, { x: 198, y: 164, r: 11 }],
@@ -124,17 +153,17 @@
       crumb: [{ x: 88, y: 158, r: 12, door: true }, { x: 128, y: 246, r: 12, door: true }], sw: { x: 108, y: 206, act: 'arrows' },
       ev: ['arrows'], wx: { p: 0.1, k: ['dark'] }, tags: 'Stachelfallen, Falltüren, Schalter, Spiegel',
       feat: ['Wer auf den Schalter tritt, löst Pfeilfallen aus und fährt die Stacheln kurz ein.', 'Falltüren klappen unter Gewicht auf.', 'Pulverfässer explodieren. Feuer zündet sie sofort.', 'Spiegel werfen Angriffe zurück.', 'In Truhen und hinter der Zellentür liegen Schätze.'] },
-    // Neu: drei Ebenen. Hoch und hinunter nur über Treppen; wer über die Kante gestoßen wird, landet eine Ebene tiefer
-    pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: MAX, feet: { p: [[-14, 66], [230, 66], [240, 88], [240, 332], [226, 354], [-10, 354], [-24, 332], [-24, 88]] },
-      levels: [{ x0: 28, y0: 140, x1: 188, y1: 262, z: 1, h: 16 }, { x0: 70, y0: 172, x1: 146, y1: 218, z: 2, h: 14 }],
-      stairs: [{ x0: 90, y0: 262, x1: 126, y1: 288, d: 's', lo: 0, hi: 1 }, { x0: 90, y0: 118, x1: 126, y1: 140, d: 'n', lo: 0, hi: 1 }, { x0: 6, y0: 190, x1: 28, y1: 220, d: 'w', lo: 0, hi: 1 }, { x0: 188, y0: 190, x1: 210, y1: 220, d: 'e', lo: 0, hi: 1 },
-        { x0: 95, y0: 218, x1: 121, y1: 242, d: 's', lo: 1, hi: 2 }, { x0: 95, y0: 154, x1: 121, y1: 172, d: 'n', lo: 1, hi: 2 }],
-      haz: [{ k: 'shallow', x: -4, y: 286, rx: 17, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 220, y: 150, rx: 17, ry: 11, dps: 0, slow: true }],
-      grass: [{ x: 58, y: 320, rx: 26, ry: 13 }, { x: 162, y: 100, rx: 26, ry: 12 }],
-      obst: [o(108, 194, 8, 'wmachine', 0), o(42, 154, 6, 'pillar', 120, { topple: true }), o(174, 154, 6, 'pillar', 120, { topple: true }), o(42, 250, 6, 'pillar', 120, { topple: true }), o(174, 250, 6, 'pillar', 120, { topple: true }), o(210, 250, 6, 'toxic', 80), o(2, 150, 6, 'toxic', 80), o(150, 322, 5, 'vine', 70), o(62, 98, 5, 'vine', 70), o(212, 316, 6, 'boomcr', 80, { boom: 'electric' }), o(2, 104, 6, 'boomcr', 80, { boom: 'electric' })],
-      ports: [{ a: [-8, 244], b: [226, 196], c: 'leaf' }], sw: { x: 108, y: 250, act: 'totem' },
+    // Drei Ebenen als echte Pyramide (Maße: PYR). Hoch und hinunter nur über Treppen; wer über die Kante gestoßen wird, landet eine Ebene tiefer
+    pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: { x: -57, y: -34, w: 330, h: 440 }, feet: { p: [[-26, 66], [242, 66], [252, 88], [252, 354], [238, 376], [-22, 376], [-36, 354], [-36, 88]] },
+      levels: PYR.E, pyr: PYR, zone: pyrZone,
+      stairs: [{ x0: 90, y0: 258, x1: 126, y1: 322, d: 's', lo: 0, hi: 1 }, { x0: 90, y0: 98, x1: 126, y1: 122, d: 'n', lo: 0, hi: 1 }, { x0: -12, y0: 172, x1: 20, y1: 200, d: 'w', lo: 0, hi: 1, sk: 42 }, { x0: 196, y0: 172, x1: 228, y1: 200, d: 'e', lo: 0, hi: 1, sk: 42 },
+        { x0: 94, y0: 202, x1: 122, y1: 238, d: 's', lo: 1, hi: 2 }, { x0: 94, y0: 138, x1: 122, y1: 154, d: 'n', lo: 1, hi: 2 }],
+      haz: [{ k: 'shallow', x: 230, y: 136, rx: 17, ry: 11, dps: 0, slow: true }],
+      grass: [{ x: 10, y: 354, rx: 26, ry: 13 }, { x: 202, y: 84, rx: 26, ry: 12 }],
+      obst: [o(108, 179, 8, 'wmachine', 0), o(34, 138, 6, 'pillar', 120, { topple: true }), o(182, 138, 6, 'pillar', 120, { topple: true }), o(34, 246, 6, 'pillar', 120, { topple: true }), o(182, 246, 6, 'pillar', 120, { topple: true }), o(-14, 148, 6, 'toxic', 80), o(210, 352, 5, 'vine', 70), o(-4, 90, 6, 'boomcr', 80, { boom: 'electric' })],
+      ports: [{ a: [-18, 280], b: [234, 280], c: 'leaf' }], sw: { x: 156, y: 246, act: 'totem' },
       ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
-      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] },
+      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 15 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu am Rand eine Ranke, eine Giftpflanze, ein Energiekristall und ein Blättertor.'] },
     // Leuchtpilzwald (v309): war die erste gemalte Arena (arena-hd.js)
     mycel: { n: 'Leuchtpilzwald', em: '🍄', fall: false, view: BIG, feet: { e: [108, 196, 116, 104] },
       grass: [{ x: 112, y: 110, rx: 24, ry: 11 }, { x: 188, y: 218, rx: 25, ry: 13 }, { x: 128, y: 284, rx: 25, ry: 11 }, { x: 28, y: 212, rx: 24, ry: 13 }],
@@ -301,9 +330,9 @@
       grass: [{ x: -22, y: 236, rx: 18, ry: 10 }, { x: 238, y: 236, rx: 18, ry: 10 }, { x: 40, y: 340, rx: 22, ry: 10 }, { x: 176, y: 340, rx: 22, ry: 10 }],
       ev: ['wind', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'fog'] }, tags: 'ein riesiger alter Turm, der nach und nach zerbricht und irgendwann einstürzt',
       feat: ['In der Mitte steht ein riesiger alter Wachturm, dahinter reicht ein Bergsee bis an den Wald. Die Wiese liegt wie ein U um beide herum, hinter dem Turm läuft niemand.', 'Der Turm hält Geschosse und Strahlen auf. Jeder spürbare Treffer schlägt sofort Steine aus der Mauer, genau an der Einschlagstelle. Sie fallen herunter, kullern weiter und tun weh.', 'Der Turm hält viele Treffer aus. Besonders starke Treffer schlagen viel mehr aus ihm heraus.', 'Der Turm repariert sich nicht. Schäden und Trümmer bleiben den ganzen Run, auch bei späteren Besuchen. Im Free for all ist er schon rissig und stürzt meist noch im selben Kampf ein.', 'Trägt die Mauer das Gewicht nicht mehr, wankt der Turm: Risse laufen hoch, unten platzen Steine heraus. Dann sackt er in sich zusammen und stürzt zur beschädigten Seite. Wer dort steht, erleidet 40 % der max. KP und wird weggeschleudert. Am Rand sind es 18 %.', 'Stürzt er in den See, trifft eine Welle alle am Ufer.', 'Danach steht nur noch der Stumpf. Geschosse fliegen darüber hinweg, große Mauerstücke bieten Deckung, und aus den Trümmern kommen zwei Beeren.', 'Wer in den See gestoßen wird, schwimmt ans Ufer zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Birken kippen um und treffen alle darunter. In zwei hängen heilende Beeren.', 'Hohes Gras versteckt und brennt.'] },
-    // Burghof (v457): Hof in der Mitte, ringsum ein begehbarer Wehrgang. Grafik: arena-burg.js
+    // Burghof (v457): Hof in der Mitte, ringsum ein begehbarer Wehrgang. Grafik: arena-burghof.js
     castle: { n: 'Burghof', em: '🏰', spaet: true, fall: false, maze: true, view: HOF, feet: { p: [[-48, 66], [264, 66], [264, 410], [-48, 410]] }, levels: [], pit: { x0: -16, y0: 106, x1: 232, y1: 378, h: 22 }, // Kanten liegen mittig zwischen den Zellen des Wegenetzes (8 px ab der Ecke der Fläche), sonst laufen Pokémon an den Treppen fest
-      stairs: [{ x0: 96, y0: 106, x1: 120, y1: 130, d: 's', lo: 0, hi: 1, gate: 1 }, { x0: -16, y0: 242, x1: 0, y1: 266, d: 'e', lo: 0, hi: 1 }, { x0: 216, y0: 242, x1: 232, y1: 266, d: 'w', lo: 0, hi: 1 }], // vorn keine Treppe: dort liegt das Burgtor
+      stairs: [{ x0: 96, y0: 106, x1: 120, y1: 130, d: 's', lo: 0, hi: 1 }, { x0: -16, y0: 242, x1: 0, y1: 266, d: 'e', lo: 0, hi: 1 }, { x0: 216, y0: 242, x1: 232, y1: 266, d: 'w', lo: 0, hi: 1 }], // vorn keine Treppe: dort liegt das Burgtor
       // Aufbau (v461): Mitte frei, alles Wichtige gespiegelt um die Fahne (beide Teams haben gleich viel davon), Hohes am Rand, Niedriges innen
       obst: [o(108, 254, 5, 'flag', 0, { low: true }), o(-20, 196, 6, 'kettle', 60, { sx: 20, sy: 202 }), o(236, 312, 6, 'kettle', 60, { sx: 196, sy: 306 }), o(158, 101, 6, 'kettle', 60, { sx: 158, sy: 162 }), o(58, 384, 6, 'kettle', 60, { sx: 58, sy: 346 }),
         o(34, 140, 10, 'stall', 80, { loot: 'heal' }), o(179, 139, 8, 'rack', 70, { loot: 'power' }), o(212, 133, 8, 'armory', 90, { secret: 'loot', only: ['fighting', 'metal', 'fire', 'normal'] }), o(77, 138, 6, 'knight', 90, { topple: true }), o(139, 138, 6, 'knight', 90, { topple: true }),
@@ -311,9 +340,8 @@
         o(188, 200, 7, 'anvil', 0, { low: true }), o(28, 308, 9, 'well', 0, { low: true }), o(128, 178, 6, 'sacks', 50, { low: true }), o(38, 356, 6, 'sacks', 50, { low: true }), o(14, 230, 4, 'pot', 14, { loot: 'haste', low: true }), o(202, 278, 4, 'pot', 14, { loot: 'haste', low: true }), o(222, 224, 4, 'pot', 14, { low: true, v: 1 }), o(-6, 286, 4, 'pot', 14, { low: true, v: 1 }),
         o(214, 172, 6, 'barrel', 60, { boom: 'fire' }), o(-4, 340, 6, 'barrel', 60, { boom: 'fire' }), o(255, 356, 6, 'barrel', 60, { boom: 'fire' }), o(-39, 152, 6, 'barrel', 60, { boom: 'fire' }), o(172, 364, 7, 'crate', 60, { loot: 'heal' }), o(108, 364, 7, 'chest', 90, { loot: 'mix' }), o(244, 96, 6, 'crate', 60, { loot: 'shield' }), o(-20, 400, 6, 'crate', 60, { loot: 'shield' }),
         o(-37, 300, 5, 'bell', 0), o(253, 208, 5, 'bell', 0)],
-      sw: { x: 82, y: 318, act: 'gate' },
       ev: ['siege', 'farrows', 'ram'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Wehrgang mit Treppen, Pechkessel, Brunnen, Schmiede, Belagerung',
-      feat: ['Rings um den Hof läuft ein Wehrgang. Hinauf geht es über drei Treppen, hinten, links und rechts. Fernkämpfer starten oben, Nahkämpfer im Hof.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer hinuntergestoßen wird, nimmt Schaden und ist kurz betäubt. Nach außen halten die Zinnen.', 'Zerbricht ein Pechkessel, läuft Pech in den Hof und bremst. Feuer zündet es an.', 'Burgfahne: Wer 3 Sekunden allein dort steht, bekommt mit seinem Team einen Schild.', 'Brunnen: Wasser füllt ihn, dann heilt er. Finsternis vergiftet ihn, Elektro setzt ihn unter Strom.', 'Amboss: Attacken oder Pokémon mit Feuer oder Metall lassen ihn 8 Sekunden glühen. Wer dann daneben steht, macht 20 % mehr Schaden.', 'Alarmglocke: Wer sie trifft, ruft die Bogenschützen der Burg auf seine Gegner.', 'Ritterstatuen kippen um und treffen alle darunter. Sperren aus Pfählen halten Geschosse auf.', 'Wer auf die Winde tritt, lässt für 7 Sekunden das Fallgitter an der hinteren Treppe herunter.', 'Rüstkammer (vergittert, goldenes Schloss): Kampf, Metall, Feuer und Farblos brechen sie auf, darin liegt ein Schatz: Beeren, mit Glück auch Sonderbonbons oder ein Item. Beeren stecken auch in Kisten, Truhe, Krügen, Marktstand und Waffenständer.', 'Belagerung: Katapultsteine, Brandpfeile (zünden Heu, Holz und Pech an) und ein Rammbock am Burgtor: Er wirft alle auf der vorderen Mauer um, beim dritten Stoß fliegen Splitter in den Hof.'] }
+      feat: ['Rings um den Hof läuft ein Wehrgang. Hinauf geht es über drei Treppen, hinten, links und rechts. Fernkämpfer starten oben, Nahkämpfer im Hof.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer hinuntergestoßen wird, nimmt Schaden und ist kurz betäubt. Nach außen halten die Zinnen.', 'Zerbricht ein Pechkessel, läuft Pech in den Hof und bremst. Feuer zündet es an.', 'Burgfahne: Wer 3 Sekunden allein dort steht, bekommt mit seinem Team einen Schild.', 'Brunnen: Wasser füllt ihn, dann heilt er. Finsternis vergiftet ihn, Elektro setzt ihn unter Strom.', 'Amboss: Attacken oder Pokémon mit Feuer oder Metall lassen ihn 8 Sekunden glühen. Wer dann daneben steht, macht 20 % mehr Schaden.', 'Alarmglocke: Wer sie trifft, ruft die Bogenschützen der Burg auf seine Gegner.', 'Ritterstatuen kippen um und treffen alle darunter. Sperren aus Pfählen halten Geschosse auf.', 'Rüstkammer (vergittert, goldenes Schloss): Kampf, Metall, Feuer und Farblos brechen sie auf, darin liegt ein Schatz: Beeren, mit Glück auch Sonderbonbons oder ein Item. Beeren stecken auch in Kisten, Truhe, Krügen, Marktstand und Waffenständer.', 'Belagerung: Katapultsteine, Brandpfeile (zünden Heu, Holz und Pech an) und ein Rammbock am Burgtor: Er wirft alle auf der vorderen Mauer um, beim dritten Stoß fliegen Splitter in den Hof.'] }
   };
   // Stadion der Top 4 (Wunsch von Jan): nur für Kämpfe gegen die Top 4, darum nicht aufzählbar: nie ausgelost, nicht im Wegekreuz, nicht im Free for all. Grafik: arena-stadion.js
   // Je Mitglied ein eigener Boden: id = 'stadion-' + Schlüssel aus TOP4 (liga.js). deko = was an den vier Punkten steht, punktgespiegelt um (108, 212). Kein Wetter, keine Ereignisse
@@ -432,9 +460,9 @@
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', wunderturm: 'DER WUNDERTURM!', platzregen: 'PLATZREGEN!', obstregen: 'FRÜCHTEREGEN!', raketenstart: 'RAKETENSTART!', wellengang: 'WELLENGANG!', geysir: 'DER GEYSIR BRICHT AUS!', geysire: 'GEYSIRE!', dampf: 'DICHTER DAMPF' };
   Object.assign(EV_NAME, JO.TITEL, FA.TITEL, AN.TITEL);
-  const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
+  const FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
-  const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
+  const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin', 'eiswall']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
   const waveX = (w, t) => { const q = (t - w.t0 - WAVE_WARN) / WAVE_DUR; return w.dir > 0 ? -46 + q * 308 : 262 - q * 308; };
   const lee = (o, dir) => o.hp > 0 && o.kind !== 'icecr' && o.kind !== 'icewin' ? { x: o.x + dir * (o.r + 15), y: o.y } : null; // geschützte Stelle hinter einem Hindernis
   // Schiffswrack: Reichweite der Sprengkisten; Brandung zieht sich erst zurück, läuft dann bis SURF_X auf und wieder ab; Krakenarm (Vorwarnung)
@@ -462,7 +490,7 @@
   // ---- Ebenen: wohin gehört ein Punkt? ----
   // Ergebnis: {w: true} = Mauer · {s: Treppe} · {z: Ebene}
   function cellAt(A, x, y) {
-    for (const s of A.stairs || []) if (x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1) return { s, z: s.lo + 0.5 };
+    for (const s of A.stairs || []) if (x >= s.x0 && x <= s.x1) { const v = s.sk ? y - s.sk * (s.d === 'w' ? s.x1 - x : x - s.x0) / (s.x1 - s.x0) : y; if (v >= s.y0 && v <= s.y1) return { s, z: s.lo + 0.5 }; }
     if (A.zone) return A.zone(x, y);
     if (A.pit) { const p = A.pit; return x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1 ? y < p.y0 + p.h ? { w: true, z: 0, l: { y1: p.y0, h: p.h } } : { z: 0 } : { z: 1 }; }
     for (let i = (A.levels || []).length - 1; i >= 0; i--) { const l = A.levels[i]; if (x >= l.x0 && x <= l.x1 && y >= l.y0) { if (y <= l.y1) return { z: l.z }; if (y <= l.y1 + l.h) return { w: true, z: l.z - 1, l }; } }
@@ -476,7 +504,7 @@
     if (b.w) return false; if (a.w) return true;
     if (a.s && b.s) return a.s === b.s;
     if (!a.s && !b.s) return a.z === b.z;
-    const s = a.s || b.s; if (s.shut && b.s) return false; // Fallgitter: hinunter ja, hinein nein
+    const s = a.s || b.s;
     const z = a.s ? b.z : a.z, x = a.s ? x1 : x0, y = a.s ? y1 : y0;
     return z === s.lo ? atLow(s, x, y) : z === s.hi ? atTop(s, x, y) : false;
   }
@@ -527,7 +555,7 @@
     }
     // Hindernisse haben sich geändert (zerbrochen, umgekippt, neuer Brocken): Raster neu
     fresh() {
-      const S = this.sim; if (this.at === S.t && this.sig != null) return; this.at = S.t; let q = S.rocks.length + (S.env && S.env.gateT ? 7777 : 0); for (const o of S.rocks) q = (q * 31 + Math.round(o.x * 7 + o.y * 131 + o.r * 1009)) | 0; if (q === this.sig) return; this.sig = q; this.F = new Map(); this.NB = [];
+      const S = this.sim; if (this.at === S.t && this.sig != null) return; this.at = S.t; let q = S.rocks.length; for (const o of S.rocks) q = (q * 31 + Math.round(o.x * 7 + o.y * 131 + o.r * 1009)) | 0; if (q === this.sig) return; this.sig = q; this.F = new Map(); this.NB = [];
       const { x0, y0, w, h, inn } = this.N, ok = this.ok = Uint8Array.from(inn); for (const o of S.rocks) { const m = o.r + 9, n = m * 0.75; for (let j = Math.max(0, Math.floor((o.y - n - y0) / G - 0.5)), J = Math.min(h - 1, Math.ceil((o.y + n - y0) / G - 0.5)); j <= J; j++) for (let i = Math.max(0, Math.floor((o.x - m - x0) / G - 0.5)), I = Math.min(w - 1, Math.ceil((o.x + m - x0) / G - 0.5)); i <= I; i++) if (Math.hypot(x0 + (i + 0.5) * G - o.x, (y0 + (j + 0.5) * G - o.y) / 0.75) < m) ok[j * w + i] = 0; }
     }
     idx(x, y) { const { x0, y0, w, h, ctr } = this.N, cx = Math.max(0, Math.min(w - 1, Math.floor((x - x0) / G))), cy = Math.max(0, Math.min(h - 1, Math.floor((y - y0) / G))); const z0 = this.L ? cellAt(this.sim.arena, x, y).z : 0; let best = -1, bd = 1e9; for (let r = 0; r <= 5 && best < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const nx = cx + i, ny = cy + j; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const q = ny * w + nx; if (!this.ok[q]) continue; const [a, b] = ctr(q), d = Math.hypot(a - x, b - y); if (this.L && cellAt(this.sim.arena, a, b).z !== z0) continue; if (d < bd) { bd = d; best = q; } } return best; }
@@ -602,7 +630,7 @@
       this.pads = (A.pads || []).map(p => ({ ...p, t0: -99 })); this.moon = (A.moon || []).map(m => ({ ...m, st: 'bud', t0: -9, until: 2 + sim.rnd() * 5 })); this.wisps = [];
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? (EV_FIRST[0] + sim.rnd() * EV_FIRST[1]) * (A.evErst || 1) : Infinity; this.lastEv = null;
-      if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring'); /* Windrose */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
+      if (A.levels) navOf(A); this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring'); /* Windrose */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
       this.nets = (A.nets || []).map(n => ({ ...n, st: 'ok', until: 0, t0: -9 })); this.surf = null; this.arms = []; // Schiffswrack
       if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
       this.drake = sim.rocks.find(o => o.kind === 'dragon') || null; if (this.drake) this.drake.next = DR_FIRST[0] + sim.rnd() * DR_FIRST[1]; this.petal = null; // Drachenhain
@@ -750,12 +778,6 @@
       });
     }
     drakeStep(o, t) { if (o.next > t) return; if (o.wet > t) { o.next = o.wet + 0.5; return; } o.next = t + DR_GAP[0] + this.sim.rnd() * DR_GAP[1]; this.breathe(o, null, 5); }
-    // Burghof: Fallgitter herunter / hinauf. Das Wegenetz ohne die beiden Treppen wird einmal gerechnet und von allen Kämpfen geteilt
-    gate(on) {
-      const A = this.A, B = ARENAS[this.sim.arenaId]; this.gateT = on ? this.sim.t + GATE_DUR : 0; for (const s of A.stairs) if (s.gate) s.shut = on;
-      if (on && !B._navZu) B._navZu = navOf({ ...B, stairs: B.stairs.map(s => ({ ...s, shut: !!s.gate })), _nav: null });
-      A._nav = on ? B._navZu : this.nav0; for (const f of this.sim.alive()) { f.cell = null; f.track = 0; } this.ev('gate', { on, x: 108, y: 200 });
-    }
     // Pechkessel ist zerbrochen: Pech läuft in den Hof, Feuer zündet es an
     spill(o, k) { const t = this.sim.t, h = { k: 'pitch', x: o.sx, y: o.sy, rx: 24, ry: 14, dps: 0, slow: true, st: 'norm', base: 'norm', until: 0, cd: 0, t0: t, die: t + 14, ox: o.x, oy: o.y }; this.haz.push(h); this.ev('pitch', { x: h.x, y: h.y }); if (k === 'fire') this.lightPitch(h, null); }
     lightPitch(h, a) { if (h.st === 'burn') return; const t = this.sim.t; h.st = 'burn'; h.dps = 0.06; h.a = a || null; h.b0 = t; h.die = t + 5; this.ev('ignite', { x: h.x, y: h.y }); }
@@ -962,7 +984,7 @@
         this.later(t + 1, () => { this.ev('arrowfly', { y, dir }); for (const g of S.alive()) if (Math.abs(g.y - y) < 9 && (!a || this.foe(a, g))) { this.hurt(g, 0.07, 'arrow', a); S.knock(g, dir, 0, 8, null); } }); }
     }
     totem(a) { const S = this.sim, t = S.t, foes = S.foesOf(a).sort((f, g) => ell(f.x, f.y, a.x, a.y) - ell(g.x, g.y, a.x, a.y)).slice(0, 3); this.ev('totem', { x: a.x, y: a.y });
-      foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const sx = f.x < 108 ? 63 : 153; this.ev('zap', { x0: sx, y0: 128, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
+      foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const [sx, sy] = PYR.KOPF[f.x < 108 ? 0 : 1]; this.ev('zap', { x0: sx, y0: sy - 16, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
 
     // ---- je Rechenschritt ----
     step(dt) {
@@ -1038,7 +1060,7 @@
         if (c.st === 'hole') for (const f of al) if (f.alive && !f.hole && !(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && ell(f.x, f.y, c.x, c.y) <= c.r - 1) this.fallIn(f);
       }
       if (this.well) this.wellStep(this.well, t); if (this.flag1) this.flagStep(this.flag1, dt); if (this.anvil && !(this.anvil.devT > t)) { const f = this.near(this.anvil.x, this.anvil.y, 22).find(f => typ(f, 'fire') || typ(f, 'metal')); if (f) this.device(this.anvil, typ(f, 'fire') ? 'fire' : 'metal', f); }
-      if (this.anvil && this.anvil.hot > t) for (const f of this.near(this.anvil.x, this.anvil.y, ANVIL_R)) if (!(f.st.rally && f.st.rally.mul > 1.2 && f.st.rally.until > t)) f.st.rally = { until: t + 1.5, mul: 1.2 }; if (this.ram && t > this.ram.t0 + 5) this.ram = null; if (this.gateT && this.gateT <= t) this.gate(false);
+      if (this.anvil && this.anvil.hot > t) for (const f of this.near(this.anvil.x, this.anvil.y, ANVIL_R)) if (!(f.st.rally && f.st.rally.mul > 1.2 && f.st.rally.until > t)) f.st.rally = { until: t + 1.5, mul: 1.2 }; if (this.ram && t > this.ram.t0 + 5) this.ram = null;
       for (const h of this.haz) if (h.k === 'pitch' && h.st === 'burn') for (const f of al) if (f.alive && inHaz(h, f.x, f.y) && !(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 1.6, src: this.foe(h.a, f) ? h.a : null };
       if (A.roof && this.rub.length) this.rub = this.rub.filter(q => q.die > t); // Eissplitter schmelzen weg
       if (this.rub.length) for (const f of al) if (f.alive && !(f.flyUntil > t) && !(f.floatUntil > t) && !(f.liftUntil > t) && this.rub.some(q => ell(f.x, f.y, q.x, q.y) < q.r)) f.st.slow = Math.max(f.st.slow || 0, t + 0.2);
@@ -1051,13 +1073,13 @@
         if (sl && inHaz(sl, f.x, f.y) && !(f.kb && f.kb.until > t)) f.x += sl.vx * dt;
         f.tslow = !!(bb && ell(f.x, f.y, bb.x, bb.y) <= bb.r); if (f.tslow && !(f.st.sleep > t)) { f.next += dt * 0.5; if (f.moves.length > 1) for (const m of f.moves) m.next += dt * 0.5; }
         if (A.ports && !(f.portT > t) && !(f.dash && f.dash.until > t)) for (const p of A.ports) { const i = ell(f.x, f.y, ...p.a) < 8 ? 1 : ell(f.x, f.y, ...p.b) < 8 ? 2 : 0; if (i) { const [x, y] = i === 1 ? p.b : p.a, s = f.tgt && f.tgt.alive ? Math.sign(f.tgt.x - x) || 1 : 1; this.ev('port', { x0: f.x, y0: f.y, x, y, c: p.c }); [f.x, f.y] = S.clampXY(x + s * 10, y + 4, 0.98); f.portT = t + 5; f.kb = null; break; } }
-        if (A.sw && t - this.swT > 9 && ell(f.x, f.y, A.sw.x, A.sw.y) < 9) { this.swT = t; this.ev('switch', { x: A.sw.x, y: A.sw.y }); if (A.sw.act === 'arrows') { this.arrows(f); for (const h of this.haz) if (h.k === 'spikes') this.set(h, 'down', 5); } else if (A.sw.act === 'gate') this.gate(true); else this.totem(f); }
+        if (A.sw && t - this.swT > 9 && ell(f.x, f.y, A.sw.x, A.sw.y) < 9) { this.swT = t; this.ev('switch', { x: A.sw.x, y: A.sw.y }); if (A.sw.act === 'arrows') { this.arrows(f); for (const h of this.haz) if (h.k === 'spikes') this.set(h, 'down', 5); } else this.totem(f); }
         for (let i = this.picks.length - 1; i >= 0; i--) { const p = this.picks[i]; if (p.until <= t) { this.picks.splice(i, 1); continue; } if (t - p.t0 > 0.4 && ell(f.x, f.y, p.x, p.y) < 12 && !(FUND_COL[p.k] && f.team !== 'p')) { this.picks.splice(i, 1); this.take(f, p.k); } }
         if (f.hop) { const h = f.hop, q = Math.min(1, (t - h.t0) / (h.t1 - h.t0)); f.x = h.x0 + (h.x - h.x0) * q; f.y = h.y0 + (h.y - h.y0) * q; if (q >= 1) f.hop = null; }
         else for (const p of this.pads) if (t - p.t0 > PAD_CD && !(f.padT > t) && t - f.enterT > 1 && ell(f.x, f.y, p.x, p.y) < p.r) { // Eisenkugel und Elite sind zu schwer, Schwebende und Springende berühren ihn nicht
           if (f.elite || f.item === 'heavy') { p.t0 = t; f.padT = t + 4; } else if (!(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.holdUntil > t) && !(f.st.root > t) && !S.magOn(f)) this.hop(f, p); break; }
         if (A.strom || A.see) { f.z = 0; if (!f.slip && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t) && !f.hop && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.flyUntil > t) && cellAt(A, f.x, f.y).w) { const [x, y] = this.ufer(f.x, f.y); if (Math.hypot(x - f.x, y - f.y) < 5) { f.x = x; f.y = y; } else if (A.see) this.nass(f, null); else f.slip = { x0: f.x, y0: f.y, x, y, t0: t }; } } // nach einem Sprung über dem Strom: ans nächste Ufer. Hinein fällt nur, wer gestoßen wird
-        else if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
+        else if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { if (c.raus) [f.x, f.y] = c.raus; else f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
     }
     take(f, k) { const t = this.sim.t; if (BERRY_COL[k] && f.team === 'p') this.sim.beerenN = (this.sim.beerenN || 0) + 1; /* Aufträge */ if (FUND_COL[k]) { (this.sim.funde = this.sim.funde || []).push({ k, von: f.cid }); this.ev('pick', { x: f.x, y: f.y, k }); return; } if (BERRY_COL[k] && this.full(f, k)) { (f.snack = f.snack || []).push(k); this.sim.eat(f, k); return; } this.ev('pick', { x: f.x, y: f.y, k }); if (BERRY_COL[k]) { f[f.berry ? 'berry2' : 'berry'] = k; this.sim.nibble(f); } else if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
@@ -1070,7 +1092,6 @@
     // Ziel über Umwege: Treppen (Ebenen) oder Tor, wenn der Weg dadurch deutlich kürzer wird
     aim(f, b) {
       const A = this.A, t = this.sim.t; if (this.eig && this.eig.aim) { const q = this.eig.aim(f, b); if (q) return q; }
-      if (this.gateT) { const s = cellAt(A, f.x, f.y).s; if (s && s.shut) { const up = cellAt(A, b.x, b.y).z >= 1, n = (s.d === 'n') !== up; return [f.x, n ? s.y0 - 8 : s.y1 + 8]; } } // steht auf einer Treppe hinter dem Fallgitter: erst hinunter oder hinauf
       if (A.levels && !this.maze) {
         // Der Wegpunkt hängt vom Standort ab und kann an Treppenecken hin und her springen: Wer 1,2 s nicht vom Fleck kommt,
         // läuft danach stur von Zelle zu Zelle (Mauern und Gedränge zählen dabei nicht), bis der Weg zum Ziel frei ist
@@ -1181,7 +1202,7 @@
       if (this.fin && this.fin.k === 'bruno') return this.ringSeil(f, ox, oy);
       const A = this.A, t = this.sim.t; if (A.strom) return this.kante(f, ox, oy); if (A.see) { if (!cellAt(A, f.x, f.y).w) return; if (f.kb && !f.kb.fling && !cellAt(A, ox, oy).w && Math.hypot(f.kb.vx, f.kb.vy) < 90) { f.x = ox; f.y = oy; } else this.nass(f, f.kb && f.kb.src); return; } /* leichte Stöße enden am Ufer */ if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return;
       const a = cellAt(A, ox, oy), b = cellAt(A, f.x, f.y), za = Math.ceil(a.z), zb = Math.floor(b.z);
-      if (zb < za && !a.w) { if (b.w) f.y = b.l.y1 + b.l.h + 3; const src = f.kb && f.kb.src; f.kb = null; f.z = zb; f.dropT = t; this.ev('drop', { x: f.x, y: f.y, y0: oy }); this.stun(f, 0.35); this.hurt(f, 0.06, 'fallen', src); }
+      if (zb < za && !a.w) { if (b.raus) [f.x, f.y] = b.raus; else if (b.w) f.y = b.l.y1 + b.l.h + 3; const src = f.kb && f.kb.src; f.kb = null; f.z = zb; f.dropT = t; this.ev('drop', { x: f.x, y: f.y, y0: oy }); this.stun(f, 0.35); this.hurt(f, 0.06, 'fallen', src); }
       else { f.x = ox; f.y = oy; f.kb = null; }
     }
     // ---- Kampf ----
@@ -1396,6 +1417,6 @@
   }
   const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, moosbach: Moosbach, flossbrunn: Flossbrunn, quellen: Quellen, ...JO.KLASSEN, ...FA.KLASSEN, ...AN.KLASSEN };
 
-  const api = { ARENAS, KAMMER_FELD, plattenPlatz, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, FROST_V, STEG_B, feuerR, CHAMP_KO, RAUM_KO, RAUM_ZEIT, raumTempo, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, pegel, FLUT_GR, BILD_VOR, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, WT_T, SPIEL_CD, BECKEN, becken, FLOSS, flossQ, NAHT, SEILE_Y, DRIFT, DRIFT_T, RK, SAT_CD, GEYSIR_R };
+  const api = { ARENAS, KAMMER_FELD, plattenPlatz, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && !o.selten), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, FROST_V, STEG_B, feuerR, CHAMP_KO, RAUM_KO, RAUM_ZEIT, raumTempo, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, pegel, FLUT_GR, BILD_VOR, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, WT_T, SPIEL_CD, BECKEN, becken, FLOSS, flossQ, NAHT, SEILE_Y, DRIFT, DRIFT_T, RK, SAT_CD, GEYSIR_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
