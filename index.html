@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 907</p>
+    <p class="ver">Version 909</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1595,6 +1595,11 @@ button.mv.on{border-color:var(--acc)}
 @media (max-height:620px){#clx:not(.wide) #clFot{width:36px;height:26px;margin-bottom:-29px}#clx:not(.wide) #clFot svg{width:26px;height:26px}}
 #clx:not(.wide):has(#clFot:not([hidden])) #clIcog{top:calc(100% + 47px)}#clx.wide:has(#clFot:not([hidden])) #clIcog{top:calc(clamp(98px,24vh,190px) + 47px)} /* Wörter der Icognito (Johto) rücken unter den Fossil-Stein */
 @media (prefers-reduced-motion:reduce){#clFot.plus svg{animation:none}}
+/* Gratidea (gratidea.js): kleine Blume neben dem Fossil-Stein, daneben die Kämpfe, die noch fehlen; fallendes Blütenblatt */
+#clx #clGrat{grid-area:team;justify-self:start;align-self:end;position:relative;z-index:2;display:flex;align-items:center;gap:2px;height:38px;min-width:0;min-height:0;margin:0 0 -42px 2px;padding:0;border:0;border-image:none;background:none;box-shadow:none;clip-path:none;color:#ffe3ea}#clx #clGrat[hidden]{display:none}#clx #clGrat::before{content:"";position:absolute;inset:-2px -6px -8px}#clGrat svg{width:34px;height:34px;filter:drop-shadow(0 2px 2px #000a)}
+#clGrat b{min-width:17px;padding:3px 4px;box-sizing:border-box;border-radius:9px;background:#0b0818c0;font:700 12px/1 Archivo,system-ui,sans-serif;text-align:center}#clGrat i{position:absolute;left:12px;top:8px;width:10px;height:13px;border-radius:80% 20% 70% 30%;background:linear-gradient(160deg,#ffc4d2,#e5668c);box-shadow:0 0 0 1px #a8365c;animation:grFall 1.5s var(--w) ease-in both;pointer-events:none}@keyframes grFall{from{transform:none}30%{transform:translate(15px,12px) rotate(100deg)}65%{transform:translate(-7px,38px) rotate(190deg);opacity:1}to{transform:translate(12px,72px) rotate(330deg);opacity:0}}
+#clx:not(.wide) #clFot:not([hidden])~#clGrat{margin-left:52px}#clx.wide #clGrat{position:absolute;left:52px;top:calc(clamp(98px,24vh,190px) + 4px);margin:0}#clx.wide #clFot:not([hidden])~#clGrat{left:104px}#clx:is(.pl1,.trPick) #clGrat{visibility:hidden}@media (max-height:620px){#clx:not(.wide) #clGrat{height:26px;margin-bottom:-29px}#clx:not(.wide) #clGrat svg{width:25px;height:25px}}
+.grGr{display:grid;place-items:center}.grGr svg{height:170px;width:auto}.grZ{display:grid;justify-items:center;gap:2px}.grZ b{font-size:20px}#clx .grB svg{filter:drop-shadow(0 8px 14px #0008);transform-origin:50% 100%;animation:grWieg 4.5s ease-in-out infinite alternate}@keyframes grWieg{from{rotate:-3deg}to{rotate:3deg}}@media (prefers-reduced-motion:reduce){#clx .grB svg{animation:none}}
 /* Aufträge: Pergament */
 #clx .pg{position:relative;display:flex;align-items:center;gap:10px;color:#38220f;font-family:Alegreya,Palatino,Georgia,serif;text-align:left}#clx .pgC{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 3px 3px #0009)}#clx .pg{isolation:isolate}
 #clx .pgL{display:grid;gap:7px;padding:3px 0 6px}#clx #clPop .pgL button.pg{width:100%;min-height:84px;margin:0;padding:14px 16px 14px 22px;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transition:transform .12s}#clx #clPop .pgL button.pg:active{transform:scale(.975)}#clx #clPop .pgL button.pg:focus-visible{outline:2px solid #ffd98a}#clx #clPop .pgL button.pg.kiPick{outline:3px solid #7fd0ff;animation:none}
@@ -1641,7 +1646,7 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
     <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button><button id="clSt" hidden></button>
-    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button>
+    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button><button id="clGrat" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clFotN" hidden role="status"></div>
@@ -1742,6 +1747,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="neue-attacken.js?v=874"></script>
 <script src="trio.js?v=897"></script>
 <script src="lati.js?v=852"></script>
+<script src="gratidea.js?v=909"></script>
 <script src="arena-hd.js?v=905"></script>
 <script src="arena-hd2.js?v=744"></script>
 <script src="arena-hd3.js?v=905"></script>
@@ -1815,17 +1821,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=881"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=907"></script>
+<script src="cardlocke.js?v=909"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=907"></script>
+<script src="ki.js?v=909"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=907"></script>
+<script src="app.js?v=909"></script>
 </body>
 </html>

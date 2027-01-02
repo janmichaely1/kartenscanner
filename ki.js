@@ -234,7 +234,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'gratidea', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -276,7 +276,8 @@
         const st = await staerken(x, L.map(i => ({ ...e.mons[i], moves: [null, e.mons[i].mv].filter((m, j) => !j || m), animatic: e.mons[i].ani }))), b = L[st.indexOf(Math.max(...st))]; plan.saf = r.wins; if (b !== e.wahl) return { sel: '[data-saf="' + b + '"]', txt: 'Vergleicht die gefangenen Pokémon', why: name(x, e.mons[b].id) + ' ist das stärkste.', quick: true }; }
     }
     if (e.type === 'fossil' && !e.leg) { if (e.k != null) return { sel: '#clFoGo', txt: 'Macht im Fossil-Labor weiter', why: '' }; return { sel: '[data-fo]', txt: 'Erweckt ein Fossil', why: 'Ein Urzeit-Pokémon gibt es nur hier.' }; }
-    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'jirachi' || e.type === 'fossil' || e.type === 'safari') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+    if (e.type === 'gratidea' && !e.leg) return e.da ? null : { sel: '#clGrJa', txt: 'Nimmt die Gratidea mit', why: 'Vielleicht kommt Shaymin.' };
+    if (e.type === 'gratidea' || e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'jirachi' || e.type === 'fossil' || e.type === 'safari') { // auch die Beute des Superballs und das Pokémon aus dem Ei
       const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');
@@ -406,7 +407,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'gratidea', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
