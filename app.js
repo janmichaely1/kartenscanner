@@ -2878,7 +2878,7 @@ function clRender() {
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
     if (first && r.event) { e.seen = true; save(); }
-    clPopSet(p, first); if (e.type === 'wheel') clRadGriff(); if (e.type === 'dig') clDigMal(e); if (e.type === 'schmiede') clSmZeiger(); if (e.type === 'alph') clAlMal(e); if (e.type === 'angeln') clAnMal(e);
+    clPopSet(p, first); if (e.type === 'wheel') clRadGriff(); if (e.type === 'dig') clDigMal(e); if (e.type === 'schmiede') clSmZeiger(); if (e.type === 'alph') clAlMal(e); if (e.type === 'tanz') clTanz.los(); if (e.type === 'angeln') clAnMal(e);
     if (e.type === 'rival' && CL.ELITE_RIVALS[e.tr] && !e.intro && !$('clPop').hidden) { e.intro = true; save(); clEliteIntro(e, P); } // erst, wenn die Szene wirklich zu sehen ist
     return;
   }
@@ -3050,6 +3050,7 @@ const EV_CARDS = {
   alph: ['hgss/hgss3/76'], // Alph-Ruinen
   apri: ['sm/sm7/161'], // Aprikoko-Hersteller
   angeln: ['sv/sv08/198'], // Barschwa
+  tanz: ['sv/sv04/151', 'swsh/swsh12/141', 'sm/sm1/102', 'xy/xy5/115', 'bw/bw7/115'], // Pandir
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
   fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel); hier für die Urlauberin
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
@@ -3063,7 +3064,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', wassili: '#25d0dc', diantha: '#ff7ec0', saverio: '#c45cff', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { angeln: ['aqua', '#bfe8ff'], safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], saverio: ['bizarr', '#ffd676'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], jirachi: ['meteor', '#ffe9b0'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], apri: ['leaf', '#ffb45a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { tanz: ['party', '#ffb06a'], tanzUp: ['level', '#ffd0a0'], angeln: ['aqua', '#bfe8ff'], safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], saverio: ['bizarr', '#ffd676'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], jirachi: ['meteor', '#ffe9b0'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], apri: ['leaf', '#ffb45a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -3260,7 +3261,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Pokémon-Center', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], trick: ['Trickhaus', 'Drei Räume voller Türen.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], apri: ['Aprikoko-Hersteller', 'Er hat einen Auftrag für dich.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'],
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], trick: ['Trickhaus', 'Drei Räume voller Türen.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], tanz: ['Pandirs Tanz', 'Tanz nach, und alle bekommen Erfahrung.'], apri: ['Aprikoko-Hersteller', 'Er hat einen Auftrag für dich.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'],
   angeln: ['Barschwa angeln', 'Ein seltener Fisch versteckt sich im See.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
@@ -3696,6 +3697,8 @@ function clIcogDraw() { // Wörter der Icognito oben links: nur das Icognito und
   const r = cur?.cardlocke, L = r && r.phase !== 'over' && r.icog || [], el = $('clIcog'), key = L.map(q => q.w + q.n).join(); if (el.dataset.k === key) return; const alt = el.dataset.k; el.dataset.k = key; if (el.hidden !== !L.length) { el.hidden = !L.length; clLayoutSoon(); }
   el.innerHTML = L.map(q => { const W = Alph.WORT[q.w], n = q.n + (q.n > 1 ? ' Stufen' : ' Stufe'); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + W.c + '" data-effn="' + q.w + '" data-effd="' + esc(W.d + ' für dein ganzes Team. Noch ' + n + '.') + '" data-effc="' + W.c + '" aria-label="' + q.w + ': ' + esc(W.d) + ', noch ' + n + '">' + Alph.ico(q.w[0]) + '<em>' + q.n + '</em></button>'; }).join('');
 }
+// Pandirs Tanz (tanz-ui.js)
+const clTanz = TanzUI({ $, CL, clEvScene, clEvArt, clImg, clPoolMap, save, clOn, clRender, clLog, cur: () => cur, tempo: () => btSpeed, pause: ms => { clDigBis = Date.now() + ms; } });
 // Aufträge (auftrag.js): Pergamentblätter auf dem Schreibtisch von Zelestis (Team Galaktik, Hisui)
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
 const clPgC = n => '<canvas class="pgC" data-pg="' + n + '" aria-hidden="true"></canvas>', clAufSeed = a => a.k.length * 31 + a.k.charCodeAt(0) * 7 + a.n;
@@ -3878,6 +3881,7 @@ function clEventHtml(s, r, P) {
   if (e.type === 'schmiede') return clSmScene(s, r, e, next);
   if (e.type === 'apri') { if (CL.apriStart(r, Math.random)) save(); return clApScene(r, e); }
   if (e.type === 'alph') return clAlScene(e, art, next, no);
+  if (e.type === 'tanz') return clTanz.scene(s, r, P, e, art, next, no);
   if (e.type === 'angeln') return clAnScene(r, P, e, art, next, no);
   if (e.type === 'jirachi') return clJiScene(s, r, P, e);
   if (e.type === 'fossil') return clFoScene(s, r, P, e, next, no);
@@ -4338,6 +4342,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.inauf) { const k = CL.apriItem(r); if (!k) return; clMsg = { html: '📜 ' + esc(CL.ITEMS[k].n) + ' kommt in den Auftrag.' }; CL.endEvent(r); }
   else if (d.intasche) { const k = CL.tascheNimm(r); if (!k) return; clMsg = { html: clBoostIcon({ k: 'tasche' }, 'msgIco') + ' ' + esc(CL.ITEMS[k].n) + ' kommt in die Beerentasche.' }; if (!r.event.berries || CL.berriesDone(r)) CL.endEvent(r); }
   else if (b.id === 'clAlGo') CL.alphStart(r, Math.random);
+  else if (b.id === 'clTzGo') CL.tanzStart(r, Math.random);
   else if (b.id === 'clAnGo') CL.angelStart(r, Math.random);
   else if (d.angel != null && r.event?.w) return clAnWurf(s, r, +d.angel);
   else if (d.alph != null && r.event?.b) return clAlZug(s, r, +d.alph);
