@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 905</p>
+    <p class="ver">Version 906</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -324,7 +324,7 @@ a{color:var(--acc)}
 @keyframes shineSweep{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
 @keyframes shineStar{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
 
-/* Animatic: das Bild lebt. Normale Karten nur im Bildfenster (.win), Full Arts auf der ganzen Karte (.full).
+/* Animatic: das Bild lebt. Normale Karten nur im Bildfenster (.win), Full Arts und Half Arts auf der ganzen Karte (.full).
    Ebenen: atmendes, leicht wogendes Bild · Lichtstrahlen · wandernde Lichtflecken · Herzschlag-Welle · aufsteigende Funken · Regenbogenrand */
 /* Alles, was neu gezeichnet werden muss (Farben, Schatten, Ring), läuft in Stufen mit 8 bis 15 Bildern je Sekunde; Bewegungen nur mit transform und opacity */
 @property --aa{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -1826,6 +1826,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=904"></script>
+<script src="app.js?v=906"></script>
 </body>
 </html>
