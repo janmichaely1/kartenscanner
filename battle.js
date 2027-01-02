@@ -1453,12 +1453,12 @@
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       if (this.gast) this.gast.step(); // Raikou, Entei oder Suicune platzt herein (trio.js)
       if (this.lati) this.lati.step(); // Latias oder Latios schaut zu und fliegt über die Map (lati.js)
-      const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
+      const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild && !f.begleiter /* Urs' Lucario allein hält den Kampf nicht offen */).map(f => f.team)).size <= 1;
       if (this.teams && this.limit && !teamEnd && this.zeit >= this.limit) this.timeUp = this.standing();
       if ((teamEnd || this.timeUp) && this.gast && this.gast.halt()) return; // erst flieht der wilde Gast
       if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && one)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
-        if (this.teams) { this.winTeam = this.timeUp ? this.timeUp.win : this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
+        if (this.teams) { this.winTeam = this.timeUp ? this.timeUp.win : (this.alive().find(f => !f.begleiter) || { team: 'e' }).team; this.pending.length = 0; this.refill.length = 0; }
         for (const f of this.alive()) if (f.sh) this.surface(f);
         for (const f of [...this.alive(), ...this.ko]) f.ringTime = this.ringT(f); // Zeit im Ring ab Betreten
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
@@ -3008,7 +3008,7 @@
         if (b.koBomb) this.pending.push({ bomb: true, at: this.t + 0.12, a: b, def: BOMB, x: b.x, y: b.y }); // Arenaleiter Glutfried: seine besiegten Pokémon explodieren wie bei Tremendous Bomb
         this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });
         if (b.fluch && a && a.alive && this.isFoe(a, b) && !this.magOn(a)) { a.st.fluch = { until: this.t + fxDur(a, FLUCH_T), at: this.t + 1, p: b.fluch, src: b }; this.events.push({ e: 'fluch', f: a, x0: b.x, y0: b.y, x: a.x, y: a.y, t: this.t }); } // Jens
-        if (this.reserve && b.team === 'p' && this.teams) { const f = makeFighter(this.reserve); this.reserve = null; this.queue.push(f); this.total++; this.reserveIn = f; this.events.push({ e: 'reserve', f, b, t: this.t }); }
+        if (this.reserve && b.team === 'p' && !b.begleiter && this.teams) { const f = makeFighter(this.reserve); this.reserve = null; this.queue.push(f); this.total++; this.reserveIn = f; this.events.push({ e: 'reserve', f, b, t: this.t }); }
         if (this.skOn) this.skKo(b, a, kind, this.hitDef);
         if (this.king && a && a !== b && a.alive) a.toQueue = true; // geht am Ende dieses Schritts (kingOut)
         if (b.wild) { /* sein Platz bleibt leer */ } else if (!this.tag) this.refill.push({ slot: b.slot, at: this.t + 0.9 });
@@ -3920,7 +3920,7 @@
       if (f.alive && f.st.rally && f.st.rally.until > t && FX()) PT().fury(this, x, y, FW, FH, t, f.slot, Math.min(1, (f.st.rally.until - t) / 0.4)); // Drachenbrüllen: Drachenwut lodert hinter der Karte
       else if (f.alive && f.soulUp && FX()) PT().fury(this, x, y, FW, FH, t, f.slot, 0.8, true); // Seelenraub: geraubte Seele lodert bis zum Kampfende
       if (f.alive && boosted(f, t)) this.windTrail(x + FW / 2, y + FH / 2, FW, FH, f, t); // Temposchub: Windbänder hinter der Karte
-      if (this.sim.teams && f.alive && !f.zuschauer) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : f.wild ? COL[f.ck] : '#ff4d4d', 0.85); // Team-Ring
+      if (this.sim.teams && f.alive && !f.zuschauer) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.begleiter ? '#4ff0c8' : f.team === 'p' ? '#3fa7ff' : f.wild ? COL[f.ck] : '#ff4d4d', 0.85); // Team-Ring
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive && !f.wild) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
@@ -3989,7 +3989,7 @@
       if (this.sim.teams && f.team === 'p' && f.alive) { // eigenes Pokémon: kleiner blauer Pfeil darüber
         const ay = y - 8 + Math.round(Math.sin(t * 4 + f.slot) * 1.2), ax = x + FW / 2;
         ctx.fillStyle = '#0a1a3a'; for (let i = 0; i < 5; i++) ctx.fillRect(ax - 5 + i, ay - 1 + i, 11 - 2 * i, 1);
-        ctx.fillStyle = '#3fa7ff'; for (let i = 0; i < 4; i++) ctx.fillRect(ax - 4 + i, ay + i - 1 + 1, 9 - 2 * i, 1);
+        ctx.fillStyle = f.begleiter ? '#4ff0c8' : '#3fa7ff'; for (let i = 0; i < 4; i++) ctx.fillRect(ax - 4 + i, ay + i - 1 + 1, 9 - 2 * i, 1);
         ctx.fillStyle = '#bfe3ff'; ctx.fillRect(ax - 3, ay, 3, 1);
       }
       for (let i = 0; i < (f.stars || 0); i++) {
