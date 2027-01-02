@@ -591,7 +591,7 @@
       rings: 'Bis zu ' + d.cnt + ' Ringe schweben zu verschiedenen Gegnern und legen sich ' + num(d.dur) + ' s um sie',
       hand: 'Eine weiße Hand schwebt zu einem eigenen Pokémon in der Nähe und bleibt bis zu dessen nächster Attacke. Ist keins in der Nähe, hilft sie dir',
       taunt: 'Provoziert alle Gegner in der Nähe: Sie greifen ' + num(d.dur) + ' s lang nur dich an',
-      volcano: 'Vulkan: schleudert ' + num(BOMB_T) + ' s lang ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
+      volcano: 'Vulkan: schleudert ' + num(BOMB_T) + ' s lang ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben ' + (d.ganz ? 'über die ganze' : 'durch die') + ' Arena und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
@@ -2825,7 +2825,7 @@
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
-          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = BOMB_T / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
+          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && (d.ganz || q <= d.spread); }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = BOMB_T / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
           for (let i = 0; i < n; i++) { // Lavabomben fliegen weit aus dem Krater, ein Teil gezielt auf Gegner weiter weg
             const f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
             let bx, by;
@@ -2833,6 +2833,7 @@
               const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(d.r * d.r + this.rnd() * (d.spread * d.spread - d.r * d.r));
               const wx = f ? f.x + (this.rnd() - 0.5) * 10 : x + Math.cos(ang) * rr, wy = f ? f.y + (this.rnd() - 0.5) * 8 : y + Math.sin(ang) * rr * 0.75;
               [bx, by] = this.clampXY(wx, wy, 0.98);
+              if (d.ganz && !f) { [bx, by] = this.randomSpot(4); if (ell(bx, by, x, y) >= d.r) break; continue; } // Armageddon: irgendwo in der Arena
               if (f || Math.hypot(bx - wx, by - wy) < 1) break;
             }
             const t0 = t + 0.2 + i * gap, at = t0 + d.fall;

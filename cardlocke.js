@@ -1369,13 +1369,13 @@
   const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }), ...(e.sk ? { sk: e.sk, skv: e.skv } : {}), ...(e.res ? { res: e.res } : {}) });
   // Gespeicherter Skilltree eines Runs { s, v, h }: der Baum und die Skills, die darin wirklich erreichbar sind (fremde Daten)
   function skillRein(K) {
-    const tree = ST.build(K.s, K.v), have = {};
-    for (let neu = true; neu;) { neu = false; for (const t of ST.TYPES) for (const i of K.h[t] || []) if (tree[t][i] && !ST.hat(have, t, i) && ST.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
-    return { tree, have };
+    const u = K.u && JSON.parse(JSON.stringify(K.u)), h = { ...K.h }, tree = ST.build(K.s, K.v, u), have = {}; ST.richte(tree, u, h);
+    for (let neu = true; neu;) { neu = false; for (const t of ST.TYPES) for (const i of h[t] || []) if (tree[t][i] && !ST.hat(have, t, i) && ST.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
+    return { tree, have, u };
   }
   // Skills, die bei den Pokémon eines Geists wirken: (Pokémon, Mitkämpfer) → { sk, skv, res }. Runs von vor v713 haben keinen Skilltree gespeichert
   function geistSkills(e, cards) {
-    if (!e.skill) return () => ({}); const skill = { s: e.skill.s, v: e.skill.v || 0, h: skillRein(e.skill).have, f: {} };
+    if (!e.skill) return () => ({}); const { have, u } = skillRein(e.skill), skill = { s: e.skill.s, v: e.skill.v || 0, ...(u ? { u } : {}), h: have, f: {} };
     return (m, team) => skillsFor({ skill, team, stage: e.stufe }, B.mitTafel(cards[m.id], m.item), cards);
   }
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
@@ -2340,8 +2340,12 @@
     const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
     U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];
   }
-  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
-  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const { s, v = 0 } = skillOf(run), q = s + ':' + v; if (q !== baumS) { baum = ST.build(s, v); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
+  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf}, u: {Typ: [Skill, an dem er hängt, eigene Nummer]} (nach Groudon gegen Kyogre) }
+  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const S = skillOf(run), { s, v = 0, u } = S, q = s + ':' + v + (u ? JSON.stringify(u) : ''); if (q !== baumS) { baum = ST.build(s, v, u); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } if (u) ST.richte(baum, u, S.h); return baum; };
+  function wachse(run, t, rnd) { // der Skill von Groudon oder Kyogre wächst an einen zufälligen freigeschalteten Skill des Zweigs, ohne einen solchen ganz nach innen. Rückgabe: [Typ, Nummer]
+    const S = skillOf(run); if (!ST.WUCHS[t] || S.u && S.u[t]) return null; const T = skillTree(run), i = T[t].length, L = (S.h[t] || []).filter(j => j && ST.traegt(T, t, j));
+    S.u = { ...S.u, [t]: [L.length ? pickOne(L, rnd) : 0, i] }; (S.h[t] = S.h[t] || []).push(i); return [t, i];
+  }
   function neutral(run, k) { if (!run || !run.skill || !run.skill.h) return false; skillTree(run); return !!baumN[k] && ST.hat(run.skill.h, ...baumN[k]); } // hat man den neutralen Skill k?
   // Einwechseln: das Pokémon mit dem höchsten Level aus dem Pokéball, das nicht schon kämpft
   const reserve = (run, pick) => neutral(run, 'New') ? (run.bank || []).filter(m => !(pick || []).includes(m.id)).sort((a, b) => b.level - a.level)[0] || null : null;
@@ -2425,7 +2429,7 @@
     return { id: m.id, n: Math.round(xpRund(xpFor(m, n) * q, q) * 100) / 100, up, level: m.level };
   }
 
-  const URZ = UR.regeln({ B, eliteLevel, endEvent, legendLevel, newLevel, neuPlus }); // Groudon gegen Kyogre
+  const URZ = UR.regeln({ B, eliteLevel, endEvent, legendLevel, newLevel, neuPlus, wachse }); // Groudon gegen Kyogre
   const api = {
     ...URZ, HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,

@@ -84,6 +84,11 @@
   };
   // Mutationsknospe: ein Skill, der selbst nichts bewirkt. Dahinter liegen genau 2 verborgene Skills, die er sofort mit freischaltet (skilltree.js: knospen)
   const KNOSPE = { Qm: { d: 'Mutationsknospe: Schaltet sofort die 2 verborgenen Skills dahinter frei' } };
+  // Skills von Groudon und Kyogre (Jan, 02.01.2027): liegen nicht im ausgelosten Baum, sondern wachsen nach dem Sieg im Event an einen Zweig (skilltree.js: gewachsen) und kosten keine Energie. Name „Sintflut“ von Claude
+  const URZEIT = {
+    Fu: { t: 'Fire', n: 'Armageddon', d: 'Vulkan ist 20 % größer und schleudert 50 % mehr Lavabomben über die ganze Arena', at: 'Vulkan' },
+    Wu: { t: 'Water', n: 'Sintflut', d: 'Tsunami ist 20 % größer und macht 20 % mehr Schaden', at: 'Tsunami' }
+  };
   // Namen der Skills (Jan, 01.01.2027: Name mittig über der Beschreibung), Auswahl von Claude. Neue Skills können n auch gleich selbst mitbringen. Beginnt die Beschreibung mit dem Namen, lässt die Infokarte ihn dort weg (ohneName)
   for (const x of [
     'F1 Zündfunke,F2 Schwelbrand,F3 Flächenbrand,F4 Öl ins Feuer,F5 Heiße Haut,F6 Feuereifer,F7 Weißglut,F8 Letzte Glut,F9 Feuerwalze,Fa Funkenflug,Fb Feuerfächer,Fc Hitzestau,Fd Glutteppich,Fe Flammenspur',
@@ -102,7 +107,7 @@
   const ohneName = o => o.n && o.d.startsWith(o.n + ': ') ? o.d.slice(o.n.length + 2) : o.d;
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [3, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [3, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Lauftempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
-  const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : '';
+  const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : (LIST[k] || URZEIT[k] || { d: '' }).d;
   const TYP_SK = { fire: 'F1', water: 'W1', ice: 'W1', electric: 'E1', psychic: 'Y1', dark: 'D1', grass: 'P1', fairy: 'A1', fighting: 'K1' }; // stärken den Typ-Effekt. Hat ihn ein Pokémon eines anderen Typs (Mutation), wirkt der Typ-Effekt auch bei ihm
   const has = (f, k) => (f && f.sk && f.sk[k]) || 0;
 
@@ -131,6 +136,8 @@
     if (q('W2')) { if (d.knock) d.knock *= 1.25; if (d.pull) d.pull *= 1.25; if (d.final && d.final.knock) d.final = { ...d.final, knock: d.final.knock * 1.25 }; }
     if (q('W6') && d.arch === 'beam') d.w *= 1.15; if (q('W9') && (N === 'Aquaknarre' || N === 'Hydrokanone')) d.sx = 'prall';
     if (q('Wa') && N === 'Hydropumpe') d.pileUp = 0.2; if (q('Wb') && N === 'Surfer') d.startN = 2; if (q('Wc') && N === 'Krabbhammer') d.sx = 'krabbe'; if (q('Wd') && N === 'Hagelschauer') { d.cnt += 3; d.hunt = true; }
+    if (q('Fu') && N === 'Vulkan') { d.r = R(d.r, 1.2); d.lr = R(d.lr, 1.2); d.big = (d.big || 1) * 1.2; d.cnt = Math.round(d.cnt * 1.5); d.vary = Math.round(d.vary * 1.5); d.ganz = true; } // Armageddon. ganz: Lavabomben landen überall, nicht nur in der Nähe
+    if (q('Wu') && N === 'Tsunami') { d.w *= 1.2; d.range = R(d.range, 1.2); d.mult *= 1.2; } // Sintflut: breiter und länger
     if (q('P2')) { if (typeof d.root === 'number') d.root *= 1.25; else if (d.root) d.rootT = 0.75; } if (q('P6') && zone) longer(1);
     if (q('Pa') && N === 'Riesenblüte') d.sx = 'bloom'; if (q('Pb') && N === 'Käfergebrumm') d.cdPlus = 1.5; if (q('Pc') && N === 'Silberhauch') d.sx = 'dust'; if (q('Pd') && N === 'Dornensaat') d.zwei = true; if (q('Pf') && N === 'Solarstrahl') d.sx = 'fleck';
     if (q('E9') && N === 'Kettenblitz') d.zurueck = true; if (q('Ea') && N === 'Donnerwelle') d.sx = 'ueber'; if (q('Eb') && N === 'Lähmfeld') d.vsPara = 1.5; if (q('Ec') && N === 'Gewittersturm') d.tick *= 0.75; if (q('Ed') && N === 'Spannungsfalle') d.sx = 'kurz';
@@ -361,6 +368,6 @@
       }
     });
   }
-  const api = { STD, LIST, NEUT, KNOSPE, TYP_SK, ohneName, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, KNOSPE, URZEIT, TYP_SK, ohneName, text, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);

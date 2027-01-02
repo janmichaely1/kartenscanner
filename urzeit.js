@@ -5,8 +5,8 @@
   'use strict';
   const T = 'https://assets.tcgdex.net/de/xy/', karte = (id, kurz, type, hp, dmg, atk, atkEn, retreat, weak) => ({ id, name: kurz + ' EX', en: kurz + ' EX', kurz, img: T + id.replace('-', '/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [weak], resist: [], rarEn: 'Ultra Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: true });
   const SEITEN = {
-    groudon: { n: 'Groudon', wx: 'sun', mv: 'Vulkan', up: 'marc', col: '#ff7a3c', x: 62, karte: karte('xy5-85', 'Groudon', 'Fighting', 180, 130, 'Riesiger Riss', 'Massive Rend', 4, 'Grass') },
-    kyogre: { n: 'Kyogre', wx: 'rain', mv: 'Tsunami', up: 'adrian', col: '#3c9cff', x: 154, karte: karte('xy5-54', 'Kyogre', 'Water', 180, 140, 'Gigantischer Strudel', 'Giant Whirlpool', 4, 'Grass') }
+    groudon: { n: 'Groudon', wx: 'sun', mv: 'Vulkan', sk: 'Fu', en: 'Fire', up: 'marc', col: '#ff7a3c', x: 62, karte: karte('xy5-85', 'Groudon', 'Fighting', 180, 130, 'Riesiger Riss', 'Massive Rend', 4, 'Grass') },
+    kyogre: { n: 'Kyogre', wx: 'rain', mv: 'Tsunami', sk: 'Wu', en: 'Water', up: 'adrian', col: '#3c9cff', x: 154, karte: karte('xy5-54', 'Kyogre', 'Water', 180, 140, 'Gigantischer Strudel', 'Giant Whirlpool', 4, 'Grass') }
   };
   const RAY = karte('xy6-60', 'Rayquaza', 'Dragon', 180, 130, 'Drachenhieb', 'Dragon Strike', 2, 'Fairy'), andere = k => k === 'groudon' ? 'kyogre' : 'groudon';
   const STUFEN = 10, HP_FREUND = 0.9, HP_FEIND = 3, SCHADEN = 0.35, RAY_P = 0.1, RAY_T = [7, 12]; // so viele gewonnene Stufen hält das Wetter (Liste) · KP-Faktoren der beiden · Schadensfaktor des Gegners · Chance auf Rayquaza und wann es kommt (Sekunden)
@@ -17,15 +17,16 @@
     const zug = S => ({ ...h.B.moveNamed(S.mv) }), wesen = (S, level, hpMul, dmgMul) => ({ id: S.karte.id, level, elite: true, hpMul, dmgMul, moves: [{ ...zug(S), up: S.up }, null] }); // im Kampf die großen Fassungen der Elite-Rivalen, dazu die eigene Attacke
     return {
       urzeitWahl(run, k, rnd) { // Seite gewählt: gleich der Kampf
-        const e = run.event; if (!e || e.type !== 'urzeit' || !SEITEN[k] || !run.team.length) return null; const lv = h.eliteLevel(run), ray = rnd() < RAY_P ? { ray: RAY_T[0] + rnd() * (RAY_T[1] - RAY_T[0]) } : {};
+        const e = run.event; if (!e || e.type !== 'urzeit' || e.lohn || !SEITEN[k] || !run.team.length) return null; const lv = h.eliteLevel(run), ray = rnd() < RAY_P ? { ray: RAY_T[0] + rnd() * (RAY_T[1] - RAY_T[0]) } : {};
         run.event = null; run.phase = 'fight'; run.urzeit = 1; return run.beg = { art: 'urzeit', seite: k, ...ray, freund: wesen(SEITEN[k], lv, HP_FREUND, 1), team: [wesen(SEITEN[andere(k)], lv, HP_FEIND, SCHADEN)] };
       },
-      urzeitWeg(run) { if (!run.event || run.event.type !== 'urzeit') return false; run.urzeit = 1; h.endEvent(run); return true; }, // einmal je Run, auch wenn man weitergeht
-      urzeitEnde(run, won, rnd, b) { // Wetter, Attacke und, wenn es da war, Rayquaza
+      urzeitWeg(run) { if (!run.event || run.event.type !== 'urzeit' || run.event.lohn) return false; run.urzeit = 1; h.endEvent(run); return true; }, // einmal je Run, auch wenn man weitergeht
+      urzeitEnde(run, won, rnd, b) { // Wetter, Skill und, wenn es da war, Rayquaza
         if (!won) return null; const S = SEITEN[b.seite]; run.urWx = { k: S.wx, bis: run.wins + STUFEN }; let nach = null;
         if (b.rayDa) { run.gast = { ...(run.gast || {}), [RAY.id]: RAY }; nach = { type: 'snatch', lati: 'rayquaza', from: RAY.kurz, leg: { id: RAY.id, level: Math.max(h.legendLevel(run.stage), h.newLevel(run)) + h.neuPlus(run), shiny: true } }; }
-        run.event = { type: 'attack', move: zug(S), urzeit: b.seite, ...(nach ? { nach } : {}) }; return null;
-      }
+        run.event = { type: 'urzeit', lohn: h.wachse(run, S.en, rnd) || 1, seite: b.seite, ...(nach ? { nach } : {}) }; return null;
+      },
+      urzeitLohn(run) { const e = run.event; if (!e || e.type !== 'urzeit' || !e.lohn) return null; h.endEvent(run); return e; } // Skill gesehen, weiter
     };
   }
   const wetter = run => run && run.urWx && run.wins < run.urWx.bis ? run.urWx.k : null, rest = run => wetter(run) ? run.urWx.bis - run.wins : 0;
@@ -71,11 +72,11 @@
     if (A.opts.onStreit) A.opts.onStreit(ev);
   }
 
-  // ---------- Fenster (app.js). o = { esc, eff, bild(karte), moveIcon(move), level } ----------
+  // ---------- Fenster (app.js). o = { esc, bild(karte), level } ----------
   const wxTxt = k => root.Battle.AR.WEATHER[k];
   function fenster(o) {
     return '<div class="wegP urP" style="--ec:#ffb04a"><h3>Groudon gegen Kyogre</h3><p>Land gegen Meer! Auf wessen Seite kämpft dein Team?</p><div class="evWays">' + Object.keys(SEITEN).map(k => { const S = SEITEN[k], W = wxTxt(S.wx);
-      return '<button data-urzeit="' + k + '" style="--uc:' + S.col + '">' + o.bild(S.karte) + '<b>' + S.n + '</b><span>' + W.em + ' ' + W.l + ' für ' + STUFEN + '\u00a0Stufen</span><span>TM: ' + o.esc(S.mv) + '</span></button>'; }).join('') +
+      return '<button data-urzeit="' + k + '" style="--uc:' + S.col + '">' + o.bild(S.karte) + '<b>' + S.n + '</b><span>' + W.em + ' ' + W.l + ' für ' + STUFEN + '\u00a0Stufen</span><span>Skill: ' + o.esc(root.Skills.URZEIT[S.sk].n) + '</span></button>'; }).join('') +
       '</div><p class="muted">Der andere wird dein Gegner: Level ' + o.level + '. Wird einer der beiden besiegt, ist der Kampf vorbei.</p><div class="clBtns"><button id="clUrWeg">Weitergehen</button></div></div>';
   }
   const bereit = b => '<div class="wegP urP" style="--ec:' + SEITEN[b.seite].col + '"><h3>Groudon gegen Kyogre</h3><p>Du kämpfst für ' + SEITEN[b.seite].n + '.</p><p class="muted">Gegner: ' + SEITEN[andere(b.seite)].n + ' · Level ' + b.team[0].level + '</p></div>'; // nach einem Abbruch

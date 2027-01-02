@@ -2871,7 +2871,7 @@ function clRender() {
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
   if (r.phase === 'event' && r.event?.type === 'safari' && !clLoadDone && !(r.event.mons || [{}]).every(m => P[m.id])) return clPopSet('<div class="hainP"><p class="evKey">Kartenwerte werden geladen …</p></div>');
   if (clSafariDa(r)) return clSafariPop(r, P);
-  if (r.phase === 'event' && r.event?.type === 'urzeit') return clPopSet(Urzeit.fenster({ esc, level: CL.eliteLevel(r), bild: c => clImg({ ...(P[c.id] || c), img: Bilder.gross(c.img) }, false, false) }));
+  if (r.phase === 'event' && r.event?.type === 'urzeit' && !r.event.lohn) return clPopSet(Urzeit.fenster({ esc, level: CL.eliteLevel(r), bild: c => clImg({ ...(P[c.id] || c), img: Bilder.gross(c.img) }, false, false) }));
   if (r.phase === 'event' && r.event?.type === 'trick' && r.beg) return clTrickPop(r);
   if (r.phase === 'event' && r.event?.type === 'kammer' && r.beg) return clKamPop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
@@ -3754,7 +3754,7 @@ function clEventHtml(s, r, P) {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const m = clLearn != null && CL.at(r, clLearn);
     if (clMvVglOn('repl', m)) return clMvVglScene(s, m, e.move);
-    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">' + (e.urzeit ? Urzeit.SEITEN[e.urzeit].n + ' dankt dir. ' : e.weg ? 'Am Wegesrand lag eine TM. ' : '') + 'Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'));
+    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">' + (e.weg ? 'Am Wegesrand lag eine TM. ' : '') + 'Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'));
   }
   if (e.type === 'wonder') {
     if (e.result) { const c = P[e.result.id]; return clEvScene('wonder', '#e879c6', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, e.result.shiny, false, e.result.animatic)), esc(c.name) + '!', 'Gehört jetzt dir. <b>Level ' + e.result.level + (e.result.shiny ? ', schillernd' : '') + '</b>.', ((e.result.animatic ? clAniNote({ ani: true, id: e.result.id }) : '') + clNeuBeere(r, P, e.result.id)).slice(4), next); }
@@ -3797,6 +3797,10 @@ function clEventHtml(s, r, P) {
   if (e.type === 'booster' && e.pk) return clEvScene(e.pk === 'gold' ? 'glow' : 'booster', e.pk === 'gold' ? '#ffd76a' : '#5aa2f2', clEvPack(false, e.pk), e.pk === 'gold' ? 'Premium-Booster!' : 'Dein Booster!', '', 'Der Lohn für deinen Auftrag.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>'));
   if (e.type === 'booster') { const neu = e.glow == null, gl = CL.boosterGlow(r, clRanked, Math.random); if (neu) save();
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
+  if (e.type === 'urzeit') { // Lohn von Groudon oder Kyogre: ein neuer Skill, danach zeigt der Baum, wo er wächst
+    const S = Urzeit.SEITEN[e.seite], k = CL.skillInfo(S.sk);
+    return clEvScene('snatch', S.col, clEvFig(clImg({ ...S.karte, img: Bilder.gross(S.karte.img) }, false, false), '', '', 'foil'), esc(k.n), eff(k.d), S.n + ' schenkt dir einen neuen Skill. Er wirkt bei ' + esc(TYP_W[S.en]) + '-Pokémon mit ' + esc(k.at) + '.', '<button class="pri" id="clUrLohn">Im Skilltree ansehen</button>', 'legend');
+  }
   if (e.type === 'snatch') { // Team Rockets Superball
     const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">' + (clLoadDone ? 'Das Pokémon ist entwischt.' : 'Kartenwerte werden geladen …') + '</p>' + (clLoadDone ? next : '');
     if (e.lati) return clEvScene('snatch', LATI_COL[e.lati], clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(e.from) + ' kommt mit dir!', 'Legendär, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + ', schillernd' + (o.ani ? ', ' + clAniTxt('sm') : ''),
@@ -4175,6 +4179,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (d.trick != null) return clTrickTuer(cur, r, +d.trick);
   if (b.id === 'clTrickWeg') { CL.trickWeg(r); save(); return clRender(); }
   if (d.urzeit != null) { if (!clFightOn && CL.urzeitWahl(r, d.urzeit, Math.random)) { save(); clStartFight(); } return; }
+  if (b.id === 'clUrLohn') { const e = CL.urzeitLohn(r); if (!e) return; save(); clRender(); if (Array.isArray(e.lohn) && !KI.an) clSkt(null, [e.lohn]); return; }
   if (b.id === 'clUrWeg') { CL.urzeitWeg(r); save(); return clRender(); }
   if (b.id === 'clKamGo') return r.beg?.art === 'kammer' ? clKamGo(r) : undefined;
   if (b.id === 'clKamWeg') { CL.kammerWeg(r); save(); return clRender(); }
@@ -4538,7 +4543,7 @@ function halleGegner(s, r, elite) {
   return elite ? 'Elite-' + (clPoolMap(s)[elite]?.name || 'Pokémon') : '';
 }
 // Skilltree für die Ruhmeshalle: Startwert und freigeschaltete Skills, daraus entsteht derselbe Baum wieder (skilltree.js). null: noch keine Skills
-const halleSkill = r => { const { s, v = 0, h } = CL.skillOf(r); return CL.skillN(r) ? { s, v, h: Object.fromEntries(Object.entries(h).filter(([, l]) => l.length).map(([t, l]) => [t, [...l]])) } : null; };
+const halleSkill = r => { CL.skillTree(r); const { s, v = 0, h, u } = CL.skillOf(r); return CL.skillN(r) ? { s, v, ...(u ? { u: JSON.parse(JSON.stringify(u)) } : {}), h: Object.fromEntries(Object.entries(h).filter(([, l]) => l.length).map(([t, l]) => [t, [...l]])) } : null; };
 // Runs von vor dieser Funktion: Skilltree nachtragen, solange der Run noch in seiner Session steht. Die Zeit des Eintrags bleibt, sonst sähen alte Runs wie laufende aus
 function halleSkillNach(s) {
   try { const r = s.cardlocke, e = r?.halle && (db.halle || []).find(x => x.id === r.halle), k = e && !e.skill && halleSkill(r); if (k) { e.skill = k; e.neu = uid(); } } catch (err) { console.warn('Ruhmeshalle', err); }
@@ -4620,7 +4625,7 @@ function halleRein(o) {
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t, ...(v.b.s ? { s: Math.max(1, z(v.b.s, 5)) } : {}) }, n: z(v.n, 999) })) };
   const gk = l(o.gk, GK_MAX).map(v => ({ g: x(v.g, 40), st: z(v.st, 99999), w: !!v.w, k: l(v.k, 12).map(k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh })) })).filter(v => v.g && v.k.length); if (gk.length) e.gk = gk;
   if (hat(CL.REGIONEN, String(o.region)) && o.region > 1) Object.assign(e, { region: z(o.region, 9), regAb: z(o.regAb, 99999), regLv: Math.max(1, Math.min(999, +o.regLv || 1)) });
-  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 199))].map(n => n - 1)]).filter(([, L]) => L.length)) };
+  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 199))].map(n => n - 1)]).filter(([, L]) => L.length)), ...(o.skill.u && typeof o.skill.u === 'object' ? { u: Object.fromEntries(Object.keys(Skilltree.WUCHS).filter(t => Array.isArray(o.skill.u[t])).map(t => [t, [z(o.skill.u[t][0], 999), z(o.skill.u[t][1], 999)]])) } : {}) };
   return e.id && e.name && e.stufe ? e : null;
 }
 let halleAuf = null, laufWahl = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten. laufWahl: auf der Treppe angetippter Run
