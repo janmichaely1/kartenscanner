@@ -234,7 +234,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'gts', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -307,6 +307,13 @@
       const lists = Array.from({ length: 12 }, () => { const R = clone(r), c = CL.pickSelten(pool, Math.random, r); R.team[w.j] = { id: c.id, level: w.m.level, moves: [null] }; return own(R, P); });
       const q = await werte(x, [{ own: own(r, P) }, { lists }], { min: 8 }), ja = q.res[1].w > q.res[0].w + 0.01;
       return ja ? { sel: '[data-wonder="' + w.j + '"]', txt: 'Gibt ' + name(x, w.m.id) + ' in den Wundertausch', why: 'Eine zufällige Karte wäre im Schnitt besser: ' + vergleich(q, 1, 0) } : { sel: '#clNo', txt: 'Lehnt den Wundertausch ab', why: 'Eine zufällige Karte wäre im Schnitt nicht besser als die schwächste im Team.' };
+    }
+    if (e.type === 'gts') { // Globaler Tausch: alle Angebote ansehen, das beste nehmen
+      if (e.da) return { ...weiter, txt: 'Freut sich über ' + name(x, e.da.id) }; if (e.aus) return { sel: '#clGtsWeg', txt: 'Geht weiter', why: 'Gerade ist kein anderer Spieler erreichbar.' }; if (!e.an) return null;
+      if (e.wen) return { sel: '#clGtsJa', txt: 'Tauscht ' + name(x, e.wen) + ' gegen ' + name(x, e.an[e.wen].m.id), why: plan.gts || '', quick: true };
+      const L = A.map(l => l[0].id).filter(id => e.an[id]), q = await werte(x, [{ own: own(r, P) }, ...L.map(id => { const R = clone(r); CL.gtsTausch(R, id); return { own: own(R, P) }; })]), i = L.reduce((b, _, i) => q.res[i + 1].w > q.res[b + 1].w ? i : b, 0);
+      if (q.res[i + 1].w <= q.res[0].w + 0.01) return { sel: '#clNo', txt: 'Lehnt den Tausch ab', why: 'Kein Angebot macht das Team stärker.' };
+      plan.gts = vergleich(q, i + 1, 0); return { sel: '[data-gts="' + L[i] + '"]', txt: 'Bietet ' + name(x, L[i]) + ' an', why: plan.gts };
     }
     if (e.type === 'slot') { // Glücksautomat: schwächste Karte im Team hinein, dann alle Drehungen nutzen
       const n = CL.slotN(r) - (e.n || 0), min = e.spin ? e.spin.win === 'jackpot' ? 28500 : e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×2 ohne Animation
@@ -406,7 +413,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'gts', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
