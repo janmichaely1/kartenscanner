@@ -10,6 +10,7 @@
   const AL = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Erscheinungsjahr der Karten
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
+  const BAS = typeof module !== 'undefined' && module.exports ? require('./basis.js') : root.Basis; // Geheimbasis
   const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede; // Edelsteine: Granforgita und Zobiris
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
@@ -46,7 +47,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], basis: [0, 0, 0] /* Geheimbasis (basis.js): Hoenn, Anteil noch offen */ /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
@@ -434,7 +435,7 @@
   // Achromas: Ist c das Pokémon mit dem niedrigsten Level im Team (Gleichstand: vorderer Platz), das höchste Level im Team, sonst 0
   function potenzial(run, c) { const L = run.team || []; if (L.length < 2) return 0; const u = L.reduce((a, b) => b.level < a.level ? b : a), hi = Math.max(...L.map(m => m.level)); return u.id === c.id && hi > u.level ? hi : 0; }
   // Werte, die der Trainer einer eigenen Karte im Kampf mitgibt; slot = Teamplatz (0 = erster), −1 = nicht im Team
-  const trainerMods = (run, c, slot) => ALP.mods(run, trainerWerte(run, c, slot)); // dazu die Wörter der Icognito (run.icog, alph.js), gelten fürs ganze Team
+  const trainerMods = (run, c, slot) => BAS.mods(run, ALP.mods(run, trainerWerte(run, c, slot))); // dazu die Wörter der Icognito (run.icog, alph.js) und die Möbel der Geheimbasis (run.basis, basis.js), gelten fürs ganze Team
   function trainerWerte(run, c, slot) {
     switch (run && run.trainer) {
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
@@ -1168,7 +1169,7 @@
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
+    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'basis' && BAS.voll(run)) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
     let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
     if (a === 'shop' && fossilDran(run) && rnd() < fossilP(run) * 100 / eventPct('shop', run.stage, run)) a = 'fossil'; const b = run.trainer === 'tourist' ? roll(a) : null;
     markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
@@ -2155,7 +2156,7 @@
   const trankAuf = run => run.trainer === 'nurse' ? 2 : 1;
   function dameTrank(run) { if (run.trainer === 'nurse' && !hasBoost(run, 'potion')) addBoost(run, { k: 'potion', s: 1 }); }
   const pinMul = run => 1 + PIN_UP * (run.boosts || []).filter(b => b.k === 'pin').length; // Schillerpin: je Pin +100 %, bis zu 5 (Wunsch des Nutzers, v651)
-  const shinyRate = run => SHINY_RATE * pinMul(run) * (run.trainer === 'collector' ? 3 : 1) * (neutral(run, 'Nsc') ? 2 : 1); // Sammler: 3-mal so oft
+  const shinyRate = run => SHINY_RATE * pinMul(run) * (run.trainer === 'collector' ? 3 : 1) * (neutral(run, 'Nsc') ? 2 : 1) * BAS.wert(run, 'schiller'); // Sammler: 3-mal so oft
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie, egal wie viele; unabhängig vom Schillern
   const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1) * (neutral(run, 'Nan') ? 2 : 1);
@@ -2391,7 +2392,7 @@
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
-  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run); };
+  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run) * BAS.wert(run, 'xp'); };
   // Toxinrezept: so viel mehr Giftschaden, je Rezept +50 %
   const TOXIN_UP = 0.5, poisonBoost = run => TOXIN_UP * (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Trank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. potion = Stufe des Tranks (0 = keiner oder leer), potAuf = seine übrigen Aufladungen, cures = übrige Aufladungen
@@ -2402,7 +2403,7 @@
   }
   function restock(run) { const was = !!run.used; delete run.used; return was; }
   // Premium Power Pro: Lauftempo aller eigenen Pokémon, je Drink +10 %
-  const walkBoost = run => 1 + 0.1 * (run.boosts || []).filter(b => b.k === 'power').length;
+  const walkBoost = run => (1 + 0.1 * (run.boosts || []).filter(b => b.k === 'power').length) * BAS.wert(run, 'lauf');
   // Regenbogenorden: Abklingzeit-Faktor, −2 % je verschiedenem Kartentyp im Team (der Pokéball zählt nicht)
   const rainbow = (run, P) => hasBoost(run, 'rainbow') ? 1 - 0.02 * new Set(run.team.flatMap(m => typenVon(m, P)).filter(Boolean)).size : 1;
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
