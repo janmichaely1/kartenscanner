@@ -14,6 +14,7 @@
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
   const LATI = typeof module !== 'undefined' && module.exports ? require('./lati.js') : root.Lati; // Latias und Latios
+  const HEATRAN = typeof module !== 'undefined' && module.exports ? require('./heatran.js') : root.Heatran; // Heatran im Kahlberg: Karten, Arena, Regeln
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
@@ -1486,9 +1487,11 @@
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
   const REGI_REGION = 3, PLATTE_RATE = 0.05, KAMMER_RATE = 0.097; // Kammer: nur auf Stufen ohne Event, Arenaleiter und Elite gewürfelt, das sind zusammen rund 5 % je Stufe (tools/kammer-pruefen.js misst es)
+  const HEATRAN_REGION = 4, HEATRAN_RATE = 0.02, HEATRAN_HP = 8;
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
     kammer: { wenn: run => regiBekannt(run).length > 0, rate: KAMMER_RATE, n: 'Versiegelte Kammer', je: run => { const a = kammerArt(run), R = REGIS[a]; return R ? { arena: 'kammer-' + a, gegner: R.n, karten: () => [R.karte] } : {}; }, ende: kammerEnde },
+    heatran: { wenn: run => heatranDa(run), rate: HEATRAN_RATE, arena: HEATRAN.ID, n: 'Kahlberg', gegner: 'Heatran', karten: () => HEATRAN.KARTEN, ende: heatranEnde },
     lati: { je: run => { const n = (LATI.TIERE[(run.beg || {}).tier] || {}).kurz; return { n, gegner: n }; }, ende: latiEnde }, // gleich nach dem Kampf, in der Arena des Runs (latiRuf)
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
     trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde } // normales Event in Hoenn (HOENN_PCT)
@@ -1545,10 +1548,22 @@
     b.team = [eliteFoe(run, c, rnd)]; b.karte = c; run.event = null; run.phase = 'fight'; return true;
   }
   function kammerEnde(run, won, rnd, b) { // Sieg: Das Regi will mit, wie bei einer legendären Begegnung
-    run.regi[b.regi] = { fertig: 1 }; const c = b.karte, own = teamIds(run); if (!won || own.has(c.id)) return null;
-    run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [c.id, c]]);
-    run.event = { type: 'legend', leg: { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) }, regi: true }; return null;
+    run.regi[b.regi] = { fertig: 1 }; if (won) mitnehmen(run, b.karte, rnd); return null;
   }
+  function mitnehmen(run, c, rnd) { // besiegtes Pokémon c kommt mit
+    const own = teamIds(run); if (own.has(c.id)) return;
+    run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [c.id, c]]);
+    run.event = { type: 'legend', leg: { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) }, regi: true };
+  }
+  // Heatran im Kahlberg (Jan, 02.01.2027): nur in Sinnoh, darum abgeschaltet, bis es die Region gibt. Wer den Magmastein nimmt, weckt Heatran. Ein Kampf je Run, run.heatran = 1: war schon. Werte von Claude gesetzt
+  const isHeatran = c => c.type === 'Fire' && /^heatran$/i.test(c.en || c.name), heatranDa = run => run.region === HEATRAN_REGION && !run.heatran && run.team.length > 0;
+  function heatranStart(run) { if (run.beg) return run.beg; return heatranDa(run) ? run.beg = { art: 'heatran' } : null; }
+  function heatranWeg(run) { const b = run.beg; if (!b || b.art !== 'heatran' || b.team) return false; delete run.beg; endEvent(run); return true; } // liegen lassen: kann wiederkommen
+  function heatranLos(run, ranked, rnd) { // Stein genommen, der Kampf beginnt
+    const b = run.beg; if (!b || b.art !== 'heatran' || b.team) return false; const own = teamIds(run), da = new Set(), K = [...ranked, ...HEATRAN.KARTEN].filter(c => isHeatran(c) && !da.has(c.id) && da.add(c.id)), frei = K.filter(c => !own.has(c.id)), c = pickOne(frei.length ? frei : K, rnd);
+    b.team = [{ ...eliteFoe(run, c, rnd), hpMul: HEATRAN_HP }]; b.karte = c; run.event = null; run.phase = 'fight'; return true;
+  }
+  function heatranEnde(run, won, rnd, b) { run.heatran = 1; if (won) mitnehmen(run, b.karte, rnd); return null; }
   // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
   const HAIN_N = 12, HAIN_P = 0.5;
   const zweitLevel = run => { const L = [...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1).sort((a, b) => b - a); return L[1] || L[0] || 1; }; // zweithöchstes Level des Spielers, auch Pokéball und Pension
@@ -2424,7 +2439,7 @@
   }
 
   const api = {
-    HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
+    HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef, HEATRAN_REGION, HEATRAN_HP, isHeatran, heatranDa, heatranStart, heatranWeg, heatranLos,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,

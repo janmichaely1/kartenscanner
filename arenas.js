@@ -6,6 +6,7 @@
   const JO = typeof module !== 'undefined' && module.exports ? require('./johto.js') : root.Johto; // Turmruine, See des Zorns, Dukatia City
   const FA = typeof module !== 'undefined' && module.exports ? require('./farm.js') : root.Farm; // Kuhmuh-Farm
   const AN = typeof module !== 'undefined' && module.exports ? require('./anne.js') : root.Anne; // M.S. Anne (Kanto)
+  const HT = typeof module !== 'undefined' && module.exports ? require('./heatran.js') : root.Heatran; // Heatran im Kahlberg (Begegnung in Sinnoh)
   const typ = (f, k) => f.ck === k || f.ck2 === k; // LEGENDE-Karten haben zwei Typen
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
@@ -421,6 +422,7 @@
   for (const a in KAMMERN) Object.defineProperty(ARENAS, 'kammer-' + a, { value: { n: KAMMERN[a][0], em: KAMMERN[a][1], hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[52, 158], [164, 158], [192, 176], [192, 306], [172, 324], [44, 324], [24, 306], [24, 176]] },
     spots: [[[72, 172], [108, 168], [144, 172]], [[44, 296], [76, 302], [108, 304], [140, 302], [172, 296]]], obst: [], haz: [], grass: [],
     tags: 'Begegnung', feat: ['Hier schläft ein uraltes Pokémon hinter neun Feldern im Boden.'] } });
+  Object.defineProperty(ARENAS, HT.ID, { value: HT.arenen() }); // Kahlberg: nie ausgelost, nur für Heatran (heatran.js)
   // Freie Stelle für eine Platte mit Muster (arena-kammer.js): möglichst weit am Rand, damit sie beim Kämpfen nicht stört, mit Abstand zu allem, was im Boden oder auf ihm steht. zahl: welche der guten Stellen
   const PLATZ = { wreck: [[40, 230], [190, 250]], quellen: [[90, 162], [126, 256]], schlucht: [[30, 292], [186, 124]] }; // Schiffswrack: mitten auf dem Strand statt im Wasser. Heiße Quellen: ganz in einem Becken. Schlucht: auf der Wiese statt auf der Brücke
   function plattenPlatz(id, zahl = 0) {
@@ -459,7 +461,7 @@
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −20 %', n: 'NEBEL', rng: 0.8 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', wunderturm: 'DER WUNDERTURM!', platzregen: 'PLATZREGEN!', obstregen: 'FRÜCHTEREGEN!', raketenstart: 'RAKETENSTART!', wellengang: 'WELLENGANG!', geysir: 'DER GEYSIR BRICHT AUS!', geysire: 'GEYSIRE!', dampf: 'DICHTER DAMPF' };
-  Object.assign(EV_NAME, JO.TITEL, FA.TITEL, AN.TITEL);
+  Object.assign(EV_NAME, JO.TITEL, FA.TITEL, AN.TITEL, HT.TITEL);
   const FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin', 'eiswall']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -1415,7 +1417,7 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, moosbach: Moosbach, flossbrunn: Flossbrunn, quellen: Quellen, ...JO.KLASSEN, ...FA.KLASSEN, ...AN.KLASSEN };
+  const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, moosbach: Moosbach, flossbrunn: Flossbrunn, quellen: Quellen, ...JO.KLASSEN, ...FA.KLASSEN, ...AN.KLASSEN, ...HT.KLASSEN };
 
   const api = { ARENAS, KAMMER_FELD, plattenPlatz, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && !o.selten), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, FROST_V, STEG_B, feuerR, CHAMP_KO, RAUM_KO, RAUM_ZEIT, raumTempo, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, pegel, FLUT_GR, BILD_VOR, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, WT_T, SPIEL_CD, BECKEN, becken, FLOSS, flossQ, NAHT, SEILE_Y, DRIFT, DRIFT_T, RK, SAT_CD, GEYSIR_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
