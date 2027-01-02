@@ -1,4 +1,4 @@
-// Event „Barschwa angeln“ (Hoenn): Ein Fluss mit 20 Feldern, nur in einem steckt Barschwa. 5 Würfe, nach jedem sieht man, ob man näher dran ist als beim Wurf davor. Gefangen wird es nach REIF gewonnenen Stufen zu Milotic.
+// Event „Barschwa angeln“ (Hoenn): Ein See mit 20 Feldern, nur in einem steckt Barschwa. 5 Würfe, nach jedem sieht man, ob man näher dran ist als beim Wurf davor. Gefangen wird es nach REIF gewonnenen Stufen zu Milotic.
 // Nur Regeln und Karten, ohne DOM (auch in Node und im Rechner der KI). Bild und Bedienung: angeln-bild.js. Prüfen: node tools/angeln-pruefen.js
 // e = run.event: z = Feld mit Barschwa, w = [{ i: Feld, h: 'da' | 'erst' | 'nah' | 'fern' | 'gleich' }], ende = 'da' | 'weg', leg = gefangenes Barschwa
 (function (root) {

@@ -3258,7 +3258,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Pokémon-Center', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
   legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], trick: ['Trickhaus', 'Drei Räume voller Türen.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'],
-  angeln: ['Barschwa angeln', 'Ein seltener Fisch versteckt sich im Fluss.'] };
+  angeln: ['Barschwa angeln', 'Ein seltener Fisch versteckt sich im See.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItKurz(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -3633,7 +3633,7 @@ function clAlZug(s, r, t) { // Stein t schieben, ohne das Bild neu aufzubauen
 // Steine reagieren schon beim Berühren, so gehen Tippen und Wischen. Der Klick danach zählt nur von Tastatur und KI (detail 0)
 $('clPop').addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-alph]'), r = cur?.cardlocke; if (b && !e.button && r?.event?.b && !r.event.ende) clAlZug(cur, r, +b.dataset.alph); });
 $('clPop').addEventListener('click', e => { if (e.detail && e.target.closest?.('[data-alph]')) { e.stopPropagation(); e.preventDefault(); } }, true);
-// Barschwa angeln (angeln.js, angeln-bild.js): Fluss, Hinweise, Fang und die Entwicklung zu Milotic
+// Barschwa angeln (angeln.js, angeln-bild.js): See, Hinweise, Fang und die Entwicklung zu Milotic
 const AN_TXT = { erst: 'leer', nah: 'näher', gleich: 'gleich', fern: 'weiter', da: 'Biss!' };
 const AN_SATZ = { erst: 'Daneben. Ab jetzt siehst du, ob du näher kommst.', nah: 'Näher dran als beim Wurf davor!', gleich: 'Genauso weit weg wie davor.', fern: 'Weiter weg als beim Wurf davor.', da: 'Da zappelt etwas!' };
 const clAnMarke = (w, n, neu) => '<span class="anM ' + w.h + (neu ? ' neu' : '') + '"><b>' + (n + 1) + '</b><em>' + AN_TXT[w.h] + '</em></span>';
@@ -3643,17 +3643,17 @@ function clAnTafel(e, neu) { // neu: Der letzte Wurf fliegt gerade, sein Hinweis
     return '<button data-angel="' + i + '"' + (w || e.ende ? ' disabled' : '') + (hier ? ' class="hier"' : '') + ' aria-label="Reihe ' + ((i / Angeln.SP | 0) + 1) + ', Feld ' + (i % Angeln.SP + 1) + (w ? ', Wurf ' + (n + 1) + ': ' + AN_TXT[w.h] : hier ? ', hier war Barschwa' : '') + '">' + (w ? clAnMarke(w, n, neu && n === e.w.length - 1) : '') + '</button>';
   }).join('') + '</div></div>';
 }
-const clAnInfo = e => { const k = Angeln.rest(e), l = e.w[e.w.length - 1]; return '<div class="anI"><div class="dgBar"><b>' + (k === 1 ? 'Noch 1 Wurf' : 'Noch ' + k + ' Würfe') + '</b><i style="--k:' + k / Angeln.WUERFE + '"></i></div><p class="' + (l ? l.h : '') + '" aria-live="polite">' + (l ? AN_SATZ[l.h] : 'Tipp auf ein Feld im Fluss.') + '</p></div>'; };
+const clAnInfo = e => { const k = Angeln.rest(e), l = e.w[e.w.length - 1]; return '<div class="anI"><div class="dgBar"><b>' + (k === 1 ? 'Noch 1 Wurf' : 'Noch ' + k + ' Würfe') + '</b><i style="--k:' + k / Angeln.WUERFE + '"></i></div><p class="' + (l ? l.h : '') + '" aria-live="polite">' + (l ? AN_SATZ[l.h] : 'Tipp auf ein Feld im See.') + '</p></div>'; };
 function clAnScene(r, P, e, art, next, no) {
   const S = (h, t, key, sub, b) => clEvScene('angeln', '#6fd0e8', h, t, key, sub, b), breit = x => x.replace('class="evx"', 'class="evx anx"').replace('<h3></h3>', '');
-  if (!e.w) return S(art(), 'Barschwa angeln', 'In einem von ' + Angeln.FELDER + ' Feldern im Fluss steckt <b>Barschwa</b>.', 'Du hast ' + Angeln.WUERFE + ' Würfe. Nach jedem siehst du, ob du näher dran bist.', '<button class="pri" id="clAnGo">Angeln</button>' + no('Weitergehen'));
+  if (!e.w) return S(art(), 'Barschwa angeln', 'In einem von ' + Angeln.FELDER + ' Feldern im See steckt <b>Barschwa</b>.', 'Du hast ' + Angeln.WUERFE + ' Würfe. Nach jedem siehst du, ob du näher dran bist.', '<button class="pri" id="clAnGo">Angeln</button>' + no('Weitergehen'));
   if (!e.ende) return breit(S(clAnTafel(e), '', '', '', clAnInfo(e) + no('Aufhören')));
   const o = e.leg, c = o && P[o.id];
   if (!c) return breit(S(clAnTafel(e), 'Barschwa ist entwischt', 'Es war im <b>markierten Feld</b>.', '', next));
   return S(clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' gefangen!', 'Wird nach <b>' + Angeln.REIF + ' gewonnenen Stufen</b> zu Milotic.', 'Level ' + o.level + ', ' + esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + '. Im Pokéball zählen die Stufen auch.',
     '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')));
 }
-function clAnMal(e) { const k = $('clPop').querySelector('.anC'); if (k && !k.dataset.da) { k.dataset.da = 1; AngelnBild.zeig(k, e); } }
+function clAnMal(e) { AngelnBild.laden(); const k = $('clPop').querySelector('.anC'); if (k && !k.dataset.da) { k.dataset.da = 1; AngelnBild.zeig(k, e); } }
 let clAnT = 0, clAnZu = 0;
 function clAnWurf(s, r, i) { // auswerfen, ohne das Bild neu aufzubauen
   const e = r.event; if (Date.now() < clAnZu) return; const h = CL.angelWurf(r, i, Math.random); if (!h) return;

@@ -28,7 +28,7 @@ const srv = http.createServer((q, s) => { let f = path.join(R, decodeURIComponen
   const auf = r => g.evaluate(run => { document.getElementById('lock').classList.add('off'); const s = { id: 'p' + Math.random(), name: 'Probe', lang: 'de', sets: [{ id: 'sv03.5', name: '151' }], scans: [], cardlocke: run, created: Date.now() }; __t.db.sessions = [s]; __t.auf(s); }, r);
   const passt = async n => assert(await g.evaluate(() => [...document.querySelectorAll('#clPop button')].every(b => { const q = b.getBoundingClientRect(); return q.top >= -1 && q.bottom <= innerHeight + 1 && q.left >= -1 && q.right <= innerWidth + 1 && q.width > 30 && q.height > 30; })), n + ': Knöpfe ragen hinaus oder sind zu klein');
   if (process.env.TEIL !== 'ki') {
-    await auf(run()); await g.waitForSelector('#clAnGo'); await foto('1-start', 2500); await passt('Start'); await g.tap('#clAnGo'); await g.waitForSelector('[data-angel]'); await passt('Fluss');
+    await auf(run()); await g.waitForSelector('#clAnGo'); await foto('1-start', 2500); await passt('Start'); await g.tap('#clAnGo'); await g.waitForSelector('[data-angel]'); await passt('See');
     await g.evaluate(() => { __cl.cur.cardlocke.event.z = 8; }); for (const [n, i] of [[1, 11], [2, 13], [3, 4], [4, 12]]) { await g.tap('[data-angel="' + i + '"]'); await g.waitForTimeout(900); const e = (await stand()).event; assert.equal(e.w.length, n, 'ein Tipp, ein Wurf'); } await foto('2-hinweise', 300);
     assert.deepEqual((await stand()).event.w.map(w => w.h), ['erst', 'nah', 'fern', 'gleich']);
     await auf(await stand()); await g.waitForSelector('.anM.nah'); assert.equal(await g.locator('.anM').count(), 4, 'nach dem Neuladen alles noch da');
