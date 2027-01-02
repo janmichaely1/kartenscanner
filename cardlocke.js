@@ -16,6 +16,7 @@
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
   const LATI = typeof module !== 'undefined' && module.exports ? require('./lati.js') : root.Lati; // Latias und Latios
+  const UR = typeof module !== 'undefined' && module.exports ? require('./urzeit.js') : root.Urzeit; // Groudon gegen Kyogre
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const AG = typeof module !== 'undefined' && module.exports ? require('./angeln.js') : root.Angeln; // Barschwa angeln: Regeln und Karten
@@ -49,7 +50,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], basis: [0, 0, 0] /* Geheimbasis: eigene Regel, BAS.anteil in rollEvent */, tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], urzeit: [0, 0, 0], basis: [0, 0, 0] /* Geheimbasis: eigene Regel, BAS.anteil in rollEvent */, tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
@@ -58,8 +59,8 @@
   const spaet = (run, stage = run ? run.stage : 1) => regionVon(run) > 1 || (stage >= EVENT_END && !(run && run.mode === 'nuzlocke'));
   // Anteile der Events ab Johto in % (Jan, 31.12.2026), Summe 100: Steine 5 und Wundertausch 2 (Jan, 01.01.2027), keine legendäre Begegnung (dafür Raikou, Entei und Suicune), das Pokémon-Center (shop) bekommt den Rest
   const JOHTO_PCT = { shop: 18 /* davon rund 3 fürs Fossil-Labor */, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 7 /* wie in Kanto: 2 vom Fossil-Labor (Jan, 01.01.2027) */, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
-  // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen und ohne Mogelbäume (Jan, 02.01.2027), dafür das Trickhaus mit 5 und Barschwa angeln mit 3. Ziel fürs Pokémon-Center: 15, die übrigen 3 bekommt Groudon gegen Kyogre, sobald es drin ist. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
-  const HOENN_PCT = { shop: 15, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, angeln: 3, tanz: 3 /* Pandirs Tanz, vom Pokémon-Center (Jan, 02.01.2027) */ }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
+  // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen und ohne Mogelbäume (Jan, 02.01.2027), dafür das Trickhaus mit 5 und Barschwa angeln mit 3. Pokémon-Center 15. Groudon gegen Kyogre 3 (Jan, 02.01.2027), dafür Attacke 7 statt 10 (von Claude gewählt). Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
+  const HOENN_PCT = { shop: 15, stone: 5, attack: 7, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, urzeit: 3, angeln: 3, tanz: 3 /* Pandirs Tanz, vom Pokémon-Center (Jan, 02.01.2027) */ }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
   const eventPct = (k, stage, run) => regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul, run) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage, run) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage, run), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
@@ -1185,7 +1186,7 @@
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => no !== 'basis' && !resting(run, 'basis') && BAS.anteil(run) && rnd() * 100 < BAS.anteil(run) ? 'basis' : pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
+    const roll = no => no !== 'basis' && !resting(run, 'basis') && BAS.anteil(run) && rnd() * 100 < BAS.anteil(run) ? 'basis' : pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'urzeit' && run.urzeit) /* einmal je Run */ || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
     const apri = apriDran(run); let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
     if (a === 'shop' && fossilDran(run) && rnd() < fossilP(run) * 100 / eventPct('shop', run.stage, run)) a = 'fossil';
     else if (a === 'shop' && apri && rnd() < APRI_PCT / (eventPct('shop', run.stage, run) - (fossilDran(run) ? fossilP(run) * 100 : 0))) a = 'apri'; // der Aprikoko-Hersteller nimmt seine 7 % auch vom Pokémon-Center. War er da, bekommt es sie zurück
@@ -1387,13 +1388,13 @@
   const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }), ...(e.sk ? { sk: e.sk, skv: e.skv } : {}), ...(e.res ? { res: e.res } : {}) });
   // Gespeicherter Skilltree eines Runs { s, v, h }: der Baum und die Skills, die darin wirklich erreichbar sind (fremde Daten)
   function skillRein(K) {
-    const tree = ST.build(K.s, K.v), have = {};
-    for (let neu = true; neu;) { neu = false; for (const t of ST.TYPES) for (const i of K.h[t] || []) if (tree[t][i] && !ST.hat(have, t, i) && ST.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
-    return { tree, have };
+    const u = K.u && JSON.parse(JSON.stringify(K.u)), h = { ...K.h }, tree = ST.build(K.s, K.v, u), have = {}; ST.richte(tree, u, h);
+    for (let neu = true; neu;) { neu = false; for (const t of ST.TYPES) for (const i of h[t] || []) if (tree[t][i] && !ST.hat(have, t, i) && ST.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
+    return { tree, have, u };
   }
   // Skills, die bei den Pokémon eines Geists wirken: (Pokémon, Mitkämpfer) → { sk, skv, res }. Runs von vor v713 haben keinen Skilltree gespeichert
   function geistSkills(e, cards) {
-    if (!e.skill) return () => ({}); const skill = { s: e.skill.s, v: e.skill.v || 0, h: skillRein(e.skill).have, f: {} };
+    if (!e.skill) return () => ({}); const { have, u } = skillRein(e.skill), skill = { s: e.skill.s, v: e.skill.v || 0, ...(u ? { u } : {}), h: have, f: {} };
     return (m, team) => skillsFor({ skill, team, stage: e.stufe }, B.mitTafel(cards[m.id], m.item), cards);
   }
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
@@ -1510,7 +1511,8 @@
     kammer: { wenn: run => regiBekannt(run).length > 0, rate: KAMMER_RATE, n: 'Versiegelte Kammer', je: run => { const a = kammerArt(run), R = REGIS[a]; return R ? { arena: 'kammer-' + a, gegner: R.n, karten: () => [R.karte] } : {}; }, ende: kammerEnde },
     lati: { je: run => { const n = (LATI.TIERE[(run.beg || {}).tier] || {}).kurz; return { n, gegner: n }; }, ende: latiEnde }, // gleich nach dem Kampf, in der Arena des Runs (latiRuf)
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
-    trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde } // normales Event in Hoenn (HOENN_PCT)
+    trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde }, // normales Event in Hoenn (HOENN_PCT)
+    urzeit: { arena: 'urzeit', n: 'Groudon gegen Kyogre', karten: () => UR.karten(), je: run => ({ gegner: run.beg && run.beg.seite ? UR.SEITEN[UR.andere(run.beg.seite)].n : '' }), ende: (...a) => URZ.urzeitEnde(...a) } // Event in Hoenn, Anteil: HOENN_PCT (urzeit.js)
   };
   const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kammer: welches Regi)
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -2419,9 +2421,9 @@
   }
   // Wetter (v198): ohne Wetter wird zu Beginn jedes Kampfes neu gewürfelt (Chance je Arena), sonst hält es an. Nach jedem Kampf hört es zu 20 % auf, beim Arenawechsel immer
   const WX_END = 0.2;
-  function arenaWx(run, rnd) { arenaOff(run, rnd); const U = run.arenaUp; if (!U.wx) U.wx = B.AR.rollWx(U.id, rnd || Math.random); return U.wx; }
-  const curWx = run => (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
-  function wxAfter(run, rnd) { const k = fremd(run) ? null : curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
+  function arenaWx(run, rnd) { arenaOff(run, rnd); if (UR.wetter(run)) return UR.wetter(run); /* Lohn von Groudon oder Kyogre */ const U = run.arenaUp; if (!U.wx) U.wx = B.AR.rollWx(U.id, rnd || Math.random); return U.wx; }
+  const curWx = run => UR.wetter(run) || (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
+  function wxAfter(run, rnd) { const k = fremd(run) || UR.wetter(run) ? null : curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
   // nach dem Kampf: Zerstörtes wächst zum Teil nach (arenas.js: regrow). lost = Zerstörtes, das noch fehlt; was schon beim Betreten nicht ausgelost war, bleibt weg
   // Alter Wachturm: Schäden, Trümmer und Einsturz gelten für den ganzen Run, auch bei späteren Besuchen (Wunsch von Jan: Er regeneriert nicht)
   function arenaLost(run, sim, rnd) {
@@ -2430,8 +2432,12 @@
     const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
     U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];
   }
-  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
-  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const { s, v = 0 } = skillOf(run), q = s + ':' + v; if (q !== baumS) { baum = ST.build(s, v); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
+  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf}, u: {Typ: [Skill, an dem er hängt, eigene Nummer]} (nach Groudon gegen Kyogre) }
+  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const S = skillOf(run), { s, v = 0, u } = S, q = s + ':' + v + (u ? JSON.stringify(u) : ''); if (q !== baumS) { baum = ST.build(s, v, u); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } if (u) ST.richte(baum, u, S.h); return baum; };
+  function wachse(run, t, rnd) { // der Skill von Groudon oder Kyogre wächst an einen zufälligen freigeschalteten Skill des Zweigs, ohne einen solchen ganz nach innen. Rückgabe: [Typ, Nummer]
+    const S = skillOf(run); if (!ST.WUCHS[t] || S.u && S.u[t]) return null; const T = skillTree(run), i = T[t].length, L = (S.h[t] || []).filter(j => j && ST.traegt(T, t, j));
+    S.u = { ...S.u, [t]: [L.length ? pickOne(L, rnd) : 0, i] }; (S.h[t] = S.h[t] || []).push(i); return [t, i];
+  }
   function neutral(run, k) { if (!run || !run.skill || !run.skill.h) return false; skillTree(run); return !!baumN[k] && ST.hat(run.skill.h, ...baumN[k]); } // hat man den neutralen Skill k?
   // Einwechseln: das Pokémon mit dem höchsten Level aus dem Pokéball, das nicht schon kämpft
   const reserve = (run, pick) => neutral(run, 'New') ? (run.bank || []).filter(m => !(pick || []).includes(m.id)).sort((a, b) => b.level - a.level)[0] || null : null;
@@ -2515,8 +2521,9 @@
     return { id: m.id, n: Math.round(xpRund(xpFor(m, n) * q, q) * 100) / 100, up, level: m.level };
   }
 
+  const URZ = UR.regeln({ B, eliteLevel, endEvent, legendLevel, newLevel, neuPlus, wachse }); // Groudon gegen Kyogre
   const api = {
-    angelStart, angelWurf, angelReif,
+    ...URZ, angelStart, angelWurf, angelReif,
     HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,

@@ -416,6 +416,9 @@
   Object.defineProperty(ARENAS, 'trickhaus', { value: { n: 'Trickhaus', em: '🥋', hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[0, 122], [216, 122], [224, 130], [224, 340], [216, 348], [0, 348], [-8, 340], [-8, 130]] }, tueren: [30, 108, 186],
     obst: [o(30, 176, 7, 'dummy', 60, { fix: true }), o(186, 176, 7, 'dummy', 60, { fix: true }), o(30, 294, 7, 'dummy', 60, { fix: true }), o(186, 294, 7, 'dummy', 60, { fix: true })],
     tags: 'Begegnung', feat: ['Ein altes Dojo mit drei Türen in jedem Raum. Hierher kommst du nur, wenn du das Trickhaus findest.', 'Die vier Holzpuppen halten Angriffe auf, bis sie zerbrechen.'] } });
+  // Groudon gegen Kyogre (Event in Hoenn): nie ausgelost, nur für diese Begegnung. Grafik: arena-urzeit.js, Regeln: urzeit.js
+  Object.defineProperty(ARENAS, 'urzeit', { value: { n: 'Küste der Urzeit', em: '🌋', hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { e: [108, 220, 124, 122] }, obst: [], haz: [], grass: [],
+    tags: 'Begegnung', feat: ['Links glühendes Land, rechts das Meer. Hierher kommst du nur, wenn Groudon und Kyogre streiten.'] } });
   // Versiegelte Kammern der drei Regis (Begegnung ab Hoenn, Wunsch von Jan): nie ausgelost. Derselbe Raum fürs Drücken und für den Kampf. Hinten die Statue, davor neun Felder im Boden. Grafik: arena-kammer.js
   const KAMMERN = { stein: ['Kammer aus Stein', '🪨'], eis: ['Kammer aus Eis', '🧊'], metall: ['Kammer aus Metall', '⚙️'] }, KAMMER_FELD = i => [108 + (i % 3 - 1) * 37, 206 + (Math.floor(i / 3) - 1) * 32];
   for (const a in KAMMERN) Object.defineProperty(ARENAS, 'kammer-' + a, { value: { n: KAMMERN[a][0], em: KAMMERN[a][1], hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[52, 158], [164, 158], [192, 176], [192, 306], [172, 324], [44, 324], [24, 306], [24, 176]] },

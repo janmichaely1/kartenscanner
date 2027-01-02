@@ -96,16 +96,24 @@
     return tree;
   }
   // g: 3 kommt fast zum Schluss dazu, danach g: 4, g: 5 und g: 6 als Allerletztes, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(neutral(neutral(aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed), seed, 4), seed, 5), seed, 6); };
+  // Skills, die erst im Run an einen Zweig wachsen (Groudon gegen Kyogre): u = { Typ: [Nummer des Skills, an dem er hängt, eigene Nummer] }. Sie stehen immer ganz hinten.
+  // Kommen mit einem Update Skills in den Baum dazu, rückt die eigene Nummer nach: richte() stellt sie in have um
+  const WUCHS = Object.fromEntries(Object.entries(SK.URZEIT).map(([k, o]) => [o.t, k])), traegt = (tree, t, i) => { const n = tree[t][i]; return !!n && !n.n && !n.u && n.s !== 'Qm' && n.l < 6; }; // darf an diesem Skill etwas wachsen?
+  function gewachsen(tree, u) {
+    for (const t in u || {}) if (WUCHS[t]) { const N = tree[t], p = traegt(tree, t, u[t][0]) ? u[t][0] : 0; N[p].k.push(N.length); N.push({ p, l: N[p].l + 1, k: [], s: WUCHS[t], u: 1 }); }
+    return tree;
+  }
+  function richte(tree, u, have) { for (const t in u || {}) { const i = WUCHS[t] ? tree[t].length - 1 : -1; if (i >= 0 && u[t][1] !== i) { if (have[t]) have[t] = have[t].map(j => j === u[t][1] ? i : j); u[t] = [u[t][0], i]; } } }
+  const build = (seed, v = 0, u) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return gewachsen(neutral(neutral(neutral(aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed), seed, 4), seed, 5), seed, 6), u); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
-  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
+  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || n.u || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
   // Welche freigeschalteten Skills bei einem Pokémon mit den Typen T wirken: [Zweig, Nummer]. Alle aus den eigenen Zweigen, dazu Mutationen, die aus einem dieser Typen stammen
   const wirkt = (tree, have, T) => [...T, ...TYPES.filter(t => !T.includes(t))].flatMap(t => (have[t] || []).filter(i => { const n = tree[t][i]; return n && (T.includes(t) || !!n.q && T.includes(n.q[0])); }).map(i => [t, i]));
-  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
-  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, wirkt, info, rng };
+  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k] || SK.URZEIT[k];
+  const api = { TYPES, AB4, WUCHS, traegt, richte, NEUT: SK.NEUT, branch, build, hat, open, pays, options, wirkt, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);

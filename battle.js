@@ -591,7 +591,7 @@
       rings: 'Bis zu ' + d.cnt + ' Ringe schweben zu verschiedenen Gegnern und legen sich ' + num(d.dur) + ' s um sie',
       hand: 'Eine weiße Hand schwebt zu einem eigenen Pokémon in der Nähe und bleibt bis zu dessen nächster Attacke. Ist keins in der Nähe, hilft sie dir',
       taunt: 'Provoziert alle Gegner in der Nähe: Sie greifen ' + num(d.dur) + ' s lang nur dich an',
-      volcano: 'Vulkan: schleudert ' + num(BOMB_T) + ' s lang ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
+      volcano: 'Vulkan: schleudert ' + num(BOMB_T) + ' s lang ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben ' + (d.ganz ? 'über die ganze' : 'durch die') + ' Arena und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
@@ -1193,6 +1193,7 @@
     // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
     // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
+      { const z = this.streit && this.streit.ziel(a); if (z) return z; } // Groudon und Kyogre haben es aufeinander abgesehen
       const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
       if (k && k < n) {
         if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
@@ -1452,13 +1453,14 @@
       const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       if (this.gast) this.gast.step(); // Raikou, Entei oder Suicune platzt herein (trio.js)
+      if (this.streit) this.streit.step(); // Groudon gegen Kyogre (urzeit.js)
       if (this.lati) this.lati.step(); // Latias oder Latios schaut zu und fliegt über die Map (lati.js)
-      const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
-      if (this.teams && this.limit && !teamEnd && this.zeit >= this.limit) this.timeUp = this.standing();
+      const teamEnd = this.streit ? !!this.streit.ende : this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
+      if (this.teams && this.limit && !teamEnd && !this.streit && this.zeit >= this.limit) this.timeUp = this.standing();
       if ((teamEnd || this.timeUp) && this.gast && this.gast.halt()) return; // erst flieht der wilde Gast
       if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && one)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
-        if (this.teams) { this.winTeam = this.timeUp ? this.timeUp.win : this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
+        if (this.teams) { this.winTeam = this.streit ? this.streit.ende : this.timeUp ? this.timeUp.win : this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
         for (const f of this.alive()) if (f.sh) this.surface(f);
         for (const f of [...this.alive(), ...this.ko]) f.ringTime = this.ringT(f); // Zeit im Ring ab Betreten
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
@@ -2823,7 +2825,7 @@
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
-          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = BOMB_T / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
+          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && (d.ganz || q <= d.spread); }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = BOMB_T / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
           for (let i = 0; i < n; i++) { // Lavabomben fliegen weit aus dem Krater, ein Teil gezielt auf Gegner weiter weg
             const f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
             let bx, by;
@@ -2831,6 +2833,7 @@
               const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(d.r * d.r + this.rnd() * (d.spread * d.spread - d.r * d.r));
               const wx = f ? f.x + (this.rnd() - 0.5) * 10 : x + Math.cos(ang) * rr, wy = f ? f.y + (this.rnd() - 0.5) * 8 : y + Math.sin(ang) * rr * 0.75;
               [bx, by] = this.clampXY(wx, wy, 0.98);
+              if (d.ganz && !f) { [bx, by] = this.randomSpot(4); if (ell(bx, by, x, y) >= d.r) break; continue; } // Armageddon: irgendwo in der Arena
               if (f || Math.hypot(bx - wx, by - wy) < 1) break;
             }
             const t0 = t + 0.2 + i * gap, at = t0 + d.fall;
@@ -3309,6 +3312,7 @@
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'king') { this.burst(ev.x, ev.y - 14, 30, ['#ffffff', '#ffe98a', '#ffcc33', '#ff9a3c'], 80, 0.6, -40, 2); this.num(ev.x, ev.y - 34, 'KILL-KING!', '#ffd84a'); }
         else if (ev.e === 'gast') { if (root.Trio) root.Trio.ereignis(this, ev, t); }
+        else if (ev.e === 'streit') { if (root.Urzeit) root.Urzeit.ereignis(this, ev, t); }
         else if (ev.e === 'lati') { if (root.Lati) root.Lati.ereignis(this, ev, t); }
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'uhrWeg') { for (const c of [...this.charges, ...this.casts]) if (c.a === ev.a && c.def.kreis) { c.t1 = ev.um(c.t1); if (c.tc) c.tc = ev.um(c.tc); } }
@@ -3656,6 +3660,7 @@
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       const smooth = this.sm; this.sm = false;
       if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Geister, Wetter, Ereignisname
+      if (this.sim.streit && root.Urzeit) root.Urzeit.malen(this, t); // Rayquaza beendet den Streit
       if (this.sim.lati && root.Lati) root.Lati.malen(this, t); // schaut vom Rand aus zu oder fliegt über allem vorbei
       this.drawParts(false, this.hd || smooth);
       ctx.globalAlpha = 1;
@@ -4187,6 +4192,7 @@
     }
     // Traumfresser: Karte versinkt in einer Schattenpfütze bzw. steigt wieder daraus auf
     drawSunk(f, t) {
+      if (f.sh && f.sh.hoch && FX()) return; // Zenitstürmer: attack-fx4.js malt die Karte über allem
       if (f.sh && f.sh.dig && FX() && FX().neuGrab) return FX().neuGrab(this, f, t); // Schaufler: gräbt sich ein
       const s = f.sh, X = Math.round(s ? s.x : f.x), Y = Math.round(s ? s.y : f.y), g = this.ctx, H = (f.elite ? 42 : 28) + 8, W2 = f.elite ? 30 : 20;
       const q = s ? Math.min(1, (t - s.t0) / 0.38) : 1 - Math.min(1, (t - f.riseT) / 0.5), k = q * q * (3 - 2 * q); // 0 = oben, 1 = ganz im Boden
@@ -4247,7 +4253,7 @@
     }
     // Eisspeer im Flug: langer Kristallspeer mit heller Spitze, dahinter Frostspur und Splitter
     iceSpear(s, t) { PT().iceSpear(this, s, t); }
-    drawCast(c, t) { if (c.def.arch === 'phantom') { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
+    drawCast(c, t) { if (c.def.arch === 'phantom' && !c.def.neu) { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) {
       const pe = o.kind === 'tree' && 'grow' in o && root.Pflanzen && root.Pflanzen.ready && root.Pflanzen; if (pe) return pe.tree(this.ctx, o.x, o.y, o.art || 0, Math.sin(t * 1.2 + o.x) * 0.018); // Bäume aus Urwald
