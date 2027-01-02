@@ -1302,7 +1302,7 @@
   // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers und sein Skilltree wirken, die Level sind 10 % niedriger (Jan, 01.01.2027)
   // Raikou, Entei und Suicune (Jan, 31.12.2026; Karten und Ablauf im Kampf: trio.js). Einer von ihnen kommt in 15 % der normalen Kämpfe, nur in Region 2 (Johto).
   // run.trio: { hp: { Tier: Anteil der KP, der noch übrig ist }, mv: { Tier: zweite Attacke }, hab: [gefangene] }. KP doppelt, Schaden ohne Zuschlag, dazu der Animatic-Bonus (Jan); Level: Festlegung von Claude
-  const TRIO_AB = 2, TRIO_P = 0.1, TRIO_HP = 4, TRIO_DMG = 1.5, TRIO_LV = 10, trioLevel = run => Math.max(legendLevel(run.stage), curve(run.stage, run).lvl) + TRIO_LV; // TRIO_P: 10 % der normalen Kämpfe (Jan, 01.01.2027, vorher 15 %) · TRIO_HP: vierfache KP (Jan, 02.01.2027, vorher doppelte) · TRIO_DMG: 50 % mehr Schaden, nur als Gast im Kampf (Jan, 02.01.2027) · TRIO_LV: 10 Level höher, auch gefangen (Jan, 02.01.2027)
+  const TRIO_AB = 2, TRIO_P = 0.1, TRIO_HP = 4, TRIO_DMG = 1.5, TRIO_LV = 10, trioLevel = run => Math.max(legendLevel(run.stage), curve(run.stage, run).lvl) + TRIO_LV; // TRIO_P: 10 % der normalen Kämpfe (Jan, 01.01.2027, vorher 15 %) · TRIO_HP: vierfache KP (Jan, 02.01.2027, vorher doppelte) · TRIO_DMG: 50 % mehr Schaden, nur als Gast im Kampf (Jan, 02.01.2027) · TRIO_LV: 10 Level höher, nur als Gast, gefangen wieder 10 weniger (Jan, 02.01.2027)
   function trioLos(run, rnd) { // vor einem normalen Kampf: welcher der drei hereinplatzt, meistens keiner
     if (regionVon(run) !== TRIO_AB || run.geist || run.elite || run.beg || duel(run)) return null;
     const L = Object.keys(TRIO.TIERE).filter(k => !(run.trio && run.trio.hab || []).includes(k)); return L.length && rnd() < TRIO_P ? pickOne(L, rnd) : null;
@@ -1315,8 +1315,8 @@
   function trioEnde(run, k, rest, besiegt) { // nach dem Kampf, vor der Auswertung. Besiegt: Er kommt mit, wie die Beute des Superballs (run.snatch)
     const t = run.trio, c = TRIO.TIERE[k]; if (!t || !c) return null;
     if (!besiegt) { t.hp[k] = Math.max(0.001, Math.min(1, rest)); return null; }
-    delete t.hp[k]; t.hab.push(k); const leg = { id: c.id, level: trioLevel(run), shiny: false, ani: true, mv: t.mv[k] || null };
-    return run.snatch = { leg, from: c.kurz, trio: k };
+    delete t.hp[k]; t.hab.push(k); const leg = { id: c.id, level: trioLevel(run) - TRIO_LV, shiny: false, ani: true, mv: t.mv[k] || null };
+    return run.snatch = { leg, from: c.kurz, trio: k, kraft: TRIO_LV }; // kraft: so viele Level hat er verloren, das Fang-Fenster zeigt es
   }
   // Latias und Latios (Jan, 01.01.2027; Karten und Ablauf im Kampf: lati.js). Einer von beiden schaut in 5 % der normalen Kämpfe zu, nur in Region 3 (Hoenn). Jeder Tipp auf ihn: 10 % Chance auf eine Herausforderung.
   // Dann kommt er direkt nach dem Kampf als Elite-Pokémon (run.beg, art 'lati'), noch vor Kartenwahl und Event. run.latiZu merkt sich so lange, wie es danach weitergeht. Besiegt: Er kommt mit, ohne Elite-Werte

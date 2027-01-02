@@ -923,6 +923,10 @@ button.mv.on{border-color:var(--acc)}
 #clx .evCard{position:relative;animation:evSway 7s ease-in-out infinite;animation-delay:var(--t0,0s);will-change:transform}#clx .evHero.two .evFig+.evFig .evCard{animation-delay:calc(var(--t0,0s) - 2.4s)}
 @keyframes evSway{0%,100%{transform:perspective(900px) rotateY(-7deg) rotateX(2deg)}50%{transform:perspective(900px) rotateY(7deg) rotateX(-2deg)}}
 #clx .foil .evCard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.55) 44%,rgba(120,230,255,.5) 50%,rgba(255,150,240,.5) 56%,transparent 70%) 0 0/300% 100%;animation:evFoil 7s ease-in-out infinite;animation-delay:var(--t0,0s)}
+/* Raikou, Entei, Suicune gefangen: Das Level sinkt, dazu der Hinweis. Ohne Bewegung steht gleich das Ende da */
+#clx .lvAb{position:relative;display:inline-block;animation:lvAbN .45s 1.5s ease-out backwards}#clx .lvAb::after{content:attr(data-v);position:absolute;left:0;top:0;white-space:nowrap;color:color-mix(in srgb,var(--ec) 62%,#fff);opacity:0;animation:lvAbA 1.5s linear}
+#clx .kraftAb{display:block;width:fit-content;margin:9px auto 0;padding:5px 12px;border-radius:99px;background:#3a1518;box-shadow:inset 0 0 0 1px #ff7a6a66;color:#ffd9d2;animation:kraftAb .5s 1.5s cubic-bezier(.3,1.5,.5,1) backwards}#clx .kraftAb b{color:#ff9a8a}
+@keyframes lvAbN{from{color:transparent}40%{color:#ff8a7a;transform:translateY(-4px)}}@keyframes lvAbA{0%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(7px)}}@keyframes kraftAb{from{opacity:0;transform:scale(.7)}}
 @keyframes evFoil{0%,100%{background-position:100% 0}50%{background-position:0 0}}
 #clx .evEm{display:grid;place-items:center;height:100%;font-size:84px;border-radius:inherit;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--ec) 45%,#120e18),#0b080e 85%)}
 /* Sachen statt Karten: Boosterpack, Kartenrückseite im Portal, Kristall, Beeren am Ast */
@@ -1826,6 +1830,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=907"></script>
+<script src="app.js?v=909"></script>
 </body>
 </html>
