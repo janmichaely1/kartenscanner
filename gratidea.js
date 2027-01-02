@@ -1,20 +1,22 @@
-/* Gratidea-Blume mit Shaymin (Jan, 02.01.2027), Event in Sinnoh (Region 4): Man trägt die Blume durch die nächsten 5 Kämpfe. Für jedes eigene besiegte Pokémon verliert sie ein Blütenblatt.
+/* Gratidea-Blume mit Shaymin (Jan, 02.01.2027), Event in Sinnoh (Region 4): Man trägt die Blume durch 20 bis 30 Kämpfe, der Zufall lost aus, wie viele (Jan). Je 5 besiegte eigene Pokémon verliert sie ein Blütenblatt.
    Ist danach noch eins übrig, kommt Shaymin, sonst bleiben Beeren. Oben die Regeln (cardlocke.js ruft sie auf), unten die Anzeige (app.js ruft sie auf).
-   run.grat = { b: Blütenblätter, k: Kämpfe, die schon vorbei sind } · run.gratHab: Shaymin war in diesem Run schon da */
+   run.grat = { b: Blütenblätter, k: Kämpfe, die schon vorbei sind, n: Kämpfe insgesamt, ko: Besiegte } · run.gratHab: Shaymin war in diesem Run schon da */
 (function (root) {
   'use strict';
-  // Werte von Claude: 6 Blätter wie auf der Karte von Shaymin. Nach den gemessenen Teams aus Johto und Hoenn (rund 1,2 eigene K.o. je normalem Kampf) bleibt in etwa der Hälfte der Fälle eins übrig
-  const AB = 4, PCT = 5, BLATT = 6, KAEMPFE = 5, SHINY = 0.8; // ab Region, Anteil an den Events (zusätzlich zu den 100 der Region), schillernd wie bei Jirachi, sonst Animatic
+  // 6 Blätter wie auf der Karte von Shaymin (Claude). Die gemessenen Teams aus Johto und Hoenn verlieren rund 1,2 Pokémon je Kampf, in 20 bis 30 Kämpfen also rund 30: Mit 5 je Blatt bleibt in etwa der Hälfte der Fälle eins übrig
+  const AB = 4, PCT = 5, BLATT = 6, KAEMPFE = [20, 30], JE = 5; // ab Region, Anteil an den Events (zusätzlich zu den 100 der Region), Blätter, Kämpfe (Jan), so viele Besiegte kosten ein Blatt
   const T = 'https://assets.tcgdex.net/de/', karte = (id, path, name, en, hp, dmg, atk, atkEn, rarEn, stars, ex) => ({ id, name, en, img: T + path + '/low.webp', type: 'Grass', hp, dmg, atk, atkEn, retreat: 1, weak: ['Fire'], resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars, ex });
   const KARTEN = [ // der Reihe nach, was man noch nicht hat
     karte('sv10-185', 'sv/sv10/185', 'Shaymin', 'Shaymin', 80, 30, 'Schmetterkick', 'Smash Kick', 'Illustration rare', 1, false),
     karte('swsh9-152', 'swsh/swsh9/152', 'Shaymin V', 'Shaymin V', 190, 60, 'Rachestoß', 'Revenge Blast', 'Ultra Rare', 0, true)
   ];
   const pct = run => run && (run.region || 1) >= AB && !run.grat && !run.gratHab ? PCT : 0;
-  const nimm = run => { if (!run.event || run.event.type !== 'gratidea' || run.event.leg || run.event.da) return false; run.grat = { b: BLATT, k: 0 }; return true; };
-  const reif = run => !!run.grat && (run.grat.b <= 0 || run.grat.k >= KAEMPFE); // verblüht oder durch: gleich kommt das Ergebnis
-  const fall = (run, ko) => { if (!run.grat || reif(run)) return 0; const n = Math.min(run.grat.b, Math.max(0, ko | 0)); run.grat.b -= n; return n; };
-  const kampf = (run, ko) => { if (!run.grat || reif(run)) return null; const weg = fall(run, ko); run.grat.k++; return { weg, b: run.grat.b, rest: KAEMPFE - run.grat.k }; }; // jeder Kampf zählt, auch gegen Arenaleiter, Rivalen und Begegnungen
+  const los = (e, rnd) => e.n || (e.n = KAEMPFE[0] + Math.floor(rnd() * (KAEMPFE[1] - KAEMPFE[0] + 1))), rest = run => run.grat.n - run.grat.k; // steht schon fest, wenn man die Blume findet
+  const nimm = (run, rnd = Math.random) => { if (!run.event || run.event.type !== 'gratidea' || run.event.leg || run.event.da) return false; run.grat = { b: BLATT, k: 0, n: los(run.event, rnd), ko: 0 }; return true; };
+  const reif = run => !!run.grat && (run.grat.b <= 0 || rest(run) <= 0); // verblüht oder durch: gleich kommt das Ergebnis
+  const blattN = ko => Math.max(0, BLATT - Math.floor(ko / JE));
+  const fall = (run, ko) => { if (!run.grat || reif(run)) return 0; const g = run.grat, alt = g.b; g.ko += Math.max(0, ko | 0); g.b = blattN(g.ko); return alt - g.b; };
+  const kampf = (run, ko) => { if (!run.grat || reif(run)) return null; const weg = fall(run, ko); run.grat.k++; return { weg, b: run.grat.b, rest: rest(run) }; }; // jeder Kampf zählt, auch gegen Arenaleiter, Rivalen und Begegnungen
   const ende = run => { const b = run.grat.b; delete run.grat; return b > 0 ? { type: 'gratidea', da: true, b } : { type: 'berries', hain: true, grat: true }; }; // hain: die Beeren hängen nicht an einem Baum
   // Eigene Pokémon, die in diesem Kampf besiegt sind. Kopien zählen nicht, und wen die Nachttrage geholt hat, auch nicht
   const ko = sm => new Set([...sm.alive(), ...sm.ko].filter(f => f.team === 'p' && !f.alive && !f.carried && !f.kopieVon)).size;
@@ -34,24 +36,25 @@
 
   // ---------- Anzeige im Spiel ----------
   let A = null; const mit = x => { A = x; }; // Helfer aus app.js
-  const stand = r => { const sm = A.sim(); return sm && !reif(r) ? Math.max(0, r.grat.b - ko(sm)) : r.grat.b; }; // im Kampf fallen die Blätter sofort
+  const stand = r => { const sm = A.sim(); return sm && !reif(r) ? blattN(r.grat.ko + ko(sm)) : r.grat.b; }; // im Kampf fallen die Blätter sofort
+  const bisFall = r => { const sm = A.sim(), k = r.grat.ko + (sm && !reif(r) ? ko(sm) : 0); return JE - k % JE; }; // so viele, bis das nächste Blatt fällt
   const blaetter = n => n + (n === 1 ? ' Blütenblatt' : ' Blütenblätter'), kaempfe = n => n + (n === 1 ? ' Kampf' : ' Kämpfe');
   function draw() { if (!A) return; // kleine Blume links unter dem Team, daneben die Kämpfe, die noch fehlen
     const r = A.run(), el = document.getElementById('clGrat'), an = !!r && r.phase !== 'over' && !!r.grat; if (el.hidden === an) { el.hidden = !an; A.clLayoutSoon(); } if (!an) { delete el.dataset.k; return; }
-    const n = stand(r), rest = KAEMPFE - r.grat.k, alt = el.dataset.k && +el.dataset.k.split('/')[0], key = n + '/' + rest; if (el.dataset.k === key) return; el.dataset.k = key;
-    el.innerHTML = svg(n) + '<b>' + rest + '</b>'; el.setAttribute('aria-label', 'Gratidea: ' + blaetter(n) + ', noch ' + kaempfe(rest) + '. Anzeigen');
+    const n = stand(r), zahl = rest(r), alt = el.dataset.k && +el.dataset.k.split('/')[0], key = n + '/' + zahl; if (el.dataset.k === key) return; el.dataset.k = key;
+    el.innerHTML = svg(n) + '<b>' + zahl + '</b>'; el.setAttribute('aria-label', 'Gratidea: ' + blaetter(n) + ', noch ' + kaempfe(zahl) + '. Anzeigen');
     if (alt > n && !matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = n; i < alt; i++) { const f = document.createElement('i'); f.style.setProperty('--w', (i - n) * 0.15 + 's'); el.append(f); f.addEventListener('animationend', () => f.remove()); }
   }
-  const info = r => { if (!r?.grat) return '<h3>Keine Gratidea</h3>'; const n = stand(r), rest = KAEMPFE - r.grat.k; return '<h3>Gratidea</h3><div class="grGr">' + svg(n, true) + '</div><p class="grZ"><b>' + blaetter(n) + '</b>' + (rest ? 'Noch ' + kaempfe(rest) : '') + '</p><p class="muted" style="text-align:center">' + (n ? 'Jedes besiegte eigene Pokémon kostet ein Blütenblatt.' : 'Sie ist verblüht.') + '</p>'; };
+  const info = r => { if (!r?.grat) return '<h3>Keine Gratidea</h3>'; const n = stand(r), zahl = rest(r); return '<h3>Gratidea</h3><div class="grGr">' + svg(n, true) + '</div><p class="grZ"><b>' + blaetter(n) + '</b>' + 'Noch ' + kaempfe(zahl) + '</p><p class="muted" style="text-align:center">' + (n ? 'Noch ' + bisFall(r) + (bisFall(r) === 1 ? ' besiegtes eigenes' : ' besiegte eigene') + ' Pokémon, dann fällt das nächste.' : 'Sie ist verblüht.') + '</p>'; };
   const zeile = q => !q ? '' : '<br>🌸 Gratidea: ' + (q.b <= 0 ? 'verblüht.' : (q.weg ? '−' + q.weg + ', noch ' : 'noch ') + blaetter(q.b) + (q.rest ? ', ' + kaempfe(q.rest) + ' übrig.' : '. Geschafft!'));
   function szene(s, r, P, e) {
     const no = (t, id = 'clNo') => '<button id="' + id + '">' + t + '</button>';
-    if (!e.da) return A.clEvScene('gratidea', '#f58aa8', '<div class="evEiB grB">' + svg(BLATT, true) + '</div>', 'Eine Gratidea', 'Trag sie durch <b>' + KAEMPFE + ' Kämpfe</b>.', 'Jedes besiegte eigene Pokémon kostet eins ihrer ' + BLATT + ' Blütenblätter. Bleibt eins übrig, kommt Shaymin.', '<button class="pri" id="clGrJa">Mitnehmen</button>' + A.clEvBtns(no('Stehen lassen')));
+    if (!e.da) { los(e, Math.random); return A.clEvScene('gratidea', '#f58aa8', '<div class="evEiB grB">' + svg(BLATT, true) + '</div>', 'Eine Gratidea', 'Trag sie durch <b>' + e.n + ' Kämpfe</b>.', 'Je ' + JE + ' besiegte eigene Pokémon fällt eins ihrer ' + BLATT + ' Blütenblätter. Bleibt eins übrig, kommt Shaymin.', '<button class="pri" id="clGrJa">Mitnehmen</button>' + A.clEvBtns(no('Stehen lassen'))); }
     if (!e.leg) { Cardlocke.gratLeg(r, Math.random); A.save(); P = A.clPoolMap(s); }
     const o = e.leg, c = P[o.id] || r.gast[o.id];
     return A.clEvScene('gratidea', '#8fe08a', A.clEvFig(A.clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), 'Shaymin dankt dir!', 'Mysteriös, <b>Level ' + o.level + '</b>', A.esc(A.typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + A.clAniTxt('sm') : '') + '<br>' + (e.b === 1 ? 'Ein Blütenblatt war noch übrig.' : e.b + ' Blütenblätter waren noch übrig.'),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + A.clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Ziehen lassen')), 'gratideaDa');
   }
-  const api = { mit, AB, PCT, BLATT, KAEMPFE, SHINY, KARTEN, pct, nimm, reif, fall, kampf, ende, ko, svg, draw, info, zeile, szene };
+  const api = { mit, AB, PCT, BLATT, KAEMPFE, JE, KARTEN, pct, los, rest, nimm, reif, fall, kampf, ende, ko, svg, draw, info, zeile, szene };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Gratidea = api;
 })(typeof self !== 'undefined' ? self : this);
