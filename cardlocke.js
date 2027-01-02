@@ -44,7 +44,7 @@
   // Eine Karte aus L ziehen, jede so oft wie bei der Kartenwahl (Händler, Wundertausch, auch der am Glücksautomaten; bis v895 zählte dort nur Classic Collection und RGB-Mew; Jan, 01.01.2027)
   // Die Skills für legendäre und epische Karten zählen mit (seltenMul), auch alles, was später dazukommt
   const pickSelten = (L, rnd, run) => { const g = seltenMul(run), w = c => (g[rarTier(c.rarEn || c.rar)] || 1) * cardChance(c); let x = rnd() * L.reduce((a, c) => a + w(c), 0), i = 0; while (i < L.length - 1 && (x -= w(L[i])) >= 0) i++; return L[i]; };
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.02, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.15, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 7, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
@@ -69,8 +69,8 @@
   }
   // Pause (Wunsch des Nutzers): Was gerade kam, kommt in den nächsten 5 gewonnenen Stufen nicht wieder. 'duel' = Rivale und Arenaleiter zusammen.
   // Gezählt werden Siege, nicht die Stufe: Die fällt nach einer Niederlage zurück
-  const REST = 5;
-  const resting = (run, k) => { const w = (run.seen || {})[k]; return w != null && run.wins - w <= REST; };
+  const REST = 5, REST_DUEL = 4; // REST_DUEL: nach Arenaleiter oder Rivale (Jan, 02.01.2027; davor 5)
+  const resting = (run, k) => { const w = (run.seen || {})[k]; return w != null && run.wins - w <= (k === 'duel' ? REST_DUEL : REST); };
   const markSeen = (run, k) => { (run.seen = run.seen || {})[k] = run.wins; };
   // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
@@ -939,7 +939,7 @@
     add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, N)); add(C.extra); // aus: zufällige aus so vielen der stärksten
     return [...(A ? [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }] : []), ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
-  function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
+  function gymMon(run, x, rnd) { const mv = rnd() < (regionVon(run) === 2 ? 0 : GYM_MOVE2) /* Johto: zweiAtk sorgt für genau die Hälfte */ ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
     const g = run.gym, G = GYMS2[g.who], [lo, hi] = gymFenster(run), fest = x => G.pair.some(f => f(x));
@@ -966,6 +966,19 @@
     const [lo, hi] = gymFenster(run), out = [], da = new Set();
     for (const l of listen) for (const x of out.length < n ? pickIn(l, lo, hi, n - out.length, rnd, da) : []) { out.push(x); da.add(x.id); }
     return out;
+  }
+  // In Johto hat die Hälfte der Pokémon (aufgerundet) von Rivalen (auch Elite-Rivalen), Arenaleitern und Champions zwei Attacken, ab Hoenn alle. Die Top 4 haben immer zwei (Jan, 02.01.2027). Kanto und Geister bleiben, wie sie sind.
+  // Wer schon zwei hat, behält sie. Mew hat weiter nur Metronom, Arceus und LEGENDE-Karten haben von selbst zwei (fixedMoves)
+  function zweiAtk(run, cards, team, tr, rnd) {
+    const reg = regionVon(run); if (reg < 2) return team;
+    const karte = e => cards.find(x => x.id === e.id), zwei = (e, i) => { const c = karte(e); return (e.moves || []).length > 1 /* null = eigene Attacke */ || !!c && (B.isArceus(c) || !!c.duo || !!trainerMods({ trainer: tr, team }, c, i).second); }; // Mew zählt als eine
+    const frei = team.map((_, i) => i).filter(i => karte(team[i]) && !zwei(team[i], i) && !isMew(karte(team[i]))), fehlt = reg > 2 ? frei.length : Math.max(0, Math.ceil(team.length / 2) - team.filter(zwei).length), dran = new Set(mix(frei, rnd).slice(0, fehlt));
+    return team.map((e, i) => {
+      if (!dran.has(i)) return e; const c = karte(e);
+      const md = trainerMods({ trainer: tr, team }, c, i);
+      const da = (e.moves || [])[0] || null, fest = md.ownMv && B.moveNamed(md.ownMv), mv = animaticMove(c, rnd, run, [da, fest].filter(Boolean)); // fest: Biankas Miltank kann Walzer
+      return mv ? { ...e, moves: [da, mv] } : e;
+    });
   }
   // Items der Gegner (Jan, 29.12.2026): Rivalen, Arenaleiter, Top 4 und Champion. Je im Run besiegtem Champion trägt ein Pokémon mehr eins, höchstens 6. Nicht: normale Gegner, Elite-Gegner, Team Rocket
   // Welche Pokémon, lost der Zufall. Jedes Item höchstens einmal je Team und nur, wenn es dem Träger etwas bringt
@@ -1000,7 +1013,7 @@
   function gymTeam(run, ranked, rnd) {
     ranked = ohneRgb(ranked);
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    const f = ligaMild(ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+    const f = ligaMild(ranked), alle = [...ranked, ...champCards(run)], tr = foeTrainer({ gym: g }), team = giveFoeItems(run, alle, zweiAtk(run, alle, gymMons(run, ranked, rnd), tr, rnd), tr, rnd);
     if (g.type && team.length && team.length < g.n) { g.n = team.length; g.pick = (g.pick || []).slice(0, g.n); } // weniger passende Pokémon als geplant: auch der Spieler wählt weniger
     return g.team = f < 1 ? team.map(e => ({ ...e, dmgMul: f * (e.dmgMul || 1) })) : team;
   }
@@ -1029,7 +1042,7 @@
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
-  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
+  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(stage), Math.ceil(stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
   // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)
   const kosNeeded = (level, shiny) => { const l = Math.max(1, level || 1); return 3 + l + Math.floor(l / 10) - (shiny ? Math.floor((4 + l) * 0.2 + 1e-9) : 0); };
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
@@ -1146,7 +1159,7 @@
   }
   const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + (neutral(run, 'Ne2') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // mit einem Skill 15 %, mit beiden 20 % Grundchance. v845: 10 % plus 20 % pro Stufe ohne Event (Wunsch von Jan, 1.1.2027; ab v823 15 % plus 15 %, ab v579 13 % plus 11 %, davor 10 % plus 10 %); nach Event zurück auf 10 %
   const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
-  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 2 % plus 1,5 % pro Stufe ohne Arenaleiter (Jan, 01.01.2027; davor 1,1 % plus 1,1 %), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 111 (90 bis 133), Champion auf 177
+  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 15 % plus 1,5 % pro Stufe ohne Arenaleiter, frühestens auf Stufe 7 (Jan, 02.01.2027; davor 2 % und Stufe 9), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 75 (60 bis 90), Champion auf 120
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random); if (run.geist) run.geistW = run.wins;
     run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
@@ -1236,7 +1249,7 @@
     delete run.zerr; return { id: z.m.id, bank };
   }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
-  const rivalTeam = (run, ranked, tr, rnd) => giveFoeItems(run, [...ranked, ...trainerCards(tr)], giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd);
+  const rivalTeam = (run, ranked, tr, rnd) => { const alle = [...ranked, ...trainerCards(tr)]; return giveFoeItems(run, alle, zweiAtk(run, alle, giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd), tr, rnd); };
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
