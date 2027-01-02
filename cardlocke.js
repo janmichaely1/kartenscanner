@@ -42,7 +42,7 @@
   // Eine Karte aus L ziehen, jede so oft wie bei der Kartenwahl (Händler, Wundertausch, auch der am Glücksautomaten; bis v895 zählte dort nur Classic Collection und RGB-Mew; Jan, 01.01.2027)
   // Die Skills für legendäre und epische Karten zählen mit (seltenMul), auch alles, was später dazukommt
   const pickSelten = (L, rnd, run) => { const g = seltenMul(run), w = c => (g[rarTier(c.rarEn || c.rar)] || 1) * cardChance(c); let x = rnd() * L.reduce((a, c) => a + w(c), 0), i = 0; while (i < L.length - 1 && (x -= w(L[i])) >= 0) i++; return L[i]; };
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.02, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.15, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 7, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
@@ -1027,7 +1027,7 @@
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
-  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
+  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(stage), Math.ceil(stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
   // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)
   const kosNeeded = (level, shiny) => { const l = Math.max(1, level || 1); return 3 + l + Math.floor(l / 10) - (shiny ? Math.floor((4 + l) * 0.2 + 1e-9) : 0); };
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
@@ -1144,7 +1144,7 @@
   }
   const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + (neutral(run, 'Ne2') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // mit einem Skill 15 %, mit beiden 20 % Grundchance. v845: 10 % plus 20 % pro Stufe ohne Event (Wunsch von Jan, 1.1.2027; ab v823 15 % plus 15 %, ab v579 13 % plus 11 %, davor 10 % plus 10 %); nach Event zurück auf 10 %
   const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
-  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 2 % plus 1,5 % pro Stufe ohne Arenaleiter (Jan, 01.01.2027; davor 1,1 % plus 1,1 %), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 111 (90 bis 133), Champion auf 177
+  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 15 % plus 1,5 % pro Stufe ohne Arenaleiter, frühestens auf Stufe 7 (Jan, 02.01.2027; davor 2 % und Stufe 9), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 81 (66 bis 98), Champion auf 131
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random); if (run.geist) run.geistW = run.wins;
     run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
