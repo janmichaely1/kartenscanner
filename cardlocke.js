@@ -67,8 +67,8 @@
   }
   // Pause (Wunsch des Nutzers): Was gerade kam, kommt in den nächsten 5 gewonnenen Stufen nicht wieder. 'duel' = Rivale und Arenaleiter zusammen.
   // Gezählt werden Siege, nicht die Stufe: Die fällt nach einer Niederlage zurück
-  const REST = 5;
-  const resting = (run, k) => { const w = (run.seen || {})[k]; return w != null && run.wins - w <= REST; };
+  const REST = 5, REST_DUEL = 4; // REST_DUEL: nach Arenaleiter oder Rivale (Jan, 02.01.2027; davor 5)
+  const resting = (run, k) => { const w = (run.seen || {})[k]; return w != null && run.wins - w <= (k === 'duel' ? REST_DUEL : REST); };
   const markSeen = (run, k) => { (run.seen = run.seen || {})[k] = run.wins; };
   // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
@@ -1144,7 +1144,7 @@
   }
   const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + (neutral(run, 'Ne2') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // mit einem Skill 15 %, mit beiden 20 % Grundchance. v845: 10 % plus 20 % pro Stufe ohne Event (Wunsch von Jan, 1.1.2027; ab v823 15 % plus 15 %, ab v579 13 % plus 11 %, davor 10 % plus 10 %); nach Event zurück auf 10 %
   const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
-  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 15 % plus 1,5 % pro Stufe ohne Arenaleiter, frühestens auf Stufe 7 (Jan, 02.01.2027; davor 2 % und Stufe 9), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 81 (66 bis 98), Champion auf 131
+  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 15 % plus 1,5 % pro Stufe ohne Arenaleiter, frühestens auf Stufe 7 (Jan, 02.01.2027; davor 2 % und Stufe 9), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 75 (60 bis 90), Champion auf 120
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random); if (run.geist) run.geistW = run.wins;
     run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
