@@ -3606,12 +3606,12 @@ const clAlTafel = (e, cls, mehr) => '<div class="alW' + (cls ? ' ' + cls : '') +
 const clAlInfo = e => '<div class="alI"><canvas class="alV" role="img" aria-label="So sieht das fertige Bild aus"></canvas><div class="dgBar"><b>' + (e.k === 1 ? 'Noch 1 Zug' : 'Noch ' + e.k + ' Züge') + '</b><i style="--k:' + e.k / Alph.ZUEGE + '"></i></div><small>Links siehst du das fertige Bild.</small></div>';
 function clAlScene(e, art, next, no) {
   const c = '#d8b878', S = (h, t, key, sub, b, fx) => clEvScene('alph', c, h, t, key, sub, b, fx);
-  if (!e.b) return S(art(), 'Alph-Ruinen', 'An der Wand hängt ein <b>zerbrochenes Steinbild</b>.', 'Schieb es in ' + Alph.ZUEGE + ' Zügen zusammen. Jeder übrige Zug bringt 1 Stufe Bonus.', '<button class="pri" id="clAlGo">Versuchen</button>' + no('Weitergehen'));
+  if (!e.b) return S(art(), 'Alph-Ruinen', 'An der Wand hängt ein <b>zerbrochenes Steinbild</b>.', 'Schieb es in ' + Alph.ZUEGE + ' Zügen zusammen. Das bringt ' + Alph.BASIS + ' Stufen Bonus, jeder übrige Zug 1 Stufe mehr.', '<button class="pri" id="clAlGo">Versuchen</button>' + no('Weitergehen'));
   if (!e.ende) return S(clAlTafel(e), '', '', '', clAlInfo(e) + no('Weitergehen')).replace('class="evx"', 'class="evx alx"').replace('<h3></h3>', '');
   if (e.ende === 'zu') return S(clAlTafel(e), 'Die Ruinen bleiben still', 'Deine Züge sind aufgebraucht.', '', next).replace('class="evx"', 'class="evx alx"');
   if (e.wort) { const W = Alph.WORT[e.wort]; return clEvScene('alph', W.c, '<div class="alT">' + Alph.wort(e.wort) + '</div>', e.wort + '!', '<b>' + esc(W.d) + '</b>', 'Gilt für dein ganzes Team, ' + Alph.lang(e) + '.', next, 'alphOn'); }
   const F = [['A', -230, -190, -14], ['N', 215, -205, 12], ['?', -255, 70, -8], ['O', 245, 50, 10], ['!', 20, -250, 6], ['E', -130, 235, 9], ['Y', 165, 225, -12]];
-  return S(clAlTafel(e, 'fertig', '<div class="alF">' + F.map(([z, x, y, w], i) => '<i style="--i:' + i + ';--x:' + x + ';--y:' + y + ';--r:' + w + 'deg">' + Alph.ico(z) + '</i>').join('') + '</div>'), 'Die Icognito erwachen!', 'Such dir <b>ein Wort</b> aus.', (e.k ? 'Du hattest noch ' + (e.k === 1 ? '1 Zug' : e.k + ' Züge') + ' übrig.' : 'Mit dem letzten Zug geschafft!') + ' Es hilft deinem ganzen Team ' + Alph.lang(e) + '.',
+  return S(clAlTafel(e, 'fertig', '<div class="alF">' + F.map(([z, x, y, w], i) => '<i style="--i:' + i + ';--x:' + x + ';--y:' + y + ';--r:' + w + 'deg">' + Alph.ico(z) + '</i>').join('') + '</div>'), 'Die Icognito erwachen!', 'Such dir <b>ein Wort</b> aus.', (e.k ? Alph.BASIS + ' Stufen fürs Schaffen, ' + e.k + ' für ' + (e.k === 1 ? 'den übrigen Zug' : 'übrige Züge') + '.' : 'Mit dem letzten Zug geschafft!') + ' Es hilft deinem ganzen Team ' + Alph.lang(e) + '.',
     '<div class="alL">' + e.w.map(w => '<button data-alwort="' + w + '" style="--c:' + Alph.WORT[w].c + '">' + Alph.wort(w) + '<span><b>' + w + '</b><span>' + esc(Alph.WORT[w].d) + '</span></span></button>').join('') + '</div>', 'alphOn');
 }
 function clAlMal(e) { // Rahmen, Steine, Leuchten und Vorlage malen, einmal je Aufbau
@@ -3631,9 +3631,9 @@ function clAlZug(s, r, t) { // Stein t schieben, ohne das Bild neu aufzubauen
 // Steine reagieren schon beim Berühren, so gehen Tippen und Wischen. Der Klick danach zählt nur von Tastatur und KI (detail 0)
 $('clPop').addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-alph]'), r = cur?.cardlocke; if (b && !e.button && r?.event?.b && !r.event.ende) clAlZug(cur, r, +b.dataset.alph); });
 $('clPop').addEventListener('click', e => { if (e.detail && e.target.closest?.('[data-alph]')) { e.stopPropagation(); e.preventDefault(); } }, true);
-function clIcogDraw() { // Wörter der Icognito oben links: Buchstabe, Wort, Stufen übrig. Antippen erklärt die Wirkung (effekte.js)
+function clIcogDraw() { // Wörter der Icognito oben links: nur das Icognito und die Stufen übrig (Jan, 02.01.2027). Antippen nennt das Wort und erklärt die Wirkung (effekte.js)
   const r = cur?.cardlocke, L = r && r.phase !== 'over' && r.icog || [], el = $('clIcog'), key = L.map(q => q.w + q.n).join(); if (el.dataset.k === key) return; const alt = el.dataset.k; el.dataset.k = key; if (el.hidden !== !L.length) { el.hidden = !L.length; clLayoutSoon(); }
-  el.innerHTML = L.map(q => { const W = Alph.WORT[q.w], n = q.n + (q.n > 1 ? ' Stufen' : ' Stufe'); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + W.c + '" data-effn="' + q.w + '" data-effd="' + esc(W.d + ' für dein ganzes Team. Noch ' + n + '.') + '" data-effc="' + W.c + '" aria-label="' + q.w + ': ' + esc(W.d) + ', noch ' + n + '">' + Alph.ico(q.w[0]) + '<span>' + q.w + '</span><em>' + q.n + '</em></button>'; }).join('');
+  el.innerHTML = L.map(q => { const W = Alph.WORT[q.w], n = q.n + (q.n > 1 ? ' Stufen' : ' Stufe'); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + W.c + '" data-effn="' + q.w + '" data-effd="' + esc(W.d + ' für dein ganzes Team. Noch ' + n + '.') + '" data-effc="' + W.c + '" aria-label="' + q.w + ': ' + esc(W.d) + ', noch ' + n + '">' + Alph.ico(q.w[0]) + '<em>' + q.n + '</em></button>'; }).join('');
 }
 // Aufträge (auftrag.js): Pergamentblätter auf dem Schreibtisch von Zelestis (Team Galaktik, Hisui)
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
