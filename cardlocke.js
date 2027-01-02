@@ -20,7 +20,7 @@
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const AG = typeof module !== 'undefined' && module.exports ? require('./angeln.js') : root.Angeln; // Barschwa angeln: Regeln und Karten
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
-  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
+  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 6, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.12 / 0.33, 0.015 / 0.075]; // Art Rare deutlich seltener (mal Lila 0,33 = 12 %), Super Art Rare noch viel seltener (mal Gold 0,075 = 1,5 %, bis v855 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.33, 0.075]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (bis v855 lila 40 %, gold 15 %; v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
   const EX_CHANCE = 0.4; // bis v855 60 %. v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
@@ -565,8 +565,8 @@
     if (rgb.length) list.rgb = rgb.map(c => { const power = rankPower(c); return { ...c, power, rank: n ? list.filter(x => x.power < power).length / n : 0 }; });
     return list;
   }
-  // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
-  const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
+  // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf. Erst ab der vierten Region (Sinnoh) sechs, mehr werden es nie (Jan, 02.01.2027, vorher ab Stufe 100 sechs und alle 100 Stufen einer mehr). Gilt auch für Arenaleiter, Rivalen und Elite-Rivalen
+  const FOES_6 = 4, foeCap = run => regionVon(run) < FOES_6 ? MAX_TEAM : MAX_FOES;
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
   const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026; in Kanto seit v868 wieder wie davor, siehe KANTO_LV) · // Gegner 40 % langsamer, Angebote halb so schnell
   // Kartenvorkommen (v463, Wunsch des Nutzers): Ab Stufe 20 kommen stärkere Karten 30 % langsamer dazu, ab Stufe 50 um 50 % langsamer.
@@ -597,7 +597,7 @@
   }
   function curve(s, run) {
     const hi = clamp01(CFG.e0 + CFG.es * (cardStage(s) - 1));
-    return { n: Math.min(Math.ceil(s / 2), foeCap(s)), lo: Math.max(0, hi - CFG.span), hi, lvl: foeLevel(s, run) };
+    return { n: Math.min(Math.ceil(s / 2), foeCap(run)), lo: Math.max(0, hi - CFG.span), hi, lvl: foeLevel(s, run) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
   // Ab welcher Kartenstufe (cardStage) Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer.
@@ -854,7 +854,7 @@
     const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), ok = gymPasst(run, ranked, ranked), fit = neu.filter(t => ok.some(c => c.type === t) || ok.some(c => echt(c, spielTyp(t)))), types = fit.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist · fit: hat Pokémon, die zur Stufe passen
     const leiter = t => [t, ...Object.keys(GYMS2).filter(k => GYMS2[k].type === t)], z = t => Math.min(...leiter(t).map(k => oft(run.leiter, k))), W = types.length ? types : fit.length ? fit : neu, min = Math.min(...W.map(z));
     const type = pickOne(W.filter(t => z(t) === min), rnd), w = pickOne(leiter(type).filter(k => oft(run.leiter, k) === min), rnd), who = w !== type && w; // alle Leiter eines Typs gleich oft
-    return run.gym = { type, ...(who ? { who } : {}), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
+    return run.gym = { type, ...(who ? { who } : {}), n: gymSize(run, rnd), pick: [] }; // zufällige Anzahl Pokémon
   }
   // Arenaleiter sind freiwillig (Jan, 31.12.2026): Auslassen kostet nichts, danach kommt der normale Kampf der Stufe. Top 4 und Champion bleiben Pflicht
   const gymFrei = run => !!(run.gym && run.gym.type && run.phase === 'fight' && !run.geist && !run.rival && !run.rocket);
@@ -1044,7 +1044,7 @@
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
-  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(stage), Math.ceil(stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
+  const gymSize = (run, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(run), Math.ceil(run.stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
   // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)
   const kosNeeded = (level, shiny) => { const l = Math.max(1, level || 1); return 3 + l + Math.floor(l / 10) - (shiny ? Math.floor((4 + l) * 0.2 + 1e-9) : 0); };
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
@@ -1257,7 +1257,7 @@
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
-    const E = ELITE_RIVALS[tr], c = curve(run.stage, run), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1)))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
+    const E = ELITE_RIVALS[tr], c = curve(run.stage, run), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.min(foeCap(run), Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1))))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
       nm = x => (x.en || x.name || ''), kind = x => B.speciesKey(nm(x)), got = [];
     const eigen = ranked.filter(x => E.ace.test(nm(x))), A = pickOne(eigen.length ? eigen : E.extra, rnd), fest = E.aceMove && B.moveNamed(E.aceMove);
     let moves = null;
@@ -1276,7 +1276,7 @@
   }
   function rivalMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
-    const c = curve(run.stage, run), lv = c.lvl + 1, top = Math.min(GYM_MAX, foeCap(run.stage)), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
+    const c = curve(run.stage, run), lv = c.lvl + 1, top = foeCap(run), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
     const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
     const pick = (list, k, up, rep) => pickIn(list, clamp01(c.lo + up), clamp01(c.hi + up), k, rnd, null, rep, null, run.stage, GATE_FOE);
     const T = TRAINERS[tr];
