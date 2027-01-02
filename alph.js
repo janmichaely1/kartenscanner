@@ -4,7 +4,7 @@
 // run.icog = [{ w: Wort, n: Stufen übrig }]
 (function (root) {
   'use strict';
-  const N = 3, FELDER = N * N, LUECKE = FELDER - 1, MISCH = 10, ZUEGE = 30, BASIS = 5, WAHL = 3;
+  const N = 3, FELDER = N * N, LUECKE = FELDER - 1, MISCH = 10, ZUEGE = 40, BASIS = 5, WAHL = 3;
   const MOTIVE = ['kabuto', 'amonitas', 'aerodactyl', 'hooh'];
   // mods: Werte wie in trainerMods (cardlocke.js), xp: Erfahrung
   const WORT = {
