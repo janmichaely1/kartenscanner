@@ -117,6 +117,7 @@
       if (b.j == null) return { sel: '[data-lrn="-1"]', txt: nm + ' lernt ' + mn + ' nicht', why: 'Mit den alten Attacken schneidet das Team in den Probekämpfen besser ab.' };
       return { sel: '[data-lrn="' + (b.i == null ? 'add' : b.i) + '"]', txt: nm + ' lernt ' + mn + (b.i == null ? '' : ' statt ' + (CL.at(r, b.j).moves[b.i] ? move(CL.at(r, b.j).moves[b.i]) : 'der eigenen Attacke')), why: vergleich(b.q, b.n, 0) };
     }
+    if (r.taNeu) return { sel: '#clTaOk', txt: 'Nimmt die Beerentasche', why: '' };
     if (r.auf && r.auf.lohn) { // Auftrag geschafft: Level für das stärkste Pokémon
       if (r.auf.lohn.plan) { const z = CL.planZiel(r), L = alle(r).filter(l => CL.planOk(r, l[1])), T = L.filter(l => l[1] >= 0), t = (T.length ? T : L).reduce((a, b) => (b[0].level < a[0].level ? b : a)); return { sel: '[data-aufp="' + t[1] + '"]', txt: name(x, t[0].id) + ' steigt auf Level ' + z, why: 'Der Trainingsplan bringt ihm die meisten Level.' }; }
       if (!(r.auf.lohn.bon > 0)) return { sel: '#clAufOk', txt: 'Nimmt den Lohn für den Auftrag', why: '' };
@@ -145,6 +146,7 @@
     if (!voll && bk.length) return { sel: '[data-frombank="0"]', open: { k: 'bank' }, txt: 'Holt ' + name(x, bk[0].id) + ' aus dem Pokéball ins Team', why: 'Im Team ist noch Platz.' };
     for (const [m, j] of alle(r)) for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && P[m.id] && P[m.id].type === t && CL.stoneTargets(r, j, P).length) // Stein einsetzen
       return { sel: '[data-stone="' + t + ':' + j + '"]', open: { k: 'bag' }, txt: 'Entwickelt ' + name(x, m.id) + ' mit dem ' + CL.STONES[t], why: 'Die nächste Entwicklungsstufe hat fast immer mehr KP und Schaden.' };
+    for (const [i, k] of (r.beeren || []).entries()) { const t = r.team.findIndex((m, j) => !CL.heldFor(r, j, k) && CL.canGive(r, j, k)); if (t >= 0 && CL.canMove(r)) return { sel: '[data-tagib="' + t + '"]', open: { k: 'beeren', ta: i }, txt: 'Gibt ' + name(x, r.team[t].id) + ' die ' + CL.ITEMS[k].n + ' aus der Beerentasche', why: 'Der Beerenplatz ist leer.' }; }
     const du = CL.duel(r), art = r.geist ? 'geist' : r.rival ? 'rival' : r.rocket ? 'rocket' : r.gym ? 'gym' : r.elite ? 'elite' : null, st = r.stage + ':' + r.wins + ':' + r.losses;
     if (!du && voll && bk.length && plan.tausch !== st) { // stärkere Karte im Pokéball?
       plan.tausch = st; const T = await sortiert(x, alle(r)), b = T.find(t => t.j < 0), w = [...T].reverse().find(t => t.j >= 0);
@@ -243,7 +245,7 @@
       if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.lang(e) + '.' }; }
       const i = AL.rat(e); return i == null ? null : { sel: '[data-alph="' + e.b[i] + '"]', txt: 'Schiebt das Steinbild zusammen', why: '', quick: true };
     }
-    if (e.type === 'apri') { const b = !e.ende && CL.apriBeeren(r)[0]; return b ? { sel: '[data-apri="' + b.j + ':' + b.s + '"]', txt: 'Gibt dem Aprikoko-Hersteller eine Beere', why: 'Für ' + CL.APRI_N + ' Beeren gibt es die Beerentasche.', quick: !!e.gab } : e.ende ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Keine Beere mehr übrig.' }; }
+    if (e.type === 'apri') return { sel: '#clApJa', txt: 'Nimmt den Auftrag vom Aprikoko-Hersteller an', why: 'Dafür gibt es die Beerentasche.' };
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };
       if (e.ende && !(e.bon > 0)) return weiter;
@@ -287,7 +289,8 @@
       plan.ziel = { id: o.id, rel: w.j }; return ja(vergleich(q, 1, 0));
     }
     if (e.type === 'berries') { // stärkste Pokémon ohne Beere zuerst
-      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), bk = (e.berries || [])[e.sel || 0], frei = t => !CL.heldFor(r, t.j, bk), t = T.find(t => t.j >= 0 && frei(t)) || T.find(frei); if (!t && e.berries && CL.tascheFrei(r) > 0) return { sel: '[data-intasche]', txt: 'Steckt den Rest in die Beerentasche', why: 'Auf den Beerenplätzen ist nichts mehr frei.' }; if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
+      if (e.berries && e.berries.every((k, i) => (e.given || [])[i])) return weiter;
+      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), bk = (e.berries || [])[e.sel || 0], frei = t => !CL.heldFor(r, t.j, bk), t = T.find(t => t.j >= 0 && frei(t)) || T.find(frei); if (!t && e.berries && CL.tascheFrei(r) > 0) return { sel: '[data-intasche]', txt: 'Steckt die ' + CL.ITEMS[bk].n + ' in die Beerentasche', why: 'Auf den Beerenplätzen ist nichts mehr frei.' }; if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
       return { sel: '[data-beer="' + t.j + '"]', txt: 'Gibt ' + name(x, t.m.id) + ' ' + CL.ITEMS[e.berries[e.sel || 0]].n, why: 'Das stärkste Pokémon mit freiem Beerenplatz.', quick: (e.given || []).some(Boolean) };
     }
     if (e.type === 'trader') {
@@ -340,6 +343,7 @@
       if (e.type === 'find' && e.ende) return { ...weiter, txt: 'Steckt den Fund ein' };
       const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !CL.heldFor(r, t.j, k)); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
       const mit = (k, j) => { const R = clone(r); CL.putItem(CL.at(R, j), k, R); return { own: own(R, P) }; };
+      if (CL.apriPick(r)) return { sel: '[data-inauf]', txt: 'Legt die ' + CL.ITEMS[e.pick].n + ' in den Auftrag', why: 'Der Aprikoko-Hersteller braucht sie.' };
       if (e.pick) {
         const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(e.pick), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
         if ((e.rocket || e.found || e.type === 'find') && CL.heldFor(r, j, e.pick) && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: e.found === 'erbe' ? 'Wirft ' + CL.ITEMS[e.pick].n + ' weg' : 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
@@ -416,7 +420,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.beg && [r.beg.z, r.beg.raum, r.beg.auf, r.beg.T, r.beg.an], r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.t, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team, e.k, e.w, e.bon, e.ende, e.T, e.k != null && e.s, !!e.mons], r.auf, r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.beg && [r.beg.z, r.beg.raum, r.beg.auf, r.beg.T, r.beg.an], r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.t, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team, e.k, e.w, e.bon, e.ende, e.T, e.k != null && e.s, !!e.mons], r.auf, r.taNeu, r.beeren, r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
   const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
