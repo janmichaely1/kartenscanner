@@ -41,8 +41,9 @@
   // Neutrale Skills: jeder genau einmal, an einem zufälligen Skill der Ebenen 2 bis 5 (jede Ebene gleich oft). Sackgasse, zählt nicht als eigene Ebene (l ist nur der Ring in der Zeichnung). n: neutral
   function neutral(tree, seed, g = 1) {
     const R = rng(seed + 777767 * g), L = Object.keys(SK.NEUT).filter(k => (SK.NEUT[k].g || 1) === g); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+    const nah = (t, d) => [-1, 0, 1].some(q => tree[TYPES[(TYPES.indexOf(t) + q + TYPES.length) % TYPES.length]].some(n => n.n && SK.NEUT[n.s].fern && SK.NEUT[n.s].d === d)); // fern: Abstand zu gleichen Skills
     for (const s of L) {
-      const l = 2 + Math.floor(R() * 4), auf = l => TYPES.flatMap(t => tree[t].map((n, i) => [t, i])).filter(([t, i]) => { const n = tree[t][i]; return !n.n && n.l === l && !n.m && n.s !== 'Qm' && !n.k.some(j => tree[t][j].n); }), da = [l, 5, 4, 3, 2].map(auf).find(L => L.length) /* ganz selten ist auf der Ebene kein Platz mehr, dann eine andere */, [t, i] = da[Math.floor(R() * da.length)], N = tree[t], k = N[i].k;
+      const l = 2 + Math.floor(R() * 4), auf = l => TYPES.filter(t => !SK.NEUT[s].fern || !nah(t, SK.NEUT[s].d)).flatMap(t => tree[t].map((n, i) => [t, i])).filter(([t, i]) => { const n = tree[t][i]; return !n.n && n.l === l && !n.m && n.s !== 'Qm' && !n.k.some(j => tree[t][j].n); }), da = [l, 5, 4, 3, 2].map(auf).find(L => L.length) /* ganz selten ist auf der Ebene kein Platz mehr, dann eine andere */, [t, i] = da[Math.floor(R() * da.length)], N = tree[t], k = N[i].k;
       N.push({ p: i, l: l + 1, k: [], s, n: 1 }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1);
     }
     return tree;
@@ -94,8 +95,8 @@
     });
     return tree;
   }
-  // g: 3 kommt fast zum Schluss dazu, g: 4 und danach g: 5 als Allerletztes, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(neutral(aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed), seed, 4), seed, 5); };
+  // g: 3 kommt fast zum Schluss dazu, danach g: 4, g: 5 und g: 6 als Allerletztes, damit die Bäume laufender Runs sonst gleich bleiben
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(neutral(neutral(aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed), seed, 4), seed, 5), seed, 6); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau

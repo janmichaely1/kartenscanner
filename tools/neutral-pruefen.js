@@ -20,4 +20,9 @@ for (const [L, e, g] of [[[], 0.5, 0.1], [['Nlg'], 0.5, 0.15], [['Nlg', 'Nl2'], 
 const ep = (L, x = {}) => { const r = lauf(mit(...L), { phase: 'fight', stage: 5, wins: 4, team: [{ id: 'a', level: 30, ...x }, { id: 'b', level: 30 }] }); CL.afterWin(r, { ko: [], kills: { a: 2 }, xp: { a: 1 }, xpUp: () => 1 }, R); return [r.team[0].kp || 0, r.team[1].kp || 0]; };
 assert.deepEqual(ep([]), [3, 0]); assert.deepEqual(ep(['Nko']), [5, 0]); assert.deepEqual(ep(['Nko'], { animatic: true }), [10, 0]); assert.deepEqual(ep(['Nko'], { item: 'luckyegg' }), [7, 0]);
 { const r = lauf(mit('Nko')); CL.skipPick(r); assert.equal(r.team[0].kp, 1, 'Training bleibt bei 1'); }
+// Trainieren: je Skill +1 Erfahrung für Team und Pokéball, zusammen 5 statt 1. Glücks-Ei gibt dabei weiter nur 1 dazu. Die vier liegen nie im selben oder in benachbarten Zweigen
+{ const V = ['Ntr', 'Nt2', 'Nt3', 'Nt4'], tr = (L, x = {}) => { const r = lauf(mit(...L), { team: [{ id: 'a', level: 30, ...x }], bank: [{ id: 'b', level: 30 }] }); CL.skipPick(r); return [r.team[0].kp, r.bank[0].kp]; };
+  for (let k = 0; k <= 4; k++) { const L = V.slice(0, k); assert.deepEqual(tr(L), [1 + k, 1 + k]); assert.equal(CL.trainXp(lauf(mit(...L))), 1 + k); } for (const k of V) assert.deepEqual(tr([k]), [2, 2]);
+  assert.deepEqual(tr(V, { animatic: true }), [10, 5]); assert.deepEqual(tr(V, { item: 'luckyegg' }), [6, 5]);
+  for (let s = 1; s <= 300; s++) for (const v of [0, 1]) { const B = ST.build(s, v), W = V.map(k => { const t = ST.TYPES.map((t, i) => [i, B[t].filter(n => n.s === k).length]).filter(x => x[1]); assert(t.length === 1 && t[0][1] === 1, k + ' genau einmal'); return t[0][0]; }).sort((a, b) => a - b); W.forEach((a, i) => assert((W[(i + 1) % 4] - a + 11) % 11 >= 2, 'zu nah, Baum ' + s)); } }
 console.log('Alles richtig');
