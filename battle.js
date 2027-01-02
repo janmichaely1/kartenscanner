@@ -4192,6 +4192,7 @@
     }
     // Traumfresser: Karte versinkt in einer Schattenpfütze bzw. steigt wieder daraus auf
     drawSunk(f, t) {
+      if (f.sh && f.sh.hoch && FX()) return; // Zenitstürmer: attack-fx4.js malt die Karte über allem
       if (f.sh && f.sh.dig && FX() && FX().neuGrab) return FX().neuGrab(this, f, t); // Schaufler: gräbt sich ein
       const s = f.sh, X = Math.round(s ? s.x : f.x), Y = Math.round(s ? s.y : f.y), g = this.ctx, H = (f.elite ? 42 : 28) + 8, W2 = f.elite ? 30 : 20;
       const q = s ? Math.min(1, (t - s.t0) / 0.38) : 1 - Math.min(1, (t - f.riseT) / 0.5), k = q * q * (3 - 2 * q); // 0 = oben, 1 = ganz im Boden
@@ -4252,7 +4253,7 @@
     }
     // Eisspeer im Flug: langer Kristallspeer mit heller Spitze, dahinter Frostspur und Splitter
     iceSpear(s, t) { PT().iceSpear(this, s, t); }
-    drawCast(c, t) { if (c.def.arch === 'phantom') { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
+    drawCast(c, t) { if (c.def.arch === 'phantom' && !c.def.neu) { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) {
       const pe = o.kind === 'tree' && 'grow' in o && root.Pflanzen && root.Pflanzen.ready && root.Pflanzen; if (pe) return pe.tree(this.ctx, o.x, o.y, o.art || 0, Math.sin(t * 1.2 + o.x) * 0.018); // Bäume aus Urwald

@@ -3,27 +3,28 @@
    Hier: Karten, Regeln (regeln, eingehängt in cardlocke.js), Ablauf im Kampf (Streit, sim.streit), Zeichnen und Fenster. Arena: arena-urzeit.js. Zahlen von Claude, außer den 10 Stufen. */
 (function (root) {
   'use strict';
+  const NA = typeof module !== 'undefined' && module.exports ? require('./neue-attacken.js') : root.NeueAttacken; // Zenitstürmer
   const T = 'https://assets.tcgdex.net/de/xy/', karte = (id, kurz, type, hp, dmg, atk, atkEn, retreat, weak) => ({ id, name: kurz + ' EX', en: kurz + ' EX', kurz, img: T + id.replace('-', '/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [weak], resist: [], rarEn: 'Ultra Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: true });
   const SEITEN = {
-    groudon: { n: 'Groudon', wx: 'sun', mv: 'Vulkan', sk: 'Fu', en: 'Fire', up: 'marc', col: '#ff7a3c', x: 62, karte: karte('xy5-85', 'Groudon', 'Fighting', 180, 130, 'Riesiger Riss', 'Massive Rend', 4, 'Grass') },
-    kyogre: { n: 'Kyogre', wx: 'rain', mv: 'Tsunami', sk: 'Wu', en: 'Water', up: 'adrian', col: '#3c9cff', x: 154, karte: karte('xy5-54', 'Kyogre', 'Water', 180, 140, 'Gigantischer Strudel', 'Giant Whirlpool', 4, 'Grass') }
+    groudon: { n: 'Groudon', wx: 'sun', mv: 'Vulkan', sk: 'Fu', en: 'Fire', col: '#ff7a3c', x: 62, karte: karte('xy5-85', 'Groudon', 'Fighting', 180, 130, 'Riesiger Riss', 'Massive Rend', 4, 'Grass') },
+    kyogre: { n: 'Kyogre', wx: 'rain', mv: 'Tsunami', sk: 'Wu', en: 'Water', col: '#3c9cff', x: 154, karte: karte('xy5-54', 'Kyogre', 'Water', 180, 140, 'Gigantischer Strudel', 'Giant Whirlpool', 4, 'Grass') }
   };
   const RAY = karte('xy6-60', 'Rayquaza', 'Dragon', 180, 130, 'Drachenhieb', 'Dragon Strike', 2, 'Fairy'), andere = k => k === 'groudon' ? 'kyogre' : 'groudon';
-  const STUFEN = 10, HP_FREUND = 0.9, HP_FEIND = 3, SCHADEN = 0.35, RAY_P = 0.1, RAY_T = [7, 12]; // so viele gewonnene Stufen hält das Wetter (Liste) · KP-Faktoren der beiden · Schadensfaktor des Gegners · Chance auf Rayquaza und wann es kommt (Sekunden)
-  const MITTE = 206, WX_T = 8, TREU = 0.85, REIN = 0.9, RUF = 2.2, HOCH = 26; // Höhe der beiden im Bild · so oft wechselt das Wetter · Anteil der Zeit, in der der Gegner auf seinen Erzfeind zielt · Rayquaza: Anflug, Ruf, Flughöhe
+  const STUFEN = 10, HP_FREUND = 0.9, HP_FEIND = { groudon: 3.7, kyogre: 2.3 }, SCHADEN = 0.35, RAY_P = 0.1, RAY_T = [7, 12]; // so viele gewonnene Stufen hält das Wetter (Liste) · KP-Faktoren der beiden · Schadensfaktor des Gegners · Chance auf Rayquaza und wann es kommt (Sekunden)
+  const MITTE = 206, WX_T = 8, TREU = 0.85, REIN = 0.9, RUF = 1.2, AUS = 0.8, STOSS = 0.25, HOCH = 26; // Höhe der beiden im Bild · so oft wechselt das Wetter · Anteil der Zeit, in der der Gegner auf seinen Erzfeind zielt · Rayquaza: Anflug, Ruf, Ausklang nach der Böe, Anteil der max. KP, den Zenitstürmer den beiden abzieht (nie ganz), Flughöhe
 
   // ---------- Regeln des Runs. h: Helfer aus cardlocke.js ----------
   function regeln(h) {
-    const zug = S => ({ ...h.B.moveNamed(S.mv) }), wesen = (S, level, hpMul, dmgMul) => ({ id: S.karte.id, level, elite: true, hpMul, dmgMul, moves: [{ ...zug(S), up: S.up }, null] }); // im Kampf die großen Fassungen der Elite-Rivalen, dazu die eigene Attacke
+    const zug = S => ({ ...h.B.moveNamed(S.mv) }), wesen = (S, level, hpMul, dmgMul) => ({ id: S.karte.id, level, elite: true, hpMul, dmgMul, moves: [zug(S), null], sk: { [S.sk]: 1 } }); // im Kampf schon mit Armageddon und Sintflut (Jan, 02.01.2027)
     return {
       urzeitWahl(run, k, rnd) { // Seite gewählt: gleich der Kampf
         const e = run.event; if (!e || e.type !== 'urzeit' || e.lohn || !SEITEN[k] || !run.team.length) return null; const lv = h.eliteLevel(run), ray = rnd() < RAY_P ? { ray: RAY_T[0] + rnd() * (RAY_T[1] - RAY_T[0]) } : {};
-        run.event = null; run.phase = 'fight'; run.urzeit = 1; return run.beg = { art: 'urzeit', seite: k, ...ray, freund: wesen(SEITEN[k], lv, HP_FREUND, 1), team: [wesen(SEITEN[andere(k)], lv, HP_FEIND, SCHADEN)] };
+        run.event = null; run.phase = 'fight'; run.urzeit = 1; return run.beg = { art: 'urzeit', seite: k, ...ray, freund: wesen(SEITEN[k], lv, HP_FREUND, 1), team: [wesen(SEITEN[andere(k)], lv, HP_FEIND[andere(k)], SCHADEN)] };
       },
       urzeitWeg(run) { if (!run.event || run.event.type !== 'urzeit' || run.event.lohn) return false; run.urzeit = 1; h.endEvent(run); return true; }, // einmal je Run, auch wenn man weitergeht
       urzeitEnde(run, won, rnd, b) { // Wetter, Skill und, wenn es da war, Rayquaza
         if (!won) return null; const S = SEITEN[b.seite]; run.urWx = { k: S.wx, bis: run.wins + STUFEN }; let nach = null;
-        if (b.rayDa) { run.gast = { ...(run.gast || {}), [RAY.id]: RAY }; nach = { type: 'snatch', lati: 'rayquaza', from: RAY.kurz, leg: { id: RAY.id, level: Math.max(h.legendLevel(run.stage), h.newLevel(run)) + h.neuPlus(run), shiny: true } }; }
+        if (b.rayDa) { run.gast = { ...(run.gast || {}), [RAY.id]: RAY }; nach = { type: 'snatch', lati: 'rayquaza', from: RAY.kurz, leg: { id: RAY.id, level: Math.max(h.legendLevel(run.stage), h.newLevel(run)) + h.neuPlus(run), shiny: true, moves: [h.B.moveNamed('Zenitstürmer'), null] } }; }
         run.event = { type: 'urzeit', lohn: h.wachse(run, S.en, rnd) || 1, seite: b.seite, ...(nach ? { nach } : {}) }; return null;
       },
       urzeitLohn(run) { const e = run.event; if (!e || e.type !== 'urzeit' || !e.lohn) return null; h.endEvent(run); return e; } // Skill gesehen, weiter
@@ -47,19 +48,24 @@
       if (!this.feind.alive) return void (this.ende = 'p'); if (!this.freund.alive) return void (this.ende = 'e');
       if (S.limit && S.zeit >= S.limit && !this.da) { this.zeitUm = true; return void (this.ende = this.freund.hp / this.freund.maxHp >= this.feind.hp / this.feind.maxHp ? 'p' : 'e'); } // Zeit um: Es zählt, wer von den beiden noch mehr übrig hat
       if (!this.da && t >= this.wxAt && S.env) { this.wxAt = t + WX_T; S.env.weather(this.wx, Infinity); this.wx = this.wx === 'sun' ? 'rain' : 'sun'; } // Sonne und Regen ringen miteinander
-      if (!this.da && t >= this.at) { this.da = true; this.t0 = t; if (S.env) S.env.wx = null; S.events.push({ e: 'streit', art: 'ray', t }); }
+      if (!this.da && t >= this.at) { this.da = true; this.t0 = t; for (const o of S.neu) o.aus = true; if (S.env) S.env.wx = null; S.events.push({ e: 'streit', art: 'ray', t }); }
       if (!this.da) return; // ab hier: Rayquaza ist da, alle halten still und niemandem passiert mehr etwas
-      S.pending.length = S.shots.length = S.zones.length = 0;
+      S.pending.length = S.shots.length = S.zones.length = S.booms.length = 0;
       for (const f of S.alive()) { f.invulnUntil = t + 0.5; f.next = Math.max(f.next, t + 0.5); for (const m of f.moves) if (m.next) m.next = Math.max(m.next, t + 0.5); f.windT = 0; }
       if (!this.ruf && t >= this.t0 + REIN) { this.ruf = true; S.events.push({ e: 'streit', art: 'ruf', t }); }
-      if (t >= this.t0 + REIN + RUF) this.ende = 'p';
+      if (!this.zug && t >= this.t0 + REIN + RUF) S.neu.push(this.zug = this.zenit(t)); // Zenitstürmer quer über die Map, mitten durch beide
+      if (this.zug && this.zug.weg) { if (!this.aus) this.aus = t + AUS; if (t >= this.aus) this.ende = 'p'; }
+    }
+    zenit(t) { // die Bahn geht durch beide hindurch und auf beiden Seiten aus dem Bild. nur: trifft niemanden sonst, die Böe drückt den einen nach links und den anderen nach rechts
+      const [a, b] = [this.freund, this.feind].sort((p, q) => p.x - q.x), l = Math.hypot(b.x - a.x, b.y - a.y), ux = l > 20 ? (b.x - a.x) / l : 1, uy = l > 20 ? (b.y - a.y) / l : 0, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = Math.min(170 / Math.max(0.2, ux), 260), d = NA.DEF.zenit;
+      return { n: 'zenit', a: this.ray, def: d, k: d.k, t0: t, x: 108, y: MITTE, x0: 108, y0: MITTE, hit: new Set(), eigen: true, until: Infinity, nur: [this.freund, this.feind], stoss: STOSS, B: { x: mx - ux * r, y: my - uy * r, ux, uy, L: 2 * r, lx: 108, ly: MITTE } };
     }
   }
 
   // ---------- Zeichnen (Arena in battle.js) ----------
   const JADE = ['#4affa0', '#c8ffe0', '#ffe060'];
   function malen(A, t) { // Rayquaza über allem
-    const L = A.sim.streit; if (!L || !L.da) return; const f = L.ray, g = A.ctx, V = A.view, u = Math.min(1, (t - L.t0) / REIN), q = 1 - (1 - u) ** 3, x = 108, y = V.y - 60 + (168 - V.y + 60) * q, k = 1.55;
+    const L = A.sim.streit; if (!L || !L.da || L.zug) return; const f = L.ray, g = A.ctx, V = A.view, u = Math.min(1, (t - L.t0) / REIN), q = 1 - (1 - u) ** 3, x = 108, y = V.y - 60 + (168 - V.y + 60) * q, k = 1.55;
     g.save(); const v = g.createLinearGradient(0, V.y, 0, y); v.addColorStop(0, 'rgba(120,255,190,0)'); v.addColorStop(1, 'rgba(120,255,190,0.5)'); g.fillStyle = v; g.beginPath(); g.moveTo(x - 7, V.y - 10); g.lineTo(x + 7, V.y - 10); g.lineTo(x + 34, y - 20); g.lineTo(x - 34, y - 20); g.fill(); // Lichtsäule vom Himmel
     if (L.ruf) for (let i = 0; i < 4; i++) { const p = ((t - L.t0 - REIN) / 1.3 + i / 4) % 1; g.globalAlpha = (1 - p) * 0.85; g.strokeStyle = JADE[i % 2]; g.lineWidth = 3.4 * (1 - p) + 0.6; g.beginPath(); g.ellipse(x, MITTE, 20 + p * 140, (20 + p * 140) * 0.62, 0, 0, 6.2832); g.stroke(); }
     g.globalAlpha = 0.35; g.fillStyle = '#04140c'; g.beginPath(); g.ellipse(x, MITTE + 4, 34 * q, 9 * q, 0, 0, 6.2832); g.fill(); g.globalAlpha = 1;
@@ -68,7 +74,7 @@
   }
   function ereignis(A, ev, t) {
     if (ev.art === 'ray') { A.img(A.sim.streit.ray); A.shakeUntil = Math.max(A.shakeUntil, t + 0.5); }
-    else if (ev.art === 'ruf') { A.flashCol = '#c8ffe0'; A.flashUntil = t + 0.14; A.shakeUntil = Math.max(A.shakeUntil, t + 0.5); A.burst(108, 150, 40, JADE, 120, 0.9, 0); }
+    else if (ev.art === 'ruf') { A.num(108, 120, 'ZENITSTÜRMER!', JADE[0]); A.flashCol = '#c8ffe0'; A.flashUntil = t + 0.14; A.shakeUntil = Math.max(A.shakeUntil, t + 0.5); A.burst(108, 150, 40, JADE, 120, 0.9, 0); }
     if (A.opts.onStreit) A.opts.onStreit(ev);
   }
 

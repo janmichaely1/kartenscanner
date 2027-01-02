@@ -38,6 +38,9 @@
     drachenflug: { k: 'dragon', n: 'Drachenflug', arch: 'zigzag', range: 80, weit: 55, w: 14, flug: 0.5, dur: 3, tick: 0.5, perTick: true, mult: 0.15, typeP: 0, delay: 0.8, vis: 'nFlug', shake: 0.12, cdFix: 7.5 },
     // Spezialattacke von Zygarde (Drachen- und Kampf-Karten), sonst kann sie niemand. nur: für diese Typen eingetragen
     sanktionskern: { k: 'dragon', n: 'Sanktionskern', nur: ['dragon', 'fighting'], ult: true, quake: true, arch: 'zone', range: 110, r: 48, lx: 46, ly: 34, w: 13, zug: 0.24, ruhe: 0.35, mult: 0.5, wucht: 1, typeP: 0, delay: 0.45, vis: 'nKern', shake: 0.45, cdFix: 8 },
+    // Zenitstürmer (Jan, 02.01.2027): hat nur das Rayquaza aus dem Event Groudon gegen Kyogre (ohne Eintrag in PASST lost ihn niemand aus).
+    // gone: weg aus dem Bild, davon am Ende ziel s Warnung und ab s Sturz; rush: Flug über die Map; nach: so lange nach dem Abflug folgt die Böe, sie braucht boe s; boeM, boeK: ihr Schaden und Rückstoß
+    zenit: { k: 'dragon', n: 'Zenitstürmer', ult: true, arch: 'phantom', range: 999, w: 22, delay: 0.5, gone: 1.3, ziel: 0.35, ab: 0.16, rush: 0.4, mult: 1, stunFor: 1, nach: 1, boe: 0.5, wb: 30, boeM: 0.4, boeK: 46, typeP: 0, vis: 'nZenit', shake: 0.3, cdFix: 10 },
     // Farblos
     imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, nach: 0.9, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
     rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.4, knock: 10, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
@@ -82,6 +85,7 @@
   function fit(FIT) {
     if (FIT.neu) return; FIT.neu = true;
     for (const id in DEF) {
+      if (!PASST[id]) continue; // gibt es nur fest vergeben
       for (const k of DEF[id].nur || [DEF[id].k]) { const P = PASST[id], [T, G] = NOTE[id] || '85', top = arten(P.top, FIT.DATA), gut = arten(P.gut, FIT.DATA);
       FIT.IDS[k].push(id); FIT.WORDS[k].push(P.wort || null);
       for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += top.has(n) ? T : gut.has(n) ? G : '-'; } }
@@ -123,6 +127,7 @@
       case 'drachenglut': o.push('Drachenfeuer dreht sich in ' + s(d.dur) + ' einmal ganz um dich herum, trifft jeden Gegner einmal', m + ' Schaden', 'Du bleibst dabei stehen. Eine Betäubung bricht es ab', pct(d.brennP) + ' Chance: verbrennt'); break;
       case 'imitator': o.push('Setzt die letzte Attacke eines Gegners ein, am liebsten die des Ziels, mit ' + pct(d.nach) + ' ihres Schadens', 'Sehr starke Attacken und Schilde kann sie nicht nachmachen', 'Gibt es nichts nachzumachen: Stern auf das Ziel, ' + m + ' Schaden'); break;
       case 'drachenflug': o.push('Steigt ' + s(d.delay) + ' auf und fliegt dann über das Ziel hinweg, im Flug kann dich nichts wegstoßen', 'Dein Drachenfeuer setzt den Boden darunter in Brand. ' + uz(takte(d)), 'Der brennende Boden verbrennt immer'); break;
+      case 'zenit': o.push('Fliegt ' + s(d.gone) + ' lang hoch aus dem Bild (nicht angreifbar), stürzt herab und schießt einmal quer über die ganze Arena', m + ' Schaden für alle auf der Bahn, betäubt ' + s(d.stunFor), s(d.nach) + ' später fegt ein Windstoß über dieselbe Bahn: ' + pct(d.boeM) + ' Schaden und starker Rückstoß zur Seite'); break;
       case 'sanktionskern': o.push('Ein Strahl brennt ein riesiges Z unter dem Ziel in den Boden, dann explodiert die ganze Linie', m + ' Schaden vom Strahl, ' + pct(d.wucht) + ' von der Explosion', 'Die Explosion löscht Schilde getroffener Gegner und jede gegnerische Zone, Falle und Kugel, die das Z berührt'); break;
       case 'rueckenwind': o.push('Breite Windfront weht hinter dir los und durch die Arena', m + ' Schaden', 'Temposchub für alle eigenen Pokémon (auch du)', 'Eigene Pokémon, über die sie weht (auch du): −' + s(d.cdWeg) + ' Abklingzeit', 'Leichter Rückstoß'); break;
       case 'knuddler': o.push('Stürmt auf ein Ziel zu und rauft ' + s(d.dur) + ' lang mit ihm, dabei kann es nichts tun', 'Bis zu ' + pct(d.hits * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + d.min3 + ' bis ' + d.hits + ' Treffer mit je ' + m, pct(d.wirr) + ' Chance danach: verwirrt'); break;
@@ -155,6 +160,7 @@
       drachenglut: () => ['alle im großen Kreis um dich', m, [pct(d.brennP) + ': verbrennt']],
       imitator: () => ['wie die nachgemachte Attacke', pct(d.nach) + ' der nachgemachten Attacke', ['setzt die letzte Attacke eines Gegners ein']],
       drachenflug: () => ['alle auf der Flugbahn', T, ['verbrennt immer', 'Boden brennt ' + s(d.dur)]],
+      zenit: () => ['alle auf der Bahn quer über die Arena', m + ' + Windstoß ' + pct(d.boeM), ['betäubt ' + s(d.stunFor), 'starker Rückstoß']],
       sanktionskern: () => ['alle auf dem Z unter dem Ziel', m + ' + Explosion ' + pct(d.wucht), ['löscht Schilde', 'löscht Zonen und Fallen']],
       rueckenwind: () => ['alle vor dir, breite Bahn', m, ['ganzes Team: Temposchub', 'Team in der Bahn: −' + s(d.cdWeg) + ' Abklingzeit']],
       knuddler: () => ['ein Ziel, ' + s(d.dur), m + ' je Treffer', ['Ziel kann nichts tun', pct(d.wirr) + ': verwirrt']],
@@ -320,6 +326,22 @@
         }
         if (this.env && !(o.env > t)) { o.env = t + 0.25; const v = o.zu ? this.rnd() : 1; this.env.touch('dragon', o.x0 + X * v, o.y0 + Y * v * 0.75, 9, a, d); } return !!o.zu && u > o.zu + d.dur;
       },
+      zenit(o) { // hoch hinaus, Bahn suchen, Sturz, Flug, eine Sekunde nach dem Abflug die Böe auf derselben Bahn
+        const t = this.t, d = o.def, a = o.a, u = t - o.t0, G = o.nur || this.foesOf(a); if (!o.nur && !o.da && !a.alive) return true; // nur: Rayquaza im Event, trifft allein Groudon und Kyogre und besiegt niemanden (urzeit.js)
+        const treff = (f, m, e) => { if (!o.nur) return hit(this, o, f, m, e); const n = Math.min(f.hp - 1, Math.round(f.maxHp * o.stoss * m)); f.hp -= Math.max(0, n); return n; };
+        if (!o.B) { if (u < d.gone - d.ziel) return; o.B = this.zenitBahn(a, o.b, d); if (!o.B) { if (this.foesOf(a).length) return; a.sh = null; a.busyUntil = t; return true; } }
+        const B = o.B, v = Math.min(1, Math.max(0, (u - d.gone) / d.rush)), q = (f, w, bis) => { const rx = f.x - B.x, ry = f.y - B.y, al = rx * B.ux + ry * B.uy; return al >= -8 && al <= bis && Math.abs(rx * B.uy - ry * B.ux) <= w; };
+        if (u >= d.gone && !o.da) { // Flug
+          if (!o.los) { o.los = true; this.events.push({ e: 'neuZenit', art: 'los', o, t }); } o.x = B.x + B.ux * B.L * v; o.y = B.y + B.uy * B.L * v; if (a.sh) { a.sh.x = o.x; a.sh.y = o.y; }
+          for (const f of G) if (!o.hit.has(f) && q(f, d.w, v < 1 ? B.L * v : B.L + 8)) { o.hit.add(f); const h = treff(f, d.mult, { fx: 1, area: true, small: false }); if (h > 0 && f.alive && !this.magOn(f) && !this.spared(f)) hold(f, t + fxDur(f, d.stunFor)); this.events.push({ e: 'neuZenit', art: 'hit', f, x: f.x, y: f.y, n: o.nur ? h : 0, t }); }
+          if (this.env) for (; (o.tq || 0) <= B.L * v; o.tq = (o.tq || 0) + 20) this.env.touch('dragon', B.x + B.ux * (o.tq || 0), B.y + B.uy * (o.tq || 0), d.w * 0.7, a, d);
+          if (!o.nur) for (const r of [...this.rocks]) if (r.until > t && !r.low && !o.hit.has(r) && q(r, d.w * 0.6 + r.r, B.L * v)) { o.hit.add(r); this.hitObst(r, a.dmg * d.mult, a, 'dragon'); }
+          if (v >= 1) { o.da = true; if (o.nur) return; o.eigen = false; a.sh = null; a.x = B.lx; a.y = B.ly; a.kb = a.dash = null; a.riseT = null; a.busyUntil = t + 0.15; a.landeT = t; a.leapT0 = t - 0.12; a.leapT1 = t + 0.12; a.cell = null; a.track = 0; a.retgt = 0; if (!o.hit.size) this.events.push({ e: 'miss', a, b: o.b, k: 'dragon', x: a.x, y: a.y, t, quiet: true }); }
+        }
+        const w = (u - d.gone - d.nach) / d.boe; if (w < 0) return; if (!o.boe) { o.boe = new Set(); this.events.push({ e: 'neuZenit', art: 'boe', o, t }); } const z = B.L * Math.min(1, w); o.x = B.x + B.ux * z; o.y = B.y + B.uy * z;
+        for (const f of G) if (!o.boe.has(f) && q(f, d.wb, w < 1 ? z : B.L + 8)) { o.boe.add(f); const h = treff(f, d.boeM, { fx: 0.5, area: true }), s = o.nur ? (f === G[0] ? 1 : -1) : (f.x - B.x) * B.uy - (f.y - B.y) * B.ux >= 0 ? 1 : -1; if (o.nur) this.events.push({ e: 'neuZenit', art: 'hit', f, x: f.x, y: f.y, n: h, t }); if (f.alive) this.knock(f, B.uy * s, -B.ux * s, d.boeK, a); } // zur Seite, auf der man steht
+        return w >= 1;
+      },
       sanktionskern(o) { // drei Striche nacheinander, danach explodiert die Linie
         const t = this.t, d = o.def, u = (t - o.t0) / d.zug, abst = (f, i, bis) => { const [ax, ay] = o.P[i], [bx, by] = o.P[i + 1], vx = bx - ax, vy = (by - ay) / 0.75, v = Math.max(0, Math.min(bis, ((f.x - ax) * vx + (f.y - ay) / 0.75 * vy) / (vx * vx + vy * vy || 1))); return hyp(f.x - ax - vx * v, (f.y - ay) / 0.75 - vy * v); };
         if (u < 3 + 0.3) { const i = Math.min(2, Math.floor(u)), v = Math.min(1, u - i); o.x = o.P[i][0] + (o.P[i + 1][0] - o.P[i][0]) * v; o.y = o.P[i][1] + (o.P[i + 1][1] - o.P[i][1]) * v; for (const f of this.foesOf(o.a)) if (!o.hit.has(f) && [0, 1, 2].some(j => j <= i && abst(f, j, j < i ? 1 : v) <= d.w)) { o.hit.add(f); hit(this, o, f, d.mult, { fx: 0.4, area: true }); } if (this.env && o.env !== i) { o.env = i; this.env.touch('dragon', o.P[i][0], o.P[i][1], 9, o.a, d); } }
@@ -396,6 +418,7 @@
         a.kb = null; a.st.root = 0; a.holdUntil = 0; a.dash = { x, y, until: t + d.flug, bolt: true }; a.leapT0 = a.leapOben = t; a.leapT1 = a.flyUntil = t + d.flug; a.steigT1 = t; a.busyUntil = t + d.flug + 0.1; a.cell = null; a.track = 0; a.retgt = 0;
         return { x0: a.x, y0: a.y, x: a.x, y: a.y, last: new Map(), until: Infinity };
       },
+      zenit(p, a, b, d) { const t = this.t; a.sh = { t0: t, until: t + 30, x: a.x, y: a.y, heal: 0, hoch: true }; a.kb = a.dash = null; a.moving = false; a.floatUntil = a.liftUntil = 0; a.busyUntil = t + d.gone + d.rush + 0.1; this.events.push({ e: 'neuZenit', art: 'hoch', x: a.x, y: a.y, t }); return { b, x: a.x, y: a.y, x0: a.x, y0: a.y, eigen: true, hit: new Set(), until: Infinity }; },
       sanktionskern(p, a, b, d) { const g = b.alive && !b.sh && hyp(b.x - p.x, b.y - p.y) < 40, x = g ? b.x : p.x, y = g ? b.y : p.y, E = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => this.clampXY(x + i * d.lx, y + j * d.ly * 0.75, 0.97)); return { P: [...E, [x, y]], x: E[0][0], y: E[0][1], r: d.r, hit: new Set(), attach: false, until: this.t + 3 * d.zug + d.ruhe + 0.2 }; },
       rueckenwind(p, a, b, d) { const t = this.t; for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) { f.st.boost = { from: boosted(f, t) ? f.st.boost.from : t, until: t + BOOST.dur }; this.events.push({ e: 'neuSchub', f, x: f.x, y: f.y, t }); } // alle Eigenen, egal wo sie stehen
         return { x0: a.x - p.ux * 32, y0: a.y - p.uy * 32, x: a.x, y: a.y, ux: p.ux, uy: p.uy, way: 0, r: d.w, hit: new Set(), until: this.t + 3 }; },
@@ -411,6 +434,15 @@
       }
     };
     Object.assign(Sim.prototype, {
+      // Zenitstürmer: längste Bahn von Rand zu Rand durch das Ziel, am liebsten durch viele Gegner. lx, ly: Landeplatz am Ende
+      zenitBahn(a, b, d) {
+        const F = this.foesOf(a), g = F.includes(b) ? b : F.length ? F[Math.floor(this.rnd() * F.length)] : null; if (!g) return null; const S = this.arena.feet, E = this.env, A = this.arena; let best = null;
+        for (let i = 0; i < 24; i++) { const w = (i + this.rnd() * 0.8) / 24 * TAU, ux = cos(w), uy = sin(w), weit = s => { let q = 0; while (q < 600 && inShape(S, g.x + ux * s * (q + 6), g.y + uy * s * (q + 6))) q += 6; return q; }, r = weit(-1), L = r + weit(1), x = g.x - ux * r, y = g.y - uy * r; if (L < 30) continue;
+          const n = F.filter(f => Math.abs((f.x - x) * uy - (f.y - y) * ux) <= d.w * 0.8).length, v = n * 120 + L * 0.5 + this.rnd() * 30; if (best && v <= best.v) continue;
+          let l = L; for (; l > 0; l -= 6) { const [X, Y] = this.clampXY(x + ux * l, y + uy * l, 0.95); if (hyp(X - x - ux * l, Y - y - uy * l) < 9 && (!E || E.free(X, Y))) break; } if (l <= 0) continue; const [lx, ly] = this.clampXY(x + ux * l, y + uy * l, 0.95); best = { v, x, y, ux, uy, L, lx, ly }; }
+        if (best) { best.x -= best.ux * 45; best.y -= best.uy * 45; best.L += 45; } // kommt von außerhalb herein
+        return best || { x: g.x, y: g.y, ux: 1, uy: 0, L: 1, lx: a.sh ? a.sh.x : a.x, ly: a.sh ? a.sh.y : a.y };
+      },
       // Hindernis an dieser Stelle (Brunnen und anderes Niedriges zählt nicht)
       // Walzer: So weit kommt die Kugel, höchstens l. Schluss am Rand, an Mauern und Kanten, und nie über einem Loch
       walzWeg(a, ux, uy, l) {
