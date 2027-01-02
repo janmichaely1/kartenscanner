@@ -1096,7 +1096,7 @@
     if (!run.leiter) run.leiter = badgesOf(run); run.badges = []; run.top4 = null; // Schatulle: nur der Champion bleibt (Jan). Betrifft Runs, die nach ihrem Champion schon wieder Orden hatten
     run.regLv = foeLevelRoh(run.stage, run) / 2; run.regAb = run.stage; run.region = n; const lv = [];
     for (const m of [...run.team, ...(run.bank || []), ...careMembers(run)]) {
-      const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; lv.push([m.id, alt, neu]); // auf0: Der Stand des Auftrags „Aufstieg“ bleibt
+      const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
     }
     if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
     run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte;
@@ -2245,19 +2245,19 @@
   function alphStart(run, rnd) { const e = alphE(run); if (!e || e.b) return false; ALP.neu(e, rnd); return true; }
   function alphZieh(run, i, rnd) { const e = alphE(run), z = e && ALP.schieb(e, i); if (z && e.ende === 'klar') e.w = ALP.woerter(run, rnd); return z || null; }
   function alphWort(run, w) { const e = alphE(run); if (!e || e.ende !== 'klar' || e.wort || !(e.w || []).includes(w)) return false; e.wort = w; return ALP.nimm(run, w, ALP.dauer(e)); }
-  // Event Barschwa angeln (angeln.js): 5 Würfe auf 20 Felder. Das gefangene Barschwa wird nach 10 gewonnenen Stufen zu Milotic aus demselben Set (m.reif: Zahl der Siege, bei der es so weit ist)
+  // Event Barschwa angeln (angeln.js): 5 Würfe auf 20 Felder. Das gefangene Barschwa wird nach 7 bis 10 Level-Ups zu Milotic aus demselben Set (m.reif, angeln.js)
   const angelE = run => run.event && run.event.type === 'angeln' ? run.event : null;
   function angelStart(run, rnd) { const e = angelE(run); if (!e || e.w) return false; AG.neu(e, rnd); return true; }
   function angelWurf(run, i, rnd) {
     const e = angelE(run), h = e && AG.wirf(e, i); if (h !== 'da') return h || null;
     const ids = teamIds(run), frei = AG.BARSCHWA.filter(c => !ids.has(c.id) && !AG.miloticZu(c.id).some(q => ids.has(q.id))), c = pickSelten(frei.length ? frei : AG.BARSCHWA, rnd, run); // am liebsten eins, dessen Milotic man noch nicht hat
-    const o = e.leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run), reif: (run.wins || 0) + AG.REIF }; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); }
+    const o = e.leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run)}; o.reif = AG.reif(o.level, rnd); if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); }
     run.gast = { ...(run.gast || {}), [c.id]: c }; return h; // Kartenwerte: sein Set ist oft nicht gewählt
   }
   // Ist ein Barschwa so weit? Dann entwickelt es sich, auch im Pokéball. Rückgabe: { alt, neu: Karten, vor: Pokémon davor, m } oder null
   function angelReif(run, rnd) {
     const ids = teamIds(run); for (const m of [...run.team, ...(run.bank || [])]) {
-      if (AG.noch(run, m) !== 0) continue; const L = AG.miloticZu(m.id).filter(c => !ids.has(c.id)); if (!L.length) continue;
+      if (AG.noch(m) !== 0) continue; const L = AG.miloticZu(m.id).filter(c => !ids.has(c.id)); if (!L.length) continue;
       const alt = AG.karte(m.id), neu = pickSelten(L, rnd, run), vor = { ...m }; run.gast = { ...(run.gast || {}), [neu.id]: neu };
       entwickle(run, m, neu.id, { [alt.id]: alt, [neu.id]: neu }); delete m.reif; return { alt, neu, vor, m };
     }

@@ -1,10 +1,10 @@
-// Event „Barschwa angeln“ (Hoenn): Ein See mit 20 Feldern, nur in einem steckt Barschwa. 5 Würfe, nach jedem sieht man, ob man näher dran ist als beim Wurf davor. Gefangen wird es nach REIF gewonnenen Stufen zu Milotic.
+// Event „Barschwa angeln“ (Hoenn): Ein See mit 20 Feldern, nur in einem steckt Barschwa. 5 Würfe, nach jedem sieht man, ob man näher dran ist als beim Wurf davor. Gefangen wird es nach 7 bis 10 Level-Ups zu Milotic.
 // Nur Regeln und Karten, ohne DOM (auch in Node und im Rechner der KI). Bild und Bedienung: angeln-bild.js. Prüfen: node tools/angeln-pruefen.js
 // e = run.event: z = Feld mit Barschwa, w = [{ i: Feld, h: 'da' | 'erst' | 'nah' | 'fern' | 'gleich' }], ende = 'da' | 'weg', leg = gefangenes Barschwa
 (function (root) {
   'use strict';
   const LI = typeof module !== 'undefined' && module.exports ? require('./liga.js') : root.Liga;
-  const SP = 5, ZE = 4, FELDER = SP * ZE, WUERFE = 5, REIF = 10;
+  const SP = 5, ZE = 4, FELDER = SP * ZE, WUERFE = 5, REIF = [7, 10]; // REIF: so viele Level-Ups bis Milotic, zufällig dazwischen (Jan, 02.01.2027)
   // Abstand so, wie man ihn sieht (Luftlinie), im Quadrat
   const weit = (a, b) => (a % SP - b % SP) ** 2 + ((a / SP | 0) - (b / SP | 0)) ** 2;
   const hinweis = (z, i, vor) => i === z ? 'da' : vor == null ? 'erst' : ['nah', 'gleich', 'fern'][Math.sign(weit(z, i) - weit(z, vor)) + 1];
@@ -32,7 +32,10 @@
   const MILOTIC = LI.CHAMPS.wassili.ace, setVon = id => id.slice(0, id.lastIndexOf('-'));
   const karte = id => BARSCHWA.find(c => c.id === id) || MILOTIC.find(c => c.id === id);
   const miloticZu = id => MILOTIC.filter(c => setVon(c.id) === setVon(id)); // Entwickelt wird nur im selben Set (Jans Regel)
-  const noch = (run, m) => m && m.reif && BARSCHWA.some(c => c.id === m.id) ? Math.max(0, m.reif - (run.wins || 0)) : null; // so viele gewonnene Stufen fehlen bis Milotic
-  const api = { SP, ZE, FELDER, WUERFE, REIF, weit, hinweis, rest, neu, wirf, passt, rat, BARSCHWA, MILOTIC, karte, miloticZu, noch };
+  // m.reif = { ab: Level beim Fang, n: nötige Level-Ups }
+  const reif = (level, rnd) => ({ ab: level, n: REIF[0] + Math.floor(rnd() * (REIF[1] - REIF[0] + 1)) });
+  const wartet = m => !!(m && m.reif && BARSCHWA.some(c => c.id === m.id)), ups = m => Math.max(0, m.level - m.reif.ab);
+  const noch = m => wartet(m) ? Math.max(0, m.reif.n - ups(m)) : null; // so viele Level-Ups fehlen bis Milotic
+  const api = { SP, ZE, FELDER, WUERFE, REIF, weit, hinweis, rest, neu, wirf, passt, rat, BARSCHWA, MILOTIC, karte, miloticZu, reif, wartet, ups, noch };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Angeln = api;
 })(typeof self !== 'undefined' ? self : this);

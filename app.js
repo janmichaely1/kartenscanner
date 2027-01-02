@@ -2369,7 +2369,7 @@ function clShCard(s, r, P, j, bank) {
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     clChips(f) +
     clWerte(f, c, live ? live.hp : null, '<div><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd></div>' + clJiWert(m)) + '<p class="shEp"><span>Nächstes Level</span><b>' + Math.floor(kp) + ' / ' + need + ' EP</b></p>' +
-    '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>' + clJiOffen(m) + clAnNoch(r, m);
+    '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>' + clJiOffen(m) + clAnNoch(m);
   { const l = live || m; h += clItemLine(r, 'berry', l.berry, f) + clItemLine(r, 'berry2', l.berry2, f) + (live && !live.item ? '' : clItemLine(r, 'item', m.item, f)); }
   h += clZwei(f);
   const trN = bank ? CL.trainerNote(r, Battle.mitTafel(c, m.item), -1) : CL.trainerNote(r, Battle.mitTafel(c, m.item), j);
@@ -2439,7 +2439,7 @@ function clShDuel(s, r, P, j) {
     '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
     '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
     clChips(f) +
-    clWerte(f, c, null, clJiWert(m)) + '</div></div>' + clJiOffen(m) + clAnNoch(r, m) + clItemLine(r, 'berry', m.berry, f) + clItemLine(r, 'berry2', m.berry2, f) + clItemLine(r, 'item', m.item, f) + clZwei(f) +
+    clWerte(f, c, null, clJiWert(m)) + '</div></div>' + clJiOffen(m) + clAnNoch(m) + clItemLine(r, 'berry', m.berry, f) + clItemLine(r, 'berry2', m.berry2, f) + clItemLine(r, 'item', m.item, f) + clZwei(f) +
     (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + clStilWahl(m, bank ? r.team.length - 1 - j : j) +
     '<div class="clBtns"><button data-shx="1">Zurück</button><button class="pri" data-duelpick="' + esc(m.id) + '"' + (!on && full ? ' disabled' : '') + '>' + (on ? 'Abwählen' : full ? 'Auswahl voll' : 'Auswählen') + '</button></div>';
 }
@@ -3650,7 +3650,7 @@ function clAnScene(r, P, e, art, next, no) {
   if (!e.ende) return breit(S(clAnTafel(e), '', '', '', clAnInfo(e) + no('Aufhören')));
   const o = e.leg, c = o && P[o.id];
   if (!c) return breit(S(clAnTafel(e), 'Barschwa ist entwischt', 'Es war im <b>markierten Feld</b>.', '', next));
-  return S(clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' gefangen!', 'Wird nach <b>' + Angeln.REIF + ' gewonnenen Stufen</b> zu Milotic.', 'Level ' + o.level + ', ' + esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + '. Im Pokéball zählen die Stufen auch.',
+  return S(clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' gefangen!', 'Wird nach <b>' + clAnUps() + '</b> zu Milotic.', 'Level ' + o.level + ', ' + esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
     '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')));
 }
 function clAnMal(e) { AngelnBild.laden(); const k = $('clPop').querySelector('.anC'); if (k && !k.dataset.da) { k.dataset.da = 1; AngelnBild.zeig(k, e); } }
@@ -3669,7 +3669,8 @@ function clAnReif(r) {
   if (!r || r.phase === 'over' || clFightOn || clReist || clPopHold > Date.now()) return; const q = CL.angelReif(r, Math.random); if (!q) return;
   save(); clLog(q.alt.name + ' entwickelt sich zu ' + q.neu.name + '!', 'gain'); if (!clEvoIntro(q.alt, q.neu, q.m, q.vor, null, null)) clBanner('Entwicklung', q.alt.name + ' wird zu ' + q.neu.name + '!', 'evo');
 }
-function clAnNoch(r, m) { const n = r ? Angeln.noch(r, m) : null; return n == null ? '' : '<p class="anNoch">' + (n ? 'Wird nach <b>' + n + (n === 1 ? '</b> gewonnenen Stufe' : '</b> gewonnenen Stufen') + ' zu Milotic.' : 'Wird gleich zu Milotic.') + '</p>'; }
+const clAnUps = () => Angeln.REIF.join(' bis ') + ' Level-Ups';
+function clAnNoch(m) { return Angeln.wartet(m) ? '<p class="anNoch">Wird nach <b>' + clAnUps() + '</b> zu Milotic. Bisher: <b>' + Angeln.ups(m) + '</b></p>' : ''; }
 function clIcogDraw() { // Wörter der Icognito oben links: Buchstabe, Wort, Stufen übrig. Antippen erklärt die Wirkung (effekte.js)
   const r = cur?.cardlocke, L = r && r.phase !== 'over' && r.icog || [], el = $('clIcog'), key = L.map(q => q.w + q.n).join(); if (el.dataset.k === key) return; const alt = el.dataset.k; el.dataset.k = key; if (el.hidden !== !L.length) { el.hidden = !L.length; clLayoutSoon(); }
   el.innerHTML = L.map(q => { const W = Alph.WORT[q.w], n = q.n + (q.n > 1 ? ' Stufen' : ' Stufe'); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + W.c + '" data-effn="' + q.w + '" data-effd="' + esc(W.d + ' für dein ganzes Team. Noch ' + n + '.') + '" data-effc="' + W.c + '" aria-label="' + q.w + ': ' + esc(W.d) + ', noch ' + n + '">' + Alph.ico(q.w[0]) + '<span>' + q.w + '</span><em>' + q.n + '</em></button>'; }).join('');
