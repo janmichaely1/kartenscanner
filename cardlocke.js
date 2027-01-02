@@ -938,7 +938,7 @@
     add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, N)); add(C.extra); // aus: zufällige aus so vielen der stärksten
     return [...(A ? [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }] : []), ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
-  function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
+  function gymMon(run, x, rnd) { const mv = rnd() < (regionVon(run) === 2 ? 0 : GYM_MOVE2) /* Johto: zweiAtk sorgt für genau die Hälfte */ ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
     const g = run.gym, G = GYMS2[g.who], [lo, hi] = gymFenster(run), fest = x => G.pair.some(f => f(x));
@@ -965,6 +965,19 @@
     const [lo, hi] = gymFenster(run), out = [], da = new Set();
     for (const l of listen) for (const x of out.length < n ? pickIn(l, lo, hi, n - out.length, rnd, da) : []) { out.push(x); da.add(x.id); }
     return out;
+  }
+  // In Johto hat die Hälfte der Pokémon (aufgerundet) von Rivalen (auch Elite-Rivalen), Arenaleitern und Champions zwei Attacken, ab Hoenn alle. Die Top 4 haben immer zwei (Jan, 02.01.2027). Kanto und Geister bleiben, wie sie sind.
+  // Wer schon zwei hat, behält sie. Mew hat weiter nur Metronom, Arceus und LEGENDE-Karten haben von selbst zwei (fixedMoves)
+  function zweiAtk(run, cards, team, tr, rnd) {
+    const reg = regionVon(run); if (reg < 2) return team;
+    const karte = e => cards.find(x => x.id === e.id), zwei = (e, i) => { const c = karte(e); return (e.moves || []).length > 1 /* null = eigene Attacke */ || !!c && (B.isArceus(c) || !!c.duo || !!trainerMods({ trainer: tr, team }, c, i).second); }; // Mew zählt als eine
+    const frei = team.map((_, i) => i).filter(i => karte(team[i]) && !zwei(team[i], i) && !isMew(karte(team[i]))), fehlt = reg > 2 ? frei.length : Math.max(0, Math.ceil(team.length / 2) - team.filter(zwei).length), dran = new Set(mix(frei, rnd).slice(0, fehlt));
+    return team.map((e, i) => {
+      if (!dran.has(i)) return e; const c = karte(e);
+      const md = trainerMods({ trainer: tr, team }, c, i);
+      const da = (e.moves || [])[0] || null, fest = md.ownMv && B.moveNamed(md.ownMv), mv = animaticMove(c, rnd, run, [da, fest].filter(Boolean)); // fest: Biankas Miltank kann Walzer
+      return mv ? { ...e, moves: [da, mv] } : e;
+    });
   }
   // Items der Gegner (Jan, 29.12.2026): Rivalen, Arenaleiter, Top 4 und Champion. Je im Run besiegtem Champion trägt ein Pokémon mehr eins, höchstens 6. Nicht: normale Gegner, Elite-Gegner, Team Rocket
   // Welche Pokémon, lost der Zufall. Jedes Item höchstens einmal je Team und nur, wenn es dem Träger etwas bringt
@@ -999,7 +1012,7 @@
   function gymTeam(run, ranked, rnd) {
     ranked = ohneRgb(ranked);
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    const f = ligaMild(ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+    const f = ligaMild(ranked), alle = [...ranked, ...champCards(run)], tr = foeTrainer({ gym: g }), team = giveFoeItems(run, alle, zweiAtk(run, alle, gymMons(run, ranked, rnd), tr, rnd), tr, rnd);
     if (g.type && team.length && team.length < g.n) { g.n = team.length; g.pick = (g.pick || []).slice(0, g.n); } // weniger passende Pokémon als geplant: auch der Spieler wählt weniger
     return g.team = f < 1 ? team.map(e => ({ ...e, dmgMul: f * (e.dmgMul || 1) })) : team;
   }
@@ -1235,7 +1248,7 @@
     delete run.zerr; return { id: z.m.id, bank };
   }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
-  const rivalTeam = (run, ranked, tr, rnd) => giveFoeItems(run, [...ranked, ...trainerCards(tr)], giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd);
+  const rivalTeam = (run, ranked, tr, rnd) => { const alle = [...ranked, ...trainerCards(tr)]; return giveFoeItems(run, alle, zweiAtk(run, alle, giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd), tr, rnd); };
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
