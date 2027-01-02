@@ -937,7 +937,7 @@
     add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, N)); add(C.extra); // aus: zufällige aus so vielen der stärksten
     return [...(A ? [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }] : []), ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
-  function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
+  function gymMon(run, x, rnd) { const mv = rnd() < (regionVon(run) === 2 ? 0 : GYM_MOVE2) /* Johto: zweiAtk sorgt für genau die Hälfte */ ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
     const g = run.gym, G = GYMS2[g.who], [lo, hi] = gymFenster(run), fest = x => G.pair.some(f => f(x));
@@ -965,13 +965,15 @@
     for (const l of listen) for (const x of out.length < n ? pickIn(l, lo, hi, n - out.length, rnd, da) : []) { out.push(x); da.add(x.id); }
     return out;
   }
-  // Ab Johto hat jedes Pokémon von Rivalen (auch Elite-Rivalen), Arenaleitern, Top 4 und Champions zwei Attacken (Jan, 02.01.2027). Kanto und Geister bleiben, wie sie sind.
+  // In Johto hat die Hälfte der Pokémon (aufgerundet) von Rivalen (auch Elite-Rivalen), Arenaleitern und Champions zwei Attacken, ab Hoenn alle. Die Top 4 haben immer zwei (Jan, 02.01.2027). Kanto und Geister bleiben, wie sie sind.
   // Wer schon zwei hat, behält sie. Mew hat weiter nur Metronom, Arceus und LEGENDE-Karten haben von selbst zwei (fixedMoves)
   function zweiAtk(run, cards, team, tr, rnd) {
-    if (regionVon(run) < 2) return team;
+    const reg = regionVon(run); if (reg < 2) return team;
+    const karte = e => cards.find(x => x.id === e.id), zwei = (e, i) => { const c = karte(e); return (e.moves || []).length > 1 /* null = eigene Attacke */ || !!c && (B.isArceus(c) || !!c.duo || !!trainerMods({ trainer: tr, team }, c, i).second); }; // Mew zählt als eine
+    const frei = team.map((_, i) => i).filter(i => karte(team[i]) && !zwei(team[i], i) && !isMew(karte(team[i]))), fehlt = reg > 2 ? frei.length : Math.max(0, Math.ceil(team.length / 2) - team.filter(zwei).length), dran = new Set(mix(frei, rnd).slice(0, fehlt));
     return team.map((e, i) => {
-      const c = (e.moves || []).length > 1 && e.moves[1] ? null : cards.find(x => x.id === e.id); if (!c) return e;
-      const md = trainerMods({ trainer: tr, team }, c, i); if (md.second) return e; // Henri: Rechte Hand ist schon die zweite
+      if (!dran.has(i)) return e; const c = karte(e);
+      const md = trainerMods({ trainer: tr, team }, c, i);
       const da = (e.moves || [])[0] || null, fest = md.ownMv && B.moveNamed(md.ownMv), mv = animaticMove(c, rnd, run, [da, fest].filter(Boolean)); // fest: Biankas Miltank kann Walzer
       return mv ? { ...e, moves: [da, mv] } : e;
     });
