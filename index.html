@@ -72,7 +72,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 911</p>
+    <p class="ver">Version 914</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1106,7 +1106,9 @@ button.mv.on{border-color:var(--acc)}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
 /* Hintergrund je Event */
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
-#evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}#clx:not(.wide) #evBg[data-ev="stone"]::after{background:linear-gradient(transparent 58%,rgba(6,4,10,.62) 74%,rgba(6,4,10,.84))}
+#evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#evBg.weg{background-repeat:no-repeat;background-size:max(100%,48vh) auto;background-position:50% 0;background-color:#06050a}#evBg.weg::after,#clx:not(.wide) #evBg.weg::after{background:linear-gradient(transparent 44%,rgba(6,4,10,.5) 54%,rgba(6,4,10,.84) 68%)}#clx.wide #evBg.weg{background-size:max(40%,70vh) auto;background-position:0 30%}#clx.wide #evBg.weg::after{background:linear-gradient(90deg,transparent 30%,rgba(6,4,10,.84) 46%)}#clx.wide #evBg.weg[data-ev="attack"]::after{background:linear-gradient(90deg,rgba(6,4,10,.5) 30%,rgba(6,4,10,.84) 46%)}#clx:not(.wide) #evBg.weg[data-ev="attack"]::after{background:linear-gradient(rgba(6,4,10,.34),rgba(6,4,10,.5) 30%,rgba(6,4,10,.86) 62%)}#clx.noFx:not(.wide) #evBg.weg::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent calc(max(100vw,48vh)*.85),#06050a calc(max(100vw,48vh)*1.4))}#clx.noFx.wide #evBg.weg::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(max(40vw,70vh)*.8),#06050a calc(max(40vw,70vh)*.99))}
+#clx #clPop .evBody .wegK{font:800 11.5px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.22em;text-indent:.22em;text-transform:uppercase;color:#f4dc9a;text-shadow:0 1px 3px #000}#clx .weg .evOrb{background:none}#clx .weg .evEiB svg{height:min(100cqh - 20px,56cqw,220px);overflow:visible}#clx .weg .evEiB svg>ellipse,#clx .weg .evEiB svg>path[d^="M18 86"]{display:none}#clx .weg .evHero .tiFig{width:min(100cqh - 24px,54cqw,230px)}#clx .weg .evHero .evItemFig{--o:min(100cqh - 20px,74cqw,290px)}
+#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}#clx:not(.wide) #evBg[data-ev="stone"]::after{background:linear-gradient(transparent 58%,rgba(6,4,10,.62) 74%,rgba(6,4,10,.84))}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Regionen: Film der Reise, Ankunft, Resistenzen */
 #clEl.i-film.go{background:#000;animation:none}#clEl.i-film.aus{opacity:0;transition:opacity 1.1s ease-in-out}#clEl.i-film .ld{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid #ffffff2e;border-top-color:#fff;border-radius:50%;opacity:0;animation:filmLd .9s linear infinite,filmDa .3s .7s forwards}@keyframes filmLd{to{transform:rotate(1turn)}}@keyframes filmDa{to{opacity:1}}#clEl.i-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}@media (orientation:portrait){#clEl.i-film video{object-fit:cover}}
@@ -1807,7 +1809,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="beeren.js?v=759"></script>
 <script src="clart.js?v=909"></script>
 <script src="rad.js?v=903"></script>
-<script src="evfx.js?v=909"></script>
+<script src="evfx.js?v=914"></script>
 <script src="jackpot.js?v=895"></script>
 <script src="liga.js?v=860"></script>
 <script src="skilltree.js?v=907"></script>
@@ -1815,7 +1817,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="grabung.js?v=878"></script>
 <script src="schmiede.js?v=820"></script>
 <script src="alph.js?v=909"></script>
-<script src="basis.js?v=914"></script>
+<script src="basis.js?v=915"></script>
 <script src="tanz.js?v=912"></script>
 <script src="tanz-ui.js?v=912"></script>
 <script src="fossil-daten.js?v=812"></script>
@@ -1825,17 +1827,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="angeln.js?v=909"></script>
 <script src="angeln-bild.js?v=909"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=914"></script>
+<script src="cardlocke.js?v=915"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=914"></script>
+<script src="ki.js?v=915"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=914"></script>
+<script src="app.js?v=915"></script>
 </body>
 </html>

@@ -335,6 +335,16 @@ vec4 item(vec2 q){float r=.66,l=length(q),px=1.5/I;float arc=iB(q,1.)+iB(q*rot(2
   // Trank bis Top-Genesung (potion1 bis potion5): Sprühflasche mit Abzug, mit jeder Stufe größer, eigener Kopf. Die Farbe kommt aus Battle.TRANK
   [['.40,.40', '.36,.23,.69'], ['.46,.46', '.62,.30,.86'], ['.50,.51', '.95,.75,.18'], ['.53,.56', '.88,.92,.98'], ['.56,.61', '.95,.75,.18']].forEach(([b, c], i) => { const T = 'length(vec2(q.x,(q.y+.02-abs(q.x)*.75)*1.1))-.17'; ITEM['potion' + (i + 1)] = SPRAY.replace(/BODY/g, b).replace(/CAP/g, 'vec3(' + c + ')').replace('MARK', i < 4 ? T : 'min(' + T + ',abs(length(q)-.27)-.02)'); });
   for (const k in ITEM) ITEM[k] = ITEM[k].replace('MARCH', MARCH);
+  // Wegesrand: das gemalte Bild (wegrand-1 bis -3.webp, tools/wegrand-malen.js) mit Gras im Wind, Schatten unter dem Fund, Lichtstrahlen und Funken. wW: Anker des Bildpunkts (60, 76) im Fenster, Bildbreite, halbe Größe des Funds (0 = ohne Schatten und Strahlen)
+  const WEG = `uniform sampler2D wZ;uniform vec4 wW;
+vec3 weg(vec2 p){vec2 a=(gl_FragCoord.xy-wW.xy*R)/(wW.z*R.x),u=vec2(.5+a.x,.4471-a.y/1.41667);u.x+=.0024*sin(T*1.6+u.y*34.+u.x*9.)*smoothstep(.6,.76,u.y);
+vec3 c=texture2D(wZ,clamp(u,.002,.998)).rgb;float d=max(smoothstep(.60,.97,u.y),smoothstep(.84,1.02,u.x)),s=max(wW.w,.001),on=step(.01,wW.w);vec2 e=(p-vec2(.12,-1.16)*s)/(s*vec2(.95,.26));c*=1.-.62*on*exp(-dot(e,e)*1.7);c=mix(c,vec3(.022,.018,.03),d);
+float m=max(c.r,max(c.g,c.b));c*=-log(1.-min(m,.93))/1.75/max(m,.01); // hebt die Tonkurve in MAIN auf
+float r=length(p)/s;c+=on*mix(A,vec3(1.,.96,.8),.55)*(exp(-r*r*.7)*.62+rays(p,3.6,.17)*exp(-r*.62)*1.5);
+return c+vec3(1.,.94,.68)*(1.-d)*(dots(p,7.,.28,.05,1.)*.9+dots(p,14.,.45,.06,5.)*.6+glint(p,5.,.1,2.)*1.2);}
+`;
+  FX.weg = WEG + 'vec3 fx(vec2 p,vec2 uv){return weg(p);}';
+  FX.wegStein = WEG + FX.gem.replace(/vec3 c=mix\(A\*\.42.*\n/, 'vec3 c=weg(p);\n'); // derselbe Stein wie in gem, nur liegt er am Weg
   const MAIN2 = `
 void main(){vec2 g=gl_FragCoord.xy;float sd=0.,e=1e3;
 if(C.w!=0.){vec2 o=g-C.xy*R;vec2 n=vec2(cos(C.z),sin(C.z));float al=dot(o,vec2(-n.y,n.x))/P;sd=dot(o,n)/P;sd+=((vn(vec2(al*.022,floor(T*7.)*3.))-.5)*15.+(vn(vec2(al*.09,floor(T*11.)*5.))-.5)*6.)+V;if(sd*C.w<0.)discard;e=abs(sd);}
@@ -367,6 +377,12 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
     im.onload = () => { if (tex[svg] !== t) return; try { const c = document.createElement('canvas'); c.width = im.width || 256; c.height = im.height || 256; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); set(c); if (cur && !raf) loop(); } catch (e) { root.EvFx.err = 'Symbol: ' + e.message; } };
     im.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return t;
   }
+  // Bild als Hintergrund: Die Szene erscheint erst, wenn es da ist
+  function bild(src) {
+    if (tex[src]) return tex[src]; const o = tex[src] = { t: gl.createTexture(), ok: false }, im = new Image(), fertig = q => { if (tex[src] !== o) return; gl.bindTexture(gl.TEXTURE_2D, o.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (q) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, q); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 40, 30, 255])); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); o.ok = true; if (cur && cur.bild === src && !raf) loop(); };
+    im.onload = () => fertig(im); im.onerror = () => fertig(null); im.src = src; return o;
+  }
+  const wegU = (u, o) => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bild(o.bild).t); gl.uniform1i(u.wZ, 1); gl.uniform4f(u.wW, o.ax, 1 - o.ay, o.bw, o.r || 0); gl.activeTexture(gl.TEXTURE0); };
   function get(mode, item) {
     const src = item ? HEAD + FX[mode].replace('float h=p.y+1.02-.62*abs(p.x);', 'float h=max(p.y+1.02-.62*abs(p.x),.45);') /* Flammen füllen auch eine ganze Hälfte */.replace('vec2(.34,.44)', 'vec2(9.)').replace('vec2(.40,.475)', 'vec2(9.)') /* ohne Hintergrund-Mond, dort steht Text */ + LIT + ITEM[item] + MAIN2 : HEAD + FX[mode] + MAIN; if (item) mode += '+' + item;
     if (prog[mode] !== undefined) return prog[mode];
@@ -374,7 +390,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
     for (const [t, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, src]]) { const s = gl.createShader(t); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(P, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) root.EvFx.err = mode + ': ' + gl.getShaderInfoLog(s); }
     gl.bindAttribLocation(P, 0, 'p'); gl.linkProgram(P);
     if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return prog[mode] = null;
-    const u = {}; for (const n of ['R', 'F', 'T', 'K', 'S', 'A', 'B', 'I', 'Q', 'U', 'P', 'D', 'C', 'V', 'Y']) u[n] = gl.getUniformLocation(P, n);
+    const u = {}; for (const n of ['R', 'F', 'T', 'K', 'S', 'A', 'B', 'I', 'Q', 'U', 'P', 'D', 'C', 'V', 'Y', 'wZ', 'wW']) u[n] = gl.getUniformLocation(P, n);
     return prog[mode] = { P, u };
   }
   function drawItems(now) { // eine bis drei Flächen, jede mit eigenem Licht und 3D-Item. cut: Nähte dazwischen; die dritte Fläche liegt über der zweiten
@@ -390,20 +406,23 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
       gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1) * Math.max(0.05, 1 + 2.7 * z * z * z + 1.7 * z * z)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i > Math.max(0, i - 1) ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
       const c = cur.cut && cur.cut[Math.max(0, i - 1)]; gl.uniform4f(u.C, c ? c[0] : 0, c ? 1 - c[1] : 0, c ? Math.atan2(-c[3], c[2]) : 0, c ? (i ? 1 : -1) : 0);
       if (ITEM[o.item] === ITEM.energy) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(o.sym || '')); gl.uniform1i(u.Y, 0); }
+      if (o.bild) wegU(u, o);
       if (took && !me && T >= 1) continue; gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     cv.style.opacity = 1; return true;
   }
   function draw(now) {
+    if (cur.bild && !bild(cur.bild).ok) { start = now; return true; }
     if (cur.duo || cur.item) return drawItems(now);
     const G = get(cur.mode); if (!G) { cv.style.opacity = 0; return false; }
     // Stein scharf, weiche Effekte in halber Auflösung; ist das Gerät zu langsam, wird es gröber
-    const s = (cur.mode === 'gem' ? Math.min(root.devicePixelRatio || 1, 1.5) : 0.75) * q, w = Math.max(1, Math.round(cv.clientWidth * s)), h = Math.max(1, Math.round(cv.clientHeight * s));
+    const stein = cur.mode === 'gem' || cur.mode === 'wegStein', s = (stein || cur.bild ? Math.min(root.devicePixelRatio || 1, 1.5) : 0.75) * q, w = Math.max(1, Math.round(cv.clientWidth * s)), h = Math.max(1, Math.round(cv.clientHeight * s));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.useProgram(G.P);
     const t = (now - start) / 1000;
     gl.uniform2f(G.u.R, w, h); gl.uniform2f(G.u.F, cur.x, 1 - cur.y); gl.uniform1f(G.u.T, t % 600 + 7); gl.uniform1f(G.u.K, still() ? 9 : t); gl.uniform1f(G.u.S, cur.s || 1); gl.uniform3fv(G.u.A, hex(cur.a)); gl.uniform3fv(G.u.B, hex(cur.b || cur.a));
-    if (cur.mode === 'gem') { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(cur.sym || '')); gl.uniform1i(G.u.Y, 0); }
+    if (cur.bild) wegU(G.u, cur);
+    if (stein) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(cur.sym || '')); gl.uniform1i(G.u.Y, 0); }
     gl.drawArrays(gl.TRIANGLES, 0, 3); cv.style.opacity = 1; return true;
   }
   function loop() {
@@ -421,7 +440,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
   root.EvFx = {
     FX, ITEM, err: '',
     show(c, o) {
-      if ((o.duo || [o]).some(x => !FX[x.mode] || x.item && !ITEM[x.item]) || !init(c)) return false;
+      if ((o.duo || [o]).some(x => !FX[x.mode] || x.item && !ITEM[x.item]) || !init(c)) { if (cur && cv === c) { root.EvFx.hide(); c.style.opacity = 0; } return false; } // kein Rest der vorigen Szene
       const neu = !cur || cur.key !== o.key; cur = o; if (neu) took = null; if (neu) { start = performance.now(); c.style.opacity = 0; }
       if (neu || !raf) loop(); return true;
     },
