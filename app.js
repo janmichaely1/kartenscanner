@@ -2282,12 +2282,12 @@ function clSheetBody() {
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
   if (!r) return '<p class="muted">Starte zuerst einen Run.</p>';
   if (k === 'bag') { // oben, was man verbraucht, darunter die Traineritems, die von selbst wirken (Jan, 01.01.2027). Trank und Hyperheiler liegen in der Hand
-    const bag = clBagN(r), g = clBoostGroups(r).filter(x => clImBeutel(x.b));
+    const bag = clBagN(r), g = clBoostGroups(r).filter(x => clImBeutel(x.b) && !Asche.FLOETEN[x.b.k]), fl = Object.keys(Asche.FLOETEN).filter(k => CL.hasBoost(r, k));
     return '<h3>Beutel</h3><h4>Zum Verbrauchen</h4>' + (bag.map(([t, n]) => {
       const tg = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, bi) => [m, -1 - bi])].filter(([m, j]) => P[m.id]?.type === t && CL.stoneTargets(r, j, P).length);
       return '<div class="bagRow">' + ClArt.stone(t) + '<div><b>' + esc(CL.STONES[t]) + ' ×' + n + '</b><p class="muted" style="margin:2px 0 0">Entwickelt eine ' + esc(TYPE_DE[t] || t) + '-Karte normaler Seltenheit.</p>' +
         (clFightOn ? '' : tg.length ? tg.map(([m, j]) => '<button data-stone="' + t + ':' + j + '">Auf ' + esc(P[m.id].name) + '</button>').join('') : '<p class="muted" style="margin:4px 0 0">Gerade passt keine deiner Karten.</p>') + '</div></div>';
-    }).join('') || '<p class="muted">Leer. Entwicklungssteine findest du bei Events.</p>') +
+    }).join('') + fl.map(k => '<div class="bagRow asR">' + clBoostIcon({ k }) + '<div><b>' + Asche.FLOETEN[k].n + '</b><p class="muted" style="margin:2px 0 0">' + eff(clBoostDesc({ k })) + (Asche.rest(r, k) ? ' Gerade noch ' + Asche.stufen(Asche.rest(r, k)) + '.' : '') + '</p>' + (clFightOn ? '' : '<button data-asplay="' + k + '">' + (Asche.rest(r, k) ? 'Spielen: +' + Asche.DAUER + ' Stufen' : 'Spielen') + '</button>') + '</div></div>').join('') || '<p class="muted">Leer. Entwicklungssteine findest du bei Events.</p>') +
       '<h4>Wirkt von selbst</h4>' + (g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span></div></div>').join('') || '<p class="muted">Noch keine Traineritems. Die gibt es für besondere Siege, sie gelten für den ganzen Run.</p>');
   }
   if (k === 'bank') {
@@ -3607,6 +3607,7 @@ function clAsMal(s, r, e) {
   Asche.male($('clPop'), e, { auto: () => KI.an, ruhig: () => clSmRuhig(), melde: (A, z) => { if (r.event === e && CL.ascheStand(r, A, z)) save(); },
     ende: () => { if (r.event !== e || !CL.ascheFertig(r, Math.random)) return; delete e.seen; if (e.fl) clAsLog(e.fl); save(); if (clOn() && cur === s) clRender(); } });
 }
+const clAsSpiel = (r, k) => CL.floeteSpiel(r, k) && (clLog('Du spielst auf der ' + Asche.FLOETEN[k].n.replace('e F', 'en F') + ': ' + Asche.FLOETEN[k].d + ' Noch ' + Asche.stufen(Asche.rest(r, k)) + '.', 'gain'), true);
 const clAsLog = k => clLog('Der Glasbläser macht dir die ' + Asche.FLOETEN[k].n + '.', 'gain');
 // Alph-Ruinen (alph.js): Karte, Steinbild, Wahl des Worts, Wort aus lebenden Icognito
 const clAlTafel = (e, cls, mehr) => '<div class="alW' + (cls ? ' ' + cls : '') + '"><canvas class="alR"></canvas><div class="alB">' + Array.from({ length: Alph.FELDER }, (_, t) => { const i = e.b.indexOf(t), l = t === Alph.LUECKE; return '<button' + (l ? ' class="alS" tabindex="-1" aria-hidden="true"' : ' data-alph="' + t + '" aria-label="Stein ' + (t + 1) + ', Reihe ' + ((i / 3 | 0) + 1) + ', Spalte ' + (i % 3 + 1) + '"') + ' style="--x:' + i % 3 + ';--y:' + (i / 3 | 0) + '"><canvas></canvas></button>'; }).join('') + '</div><canvas class="alG"></canvas>' + (mehr || '') + '</div>';
@@ -3638,9 +3639,9 @@ function clAlZug(s, r, t) { // Stein t schieben, ohne das Bild neu aufzubauen
 // Steine reagieren schon beim Berühren, so gehen Tippen und Wischen. Der Klick danach zählt nur von Tastatur und KI (detail 0)
 $('clPop').addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-alph]'), r = cur?.cardlocke; if (b && !e.button && r?.event?.b && !r.event.ende) clAlZug(cur, r, +b.dataset.alph); });
 $('clPop').addEventListener('click', e => { if (e.detail && e.target.closest?.('[data-alph]')) { e.stopPropagation(); e.preventDefault(); } }, true);
-function clIcogDraw() { // Wörter der Icognito oben links: Buchstabe, Wort, Stufen übrig. Antippen erklärt die Wirkung (effekte.js)
-  const r = cur?.cardlocke, L = r && r.phase !== 'over' && r.icog || [], el = $('clIcog'), key = L.map(q => q.w + q.n).join(); if (el.dataset.k === key) return; const alt = el.dataset.k; el.dataset.k = key; if (el.hidden !== !L.length) { el.hidden = !L.length; clLayoutSoon(); }
-  el.innerHTML = L.map(q => { const W = Alph.WORT[q.w], n = q.n + (q.n > 1 ? ' Stufen' : ' Stufe'); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + W.c + '" data-effn="' + q.w + '" data-effd="' + esc(W.d + ' für dein ganzes Team. Noch ' + n + '.') + '" data-effc="' + W.c + '" aria-label="' + q.w + ': ' + esc(W.d) + ', noch ' + n + '">' + Alph.ico(q.w[0]) + '<span>' + q.w + '</span><em>' + q.n + '</em></button>'; }).join('');
+function clIcogDraw() { // Wörter der Icognito oben links: Buchstabe, Wort, Stufen übrig. Darunter die gespielten Glasflöten (asche.js): Flöte, Stufen übrig. Antippen erklärt die Wirkung (effekte.js)
+  const r = cur?.cardlocke, L = r && r.phase !== 'over' && r.icog || [], F = r && r.phase !== 'over' ? Object.keys(r.floeten || {}) : [], el = $('clIcog'), key = L.map(q => q.w + q.n).concat(F.map(k => k + r.floeten[k])).join(); if (el.dataset.k === key) return; const alt = el.dataset.k; el.dataset.k = key; if (el.hidden !== !key) { el.hidden = !key; clLayoutSoon(); }
+  el.innerHTML = L.map(q => { const W = Alph.WORT[q.w], n = q.n + (q.n > 1 ? ' Stufen' : ' Stufe'); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + W.c + '" data-effn="' + q.w + '" data-effd="' + esc(W.d + ' für dein ganzes Team. Noch ' + n + '.') + '" data-effc="' + W.c + '" aria-label="' + q.w + ': ' + esc(W.d) + ', noch ' + n + '">' + Alph.ico(q.w[0]) + '<span>' + q.w + '</span><em>' + q.n + '</em></button>'; }).join('') + (F.length ? '<div class="flA">' + F.map(k => { const q = Asche.FLOETEN[k], n = Asche.stufen(r.floeten[k]); return '<button' + (alt ? ' class="um"' : '') + ' style="--c:' + q.c2 + '" data-effn="' + q.n + '" data-effd="' + q.d + ' Noch ' + n + '." data-effc="' + q.c + '" aria-label="' + q.n + ': ' + q.d + ' Noch ' + n + '">' + clBoostIcon({ k }) + '<em>' + r.floeten[k] + '</em></button>'; }).join('') + '</div>' : '');
 }
 // Aufträge (auftrag.js): Pergamentblätter auf dem Schreibtisch von Zelestis (Team Galaktik, Hisui)
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
@@ -4118,7 +4119,7 @@ function clFightEnd(s, sm) {
       (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') +
       (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: ' + esc(arNew.n) + '.' + (r.dig ? ' Der Weg führt durch den Untergrund.' : '') : '') + (r.arenaChoice && !r.sieg ? '<br>Arenawechsel! Am Wegekreuz wählst du gleich, wohin es geht.' : '') +
       (wr.careBack || []).map(b => '<br>🏡 ' + esc(PM[b.id]?.name || '') + ' ist aus der Pension zurück: +' + b.n + ' Level (jetzt Lv ' + b.level + ')' + (b.bank ? ', wartet im Pokéball.' : '.')).join('') +
-      (wr.icogAus || []).map(w => '<br>Das Wort ' + w + ' der Icognito ist verblasst.').join('') + clZerrTxt(wr.zerr, PM) + (wr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
+      (wr.icogAus || []).map(w => '<br>Das Wort ' + w + ' der Icognito ist verblasst.').join('') + (wr.floeteAus || []).map(k => '<br>Die ' + Asche.FLOETEN[k].n + ' ist verklungen.').join('') + clZerrTxt(wr.zerr, PM) + (wr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
     clMsg.html += fot.map(([k]) => '<br>🦴 Teil gefunden: ' + esc(CL.fossilTeile(r).find(f => f.k === k)?.karte.n || 'Fossil') + '.').join('');
     clLatiRuf(r, sm); clMsg.html += clFunde(r, sm, PM);
     clMsg.html += clJiRett(rett, clPoolMap(s)); clBanner(r.sieg ? 'Geschafft!' : 'Sieg', gym ? { gym: gym.badge, top: 'Top 4: ' + wr.liga.n + ' von 4 besiegt', champ: 'Champion ' + gym.name + ' besiegt' }[wr.liga.k] : ge ? ge.name + ' besiegt' : 'Stufe ' + stage + ' geschafft', 'win');
@@ -4278,6 +4279,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.jii) CL.jiItem(r, d.jii);
   else if (d.jie) CL.jiEnergie(r, +d.jie, Math.random, P);
   else if (d.asfl) { if (!CL.ascheNimm(r, d.asfl)) return; delete r.event.seen; clAsLog(d.asfl); }
+  else if (d.asplay) { if (!clAsSpiel(r, d.asplay)) return; }
   else if (b.id === 'clAlGo') CL.alphStart(r, Math.random);
   else if (d.alph != null && r.event?.b) return clAlZug(s, r, +d.alph);
   else if (d.alwort) { if (CL.alphWort(r, d.alwort)) clLog('Die Icognito schenken dir das Wort ' + d.alwort + ': ' + Alph.WORT[d.alwort].d + ', ' + Alph.lang(r.event) + '.', 'gain'); }
@@ -4368,6 +4370,7 @@ $('clSheet').onclick = e => {
   else if (d.frombank != null) { const nm = P[(r.bank || [])[+d.frombank]?.id]?.name || ''; if (CL.fromBank(r, +d.frombank)) clMsg = { html: nm + ' kämpft wieder im Team.' }; else clBankSwap = +d.frombank; if (clSheet?.k === 'bcard') clSheet = { k: 'bank' }; }
   else if (d.swapcancel) clBankSwap = null;
   else if (d.slot) { const [a, z] = d.slot.split(':').map(Number); if (CL.swapSlots(r, a, z)) clSheet = { k: 'card', j: z }; }
+  else if (d.asplay) { if (clFightOn || !clAsSpiel(r, d.asplay)) return; clSheet = null; clMsg = { cls: 'win', html: '🎵 ' + Asche.FLOETEN[d.asplay].n + ': ' + Asche.FLOETEN[d.asplay].d + ' Noch ' + Asche.stufen(Asche.rest(r, d.asplay)) + '.' }; }
   else if (d.stone) {
     const [t, j] = d.stone.split(':'), to = CL.stonePick(r, +j, P, Math.random); if (!to) return;
     const from = P[CL.at(r, +j)?.id]?.name || '';

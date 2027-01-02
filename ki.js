@@ -106,6 +106,9 @@
     const b = best(pflicht ? opts.slice(1) : opts.map((o, i) => (i ? { ...o, v: o.v - 0.004 } : o))); return { ...b, q };
   }
 
+  // Glasflöte (asche.js): gleich spielen, solange dieselbe nicht schon wirkt
+  const floete = (r, k) => CL.BOOSTS[k] && CL.BOOSTS[k].event && CL.hasBoost(r, k) && !(r.floeten && r.floeten[k]) ? { sel: '[data-asplay="' + k + '"]', txt: 'Spielt auf der Flöte', why: 'Sie schützt das ganze Team.' } : null;
+
   async function entscheide(x) {
     const r = x.run, P = x.P, S = x.sicht, plan = x.merk, voll = r.team.length >= CL.MAX_TEAM, bk = r.bank || [], nuz = r.mode === 'nuzlocke';
     if (S.vgl) return { sel: '#clMvBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offener Attacken-Vergleich: neu wählen
@@ -145,6 +148,7 @@
     if (!voll && bk.length) return { sel: '[data-frombank="0"]', open: { k: 'bank' }, txt: 'Holt ' + name(x, bk[0].id) + ' aus dem Pokéball ins Team', why: 'Im Team ist noch Platz.' };
     for (const [m, j] of alle(r)) for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && P[m.id] && P[m.id].type === t && CL.stoneTargets(r, j, P).length) // Stein einsetzen
       return { sel: '[data-stone="' + t + ':' + j + '"]', open: { k: 'bag' }, txt: 'Entwickelt ' + name(x, m.id) + ' mit dem ' + CL.STONES[t], why: 'Die nächste Entwicklungsstufe hat fast immer mehr KP und Schaden.' };
+    for (const b of r.boosts || []) { const q = floete(r, b.k); if (q) return { ...q, open: { k: 'bag' } }; }
     const du = CL.duel(r), art = r.geist ? 'geist' : r.rival ? 'rival' : r.rocket ? 'rocket' : r.gym ? 'gym' : r.elite ? 'elite' : null, st = r.stage + ':' + r.wins + ':' + r.losses;
     if (!du && voll && bk.length && plan.tausch !== st) { // stärkere Karte im Pokéball?
       plan.tausch = st; const T = await sortiert(x, alle(r)), b = T.find(t => t.j < 0), w = [...T].reverse().find(t => t.j >= 0);
@@ -243,7 +247,7 @@
       if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.lang(e) + '.' }; }
       const i = AL.rat(e); return i == null ? null : { sel: '[data-alph="' + e.b[i] + '"]', txt: 'Schiebt das Steinbild zusammen', why: '', quick: true };
     }
-    if (e.type === 'asche') return !e.ende ? { sel: '.asC', txt: 'Wischt die Asche vom Gras', why: 'Der Glasbläser macht daraus eine Flöte.' } : e.ende === 'wahl' && !e.fl ? { sel: '[data-asfl="' + ['frot', 'fgelb', 'fblau'].find(k => e.L.includes(k)) + '"]', txt: 'Sucht sich eine Flöte aus', why: 'Verbrennung kommt am häufigsten vor.' } : weiter;
+    if (e.type === 'asche') return !e.ende ? { sel: '.asC', txt: 'Wischt die Asche vom Gras', why: 'Der Glasbläser macht daraus eine Flöte.' } : e.ende === 'wahl' && !e.fl ? { sel: '[data-asfl="' + ['frot', 'fgelb', 'fblau'].find(k => e.L.includes(k)) + '"]', txt: 'Sucht sich eine Flöte aus', why: 'Verbrennung kommt am häufigsten vor.' } : e.fl && floete(x.run, e.fl) || weiter;
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };
       if (e.ende && !(e.bon > 0)) return weiter;

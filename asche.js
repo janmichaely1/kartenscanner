@@ -1,18 +1,18 @@
-// Hoenn-Event „Aschefeld“ (Jan, 02.01.2027): Vulkanasche vom hohen Gras wischen, der Glasbläser macht daraus eine von drei Flöten. Jede schützt das ganze Team vor einem Zustand.
+// Hoenn-Event „Aschefeld“ (Jan, 02.01.2027): Vulkanasche vom hohen Gras wischen, der Glasbläser macht daraus eine von drei Flöten. Auf einer Flöte spielt man im Beutel: Sie schützt das ganze Team 30 Stufen lang vor einem Zustand und ist dann verbraucht (Jan, 02.01.2027).
 // Oben die Regeln (ohne DOM, in Node testbar), unten Feld, Werkstatt und Szenen. Prüfen: node tools/asche-pruefen.js
 // e = run.event: vor = Asche vom letzten Mal (%), n = gewischt (%), A = freie Felder („0101…“), z = Restzeit in ms, ende = 'wahl' | 'los' | 'wenig', L = Flöten zur Wahl, fl = bekommene Flöte
-// run.asche = Asche, die für keine Flöte gereicht hat (%)
+// run.asche = Asche, die für keine Flöte gereicht hat (%) · run.floeten = { Flöte: Stufen übrig }, solange sie wirkt. Ungespielte Flöten liegen in run.boosts
 (function (root) {
   'use strict';
-  const ZEIT = 5000, AB = 50, VOLL = 80; // ms ab dem ersten Wisch · ab AB % eine zufällige Flöte, ab VOLL % sucht man sie aus
+  const ZEIT = 5000, AB = 50, VOLL = 80, DAUER = 30; // ms ab dem ersten Wisch · ab AB % eine zufällige Flöte, ab VOLL % sucht man sie aus · DAUER: so viele Stufen wirkt eine Flöte
   const W = 24, H = 18, N = W * H, HZ = 0.235; // Raster zum Zählen, HZ: Höhe des Horizonts im Bild
   // zu: welcher Zustand in battle.js (f.st) nicht mehr ankommt
   const FLOETEN = {
-    fblau: { n: 'Blaue Flöte', d: 'Deine Pokémon schlafen nicht mehr ein.', kurz: 'Schützt vor Schlaf', zu: 'sleep', c: '#3f9bff', c2: '#c4e6ff' },
-    frot: { n: 'Rote Flöte', d: 'Deine Pokémon verbrennen nicht mehr.', kurz: 'Schützt vor Verbrennung', zu: 'burn', c: '#ff4b3e', c2: '#ffd0b8' },
-    fgelb: { n: 'Gelbe Flöte', d: 'Deine Pokémon werden nicht mehr verwirrt.', kurz: 'Schützt vor Verwirrung', zu: 'conf', c: '#ffc41f', c2: '#fff3b0' }
+    fblau: { n: 'Blaue Flöte', d: 'Deine Pokémon schlafen nicht ein.', kurz: 'Schützt vor Schlaf', zu: 'sleep', c: '#3f9bff', c2: '#c4e6ff' },
+    frot: { n: 'Rote Flöte', d: 'Deine Pokémon verbrennen nicht.', kurz: 'Schützt vor Verbrennung', zu: 'burn', c: '#ff4b3e', c2: '#ffd0b8' },
+    fgelb: { n: 'Gelbe Flöte', d: 'Deine Pokémon werden nicht verwirrt.', kurz: 'Schützt vor Verwirrung', zu: 'conf', c: '#ffc41f', c2: '#fff3b0' }
   };
-  const KEYS = Object.keys(FLOETEN), BOOSTS = Object.fromEntries(KEYS.map(k => [k, { n: FLOETEN[k].n, d: FLOETEN[k].d, once: true, event: true }])); // event: gibt es nur hier, nie in der Wahl der Traineritems
+  const KEYS = Object.keys(FLOETEN), BOOSTS = Object.fromEntries(KEYS.map(k => [k, { n: FLOETEN[k].n, d: FLOETEN[k].d + ' Wirkt ' + DAUER + ' Stufen, sobald du sie spielst.', once: true, event: true }])); // event: gibt es nur hier, nie in der Wahl der Traineritems
   const hat = (run, k) => (run.boosts || []).some(b => b.k === k), offen = run => KEYS.filter(k => !hat(run, k));
   const dran = run => run && run.event && run.event.type === 'asche' ? run.event : null, summe = e => Math.min(100, (e.vor || 0) + (e.n || 0));
   function start(run) { const e = dran(run); if (!e || e.z != null) return false; e.vor = run.asche || 0; e.n = 0; e.z = ZEIT; return true; }
@@ -25,8 +25,12 @@
   }
   function gib(run, e, k) { e.fl = k; delete run.asche; (run.boosts = run.boosts || []).push({ k }); return true; }
   function nimm(run, k) { const e = dran(run); return !!e && e.ende === 'wahl' && !e.fl && e.L.includes(k) && gib(run, e, k); }
+  // ---------- Spielen ----------
+  const rest = (run, k) => run && run.floeten && run.floeten[k] || 0, stufen = n => n + (n === 1 ? ' Stufe' : ' Stufen');
+  function spiel(run, k) { const i = FLOETEN[k] ? (run.boosts || []).findIndex(b => b.k === k) : -1; if (i < 0) return false; run.boosts.splice(i, 1); (run.floeten = run.floeten || {})[k] = rest(run, k) + DAUER; return true; } // wirkt sie noch, kommen die Stufen dazu
+  function stufe(run) { const aus = []; if (!run.floeten) return aus; for (const k in run.floeten) if (!(--run.floeten[k] > 0)) { delete run.floeten[k]; aus.push(k); } if (!Object.keys(run.floeten).length) delete run.floeten; return aus; } // nach jeder gewonnenen Stufe
   // ---------- Schutz im Kampf ----------
-  const mods = (run, m) => { const L = run && run.boosts ? KEYS.filter(k => hat(run, k)) : []; return L.length ? { ...m, floete: L } : m; }; // geht über trainerMods (cardlocke.js) an jedes eigene Pokémon
+  const mods = (run, m) => { const L = KEYS.filter(k => rest(run, k)); return L.length ? { ...m, floete: L } : m; }; // geht über trainerMods (cardlocke.js) an jedes eigene Pokémon
   function hell(f, zu, sim) { // kleine Anzeige, höchstens alle 3 s je Pokémon und Flöte
     const k = f.floete.find(k => FLOETEN[k].zu === zu); if (!k) return false; const M = f.floeteT = f.floeteT || {};
     if (!(M[k] > sim.t)) { M[k] = sim.t + 3; sim.events.push({ e: 'floete', f, c: FLOETEN[k].c2, t: sim.t }); } return true;
@@ -148,15 +152,15 @@
     const werkstatt = '<div class="asW"><canvas class="asO"></canvas></div>', cls = s => s.replace('class="evx"', 'class="evx asx"');
     if (!e.ende) return cls(H.S('asche', '#b9b0aa', '<div class="asW"><canvas class="asC" tabindex="0" role="button" aria-label="Asche wegwischen"></canvas></div>', 'Aschefeld', 'Wisch die Asche vom Gras!', 'Ab ' + AB + ' % macht dir der Glasbläser eine Flöte, ab ' + VOLL + ' % suchst du sie aus.',
       '<div class="asB" style="--v:' + e.vor + '%;--n:' + e.vor + '%"><i></i><u></u>' + [AB, VOLL].map(p => '<s style="left:' + p + '%"></s>').join('') + '<b>' + e.vor + ' %</b></div><div class="asZ"><i></i></div>'));
-    if (e.fl) { const F = FLOETEN[e.fl]; return H.S('asche', F.c, '<figure class="evFig tiFig tiI">' + bild(e.fl) + '</figure>', F.n + '!', H.eff(F.d), 'Gilt den ganzen Run.', H.next, e.fl).replace('data-ev="asche"', 'data-ev="asche" data-item="floete" data-col2="' + F.c2 + '"'); }
+    if (e.fl) { const F = FLOETEN[e.fl]; return H.S('asche', F.c, '<figure class="evFig tiFig tiI">' + bild(e.fl) + '</figure>', F.n + '!', H.eff(F.d), rest(r, e.fl) ? 'Wirkt noch ' + stufen(rest(r, e.fl)) + '.' : 'Wirkt ' + DAUER + ' Stufen, sobald du sie spielst.', hat(r, e.fl) ? '<div class="asK"><button class="pri" data-asplay="' + e.fl + '">Jetzt spielen</button>' + H.next.replace(' class="pri"', '').replace('Weiter', 'In den Beutel') + '</div>' : H.next, e.fl).replace('data-ev="asche"', 'data-ev="asche" data-item="floete" data-col2="' + F.c2 + '"'); }
     if (e.ende === 'wenig') return cls(H.S('asche', '#e08a4a', werkstatt, 'Zu wenig Asche', 'Für eine Flöte braucht der Glasbläser <b>' + AB + ' %</b>.', 'Deine ' + summe(e) + ' % hebt er für dich auf.', H.next));
-    return cls(H.S('asche', '#e08a4a', werkstatt, 'Der Glasbläser', 'Welche Flöte soll er dir machen?', 'Sie schützt alle deine Pokémon, den ganzen Run.', '<div class="asL">' + e.L.map(k => '<button data-asfl="' + k + '" style="--fc:' + FLOETEN[k].c + '">' + bild(k) + '<b>' + FLOETEN[k].n + '</b><small>' + FLOETEN[k].kurz + '</small></button>').join('') + '</div>'));
+    return cls(H.S('asche', '#e08a4a', werkstatt, 'Der Glasbläser', 'Welche Flöte soll er dir machen?', 'Sie schützt alle deine Pokémon, ' + DAUER + ' Stufen lang.', '<div class="asL">' + e.L.map(k => '<button data-asfl="' + k + '" style="--fc:' + FLOETEN[k].c + '">' + bild(k) + '<b>' + FLOETEN[k].n + '</b><small>' + FLOETEN[k].kurz + '</small></button>').join('') + '</div>'));
   }
   function zeig(pop, e, n, rest) { const b = pop.querySelector('.asB'), z = pop.querySelector('.asZ'); if (!b) return; const s = Math.min(100, Math.round(e.vor + n)); b.style.setProperty('--n', s + '%'); b.querySelector('b').textContent = s + '\u00a0%'; b.className = 'asB' + (s >= VOLL ? ' voll' : s >= AB ? ' halb' : ''); z.style.setProperty('--z', rest / ZEIT); z.classList.toggle('knapp', rest < 2500); }
   function male(pop, e, o) { // nach dem Einsetzen der Szene
     const c = pop.querySelector('.asC, .asO'); if (!c || c.dataset.da) return; c.dataset.da = 1; if (c.className === 'asO') return ofen(c);
     zeig(pop, e, e.n, e.z); feld(c, { ...o, e, zeig: (n, rest) => zeig(pop, e, n, rest) });
   }
-  const api = { ZEIT, AB, VOLL, N, FLOETEN, BOOSTS, ICON, offen, start, stand, fertig, nimm, summe, mods, schutz, wach, szene, male };
+  const api = { DAUER, rest, stufen, spiel, stufe, ZEIT, AB, VOLL, N, FLOETEN, BOOSTS, ICON, offen, start, stand, fertig, nimm, summe, mods, schutz, wach, szene, male };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Asche = api;
 })(typeof self !== 'undefined' ? self : this);
