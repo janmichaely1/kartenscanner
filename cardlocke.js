@@ -49,7 +49,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], basis: [0, 0, 0] /* Geheimbasis (basis.js): Hoenn, Anteil noch offen */, tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], basis: [0, 0, 0] /* Geheimbasis: eigene Regel, BAS.anteil in rollEvent */, tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
@@ -1114,7 +1114,7 @@
       const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
     }
     if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
-    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte; delete run.basis; // die Geheimbasis und ihre Boni bleiben in Hoenn (Jan, 02.01.2027)
+    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte; delete run.basis; delete run.basisN; // die Geheimbasis und ihre Boni bleiben in Hoenn (Jan, 02.01.2027)
     return run.ankunft = { n, lv }; // zeigt das Spiel einmal an, dann ankommen()
   }
   function ankommen(run) { if (!run.ankunft) return false; delete run.ankunft; return true; }
@@ -1184,12 +1184,12 @@
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'basis' && BAS.voll(run)) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
+    const roll = no => no !== 'basis' && !resting(run, 'basis') && BAS.anteil(run) && rnd() * 100 < BAS.anteil(run) ? 'basis' : pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
     const apri = apriDran(run); let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
     if (a === 'shop' && fossilDran(run) && rnd() < fossilP(run) * 100 / eventPct('shop', run.stage, run)) a = 'fossil';
     else if (a === 'shop' && apri && rnd() < APRI_PCT / (eventPct('shop', run.stage, run) - (fossilDran(run) ? fossilP(run) * 100 : 0))) a = 'apri'; // der Aprikoko-Hersteller nimmt seine 7 % auch vom Pokémon-Center. War er da, bekommt es sie zurück
     const b = run.trainer === 'tourist' ? roll(a) : null;
-    markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
+    if (a === 'basis' || b === 'basis') run.basisN = (run.basisN || 0) + 1; markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
     return b ? { type: 'choice', opts: [a, b] } : { type: a };
   }
   function chooseEvent(run, i) { const e = run.event; if (!e || e.type !== 'choice' || !e.opts[i]) return false; run.event = { type: e.opts[i] }; return true; }

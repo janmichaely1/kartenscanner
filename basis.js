@@ -19,6 +19,9 @@
     kristall: { n: 'Glitzerkristall', d: 'Neue Pokémon schillern 50 % öfter', schiller: 1.5 }
   };
   const ALLE = Object.keys(MOEBEL);
+  // Anteil an den Events (Jan, 02.01.2027): in Hoenn erst 30 %, nach jedem Erscheinen (run.basisN) halb so viel, auf zwei Kommastellen aufgerundet: 30, 15, 7,5, 3,75, 1,88, 0,94 … Die übrigen Events teilen sich den Rest
+  const REGION = 3, ANTEIL = 30;
+  const anteil = run => { if (!run || run.region !== REGION || voll(run)) return 0; let p = ANTEIL * 100; for (let i = run.basisN || 0; i > 0; i--) p = Math.ceil(p / 2); return p / 100; };
   // Plätze in der Höhle [x, y] auf 1000 × 900: drei an der Wand (Mitte), sieben am Boden (Unterkante)
   const PLATZ = [[268, 206], [500, 184], [732, 206], [232, 492], [500, 480], [768, 492], [166, 704], [384, 734], [616, 734], [834, 704]], WAND = 3;
   const habe = run => run && run.basis || [], hat = (run, k) => habe(run).some(q => q.k === k);
@@ -205,6 +208,6 @@
     '#clx .baS{container-type:inline-size;margin:6px 0 10px}#clx .baS .baW{width:calc(100cqw - 8px);margin:4px auto}.baT{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.baT>div{display:flex;align-items:center;gap:7px;min-width:0}.baT canvas{flex:none;width:42px;height:42px}.baT b,.baT small{display:block;line-height:1.25}.baT b{font-size:13px}.baT small{font-size:12px;opacity:.85}.baV,.baV canvas{display:block;width:100%;height:100%;object-fit:cover}' +
     '#clx.wide .evx.bax.bax{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}@media (max-height:480px){#clx .baL canvas{width:58px}}@media (max-height:620px) and (orientation:portrait){#clx .baL canvas{width:64px}}@media (prefers-reduced-motion:reduce){.baM.neu,.baM.neu::after,#clx #clPop button.baP{animation:none}}';
   if (typeof document !== 'undefined') { const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
-  const api = { WAHL, MOEBEL, ALLE, PLATZ, WAND, habe, voll, frei, start, waehl, zurueck, stell, mods, wert, mal, raum, szene, beutel, vorschau, klick };
+  const api = { REGION, ANTEIL, anteil, WAHL, MOEBEL, ALLE, PLATZ, WAND, habe, voll, frei, start, waehl, zurueck, stell, mods, wert, mal, raum, szene, beutel, vorschau, klick };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Basis = api;
 })(typeof self !== 'undefined' ? self : this);
