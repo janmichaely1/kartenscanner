@@ -234,7 +234,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'apri', 'schmiede', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -243,6 +243,7 @@
       if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.lang(e) + '.' }; }
       const i = AL.rat(e); return i == null ? null : { sel: '[data-alph="' + e.b[i] + '"]', txt: 'Schiebt das Steinbild zusammen', why: '', quick: true };
     }
+    if (e.type === 'apri') { const b = !e.ende && CL.apriBeeren(r)[0]; return b ? { sel: '[data-apri="' + b.j + ':' + b.s + '"]', txt: 'Gibt dem Aprikoko-Hersteller eine Beere', why: 'Für ' + CL.APRI_N + ' Beeren gibt es die Beerentasche.', quick: !!e.gab } : e.ende ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Keine Beere mehr übrig.' }; }
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };
       if (e.ende && !(e.bon > 0)) return weiter;
@@ -286,7 +287,7 @@
       plan.ziel = { id: o.id, rel: w.j }; return ja(vergleich(q, 1, 0));
     }
     if (e.type === 'berries') { // stärkste Pokémon ohne Beere zuerst
-      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), bk = (e.berries || [])[e.sel || 0], frei = t => !CL.heldFor(r, t.j, bk), t = T.find(t => t.j >= 0 && frei(t)) || T.find(frei); if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
+      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), bk = (e.berries || [])[e.sel || 0], frei = t => !CL.heldFor(r, t.j, bk), t = T.find(t => t.j >= 0 && frei(t)) || T.find(frei); if (!t && e.berries && CL.tascheFrei(r) > 0) return { sel: '[data-intasche]', txt: 'Steckt den Rest in die Beerentasche', why: 'Auf den Beerenplätzen ist nichts mehr frei.' }; if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
       return { sel: '[data-beer="' + t.j + '"]', txt: 'Gibt ' + name(x, t.m.id) + ' ' + CL.ITEMS[e.berries[e.sel || 0]].n, why: 'Das stärkste Pokémon mit freiem Beerenplatz.', quick: (e.given || []).some(Boolean) };
     }
     if (e.type === 'trader') {
