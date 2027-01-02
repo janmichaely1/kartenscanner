@@ -1590,6 +1590,12 @@ button.mv.on{border-color:var(--acc)}
 /* Gefundene Fossil-Teile: Stein unter dem Schaden des Teams, neuer Fund kurz darüber, Übersicht */
 #clx #clFot{grid-area:team;justify-self:start;align-self:end;position:relative;z-index:2;width:46px;height:38px;min-width:0;min-height:0;margin:0 0 -42px 2px;padding:0;display:grid;place-items:center;border:0;border-image:none;background:none;box-shadow:none;clip-path:none}#clx #clFot[hidden]{display:none}#clx #clFot::before{content:"";position:absolute;inset:-2px -6px -8px}#clFot svg{width:38px;height:38px;filter:drop-shadow(0 2px 2px #000a)}#clFot.voll svg{filter:drop-shadow(0 0 5px #7df4ff) drop-shadow(0 0 2px #dffcff)}#clFot.plus svg{animation:aufP .6s}
 #clFotN{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;background:rgba(3,12,20,.72);transition:background .3s}#clFotN.flug{background:none}#clFotN.laedt{visibility:hidden;background:none}#clFotN[hidden]{display:none}#clFotN div{display:flex;flex-direction:column;align-items:center;gap:14px;will-change:transform}#clFotN canvas{width:min(46vw,34vh,230px);height:min(46vw,34vh,230px);filter:drop-shadow(0 0 12px #7df4ff)}#clFotN b{font:700 22px/1.15 Archivo,system-ui,sans-serif;color:#fff;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
+/* Eiseninsel: Urs' Lucario mit KP und den drei Kämpfen, über den Bildern des Teams (urs.js) */
+#evBg .ursIn{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}#clx.wide #evBg .ursIn{object-position:0 50%}#clx:not(.wide) #evBg:has(.ursIn)::after{background:linear-gradient(transparent 58%,rgba(6,4,10,.72) 72%,rgba(6,4,10,.88))}#clx .evx[data-fx="urs"] .evBody{text-shadow:0 1px 3px #000c}
+#clx #clUrs{grid-area:team;justify-self:start;align-self:end;position:relative;z-index:2;display:flex;align-items:center;gap:7px;height:34px;margin:0 0 -40px 2px;padding:0 11px 0 3px;width:max-content;border-radius:17px;background:#081a1af0;box-shadow:0 0 0 1px #4ff0c8,0 2px 7px #000a;color:#eafff8;pointer-events:none}#clx #clUrs[hidden]{display:none}#clx:not(.wide) #clFot:not([hidden])+#clUrs{margin-left:54px}
+#clUrs .uB{width:28px;height:28px;border-radius:50%;overflow:hidden;position:relative;flex:none}#clUrs .uB img{position:absolute;width:64px;max-width:none;left:-18px;top:-13px}#clUrs .uT{display:grid;gap:4px;flex:none}#clUrs b{font:700 12px/1 Archivo,system-ui,sans-serif;white-space:nowrap}
+#clUrs .uH{display:block;height:5px;border-radius:3px;background:#22403a;overflow:hidden}#clUrs .uH i{display:block;height:100%;background:#4ff0c8;transform-origin:0 50%}#clUrs .uN{display:flex;gap:4px;flex:none}#clUrs .uN i{flex:none;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #4ff0c8}#clUrs .uN .da{background:#4ff0c8}#clUrs .uN .jetzt{background:#ffd84a;box-shadow:none}#clx #clUrs.ko{filter:grayscale(1);opacity:.75}
+#clx.wide #clUrs{position:absolute;left:0;top:calc(clamp(98px,24vh,190px) + 48px);margin:0}#clx.pl1 #clUrs,#clx.trPick #clUrs,#clx.evOn #clUrs{visibility:hidden}
 #clx.wide #clFot{position:absolute;left:52px;top:calc(clamp(98px,24vh,190px) + 4px);margin:0}#clx.pl1 #clFot,#clx.trPick #clFot{visibility:hidden}
 #clx .foL{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:start;gap:14px 24px;margin:4px 0 12px}#clx:not(.wide) .foL:not(:has(>:nth-child(3))){grid-template-columns:minmax(0,380px);justify-content:center}#clx .foL>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:5px 10px;max-width:380px;font-size:14px;line-height:1.25;color:#cfeaf2}#clx .foL span{text-align:right}#clx .foL canvas{grid-column:1/-1;display:block;width:100%}#clx .foL b{font:700 15px/1.2 Archivo,system-ui,sans-serif;color:#fff}#clx .foL .voll span{color:#7df4ff;font-weight:700}#clx.wide #clSheet .ci:has(.foL){columns:auto!important}
 @media (max-height:620px){#clx:not(.wide) #clFot{width:36px;height:26px;margin-bottom:-29px}#clx:not(.wide) #clFot svg{width:26px;height:26px}}
@@ -1641,7 +1647,7 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
     <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button><button id="clSt" hidden></button>
-    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button>
+    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button><div id="clUrs" hidden></div>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clFotN" hidden role="status"></div>
@@ -1742,6 +1748,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="neue-attacken.js?v=874"></script>
 <script src="trio.js?v=897"></script>
 <script src="lati.js?v=852"></script>
+<script src="urs.js?v=909"></script>
 <script src="arena-hd.js?v=905"></script>
 <script src="arena-hd2.js?v=744"></script>
 <script src="arena-hd3.js?v=905"></script>

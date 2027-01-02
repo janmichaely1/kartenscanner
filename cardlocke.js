@@ -14,6 +14,7 @@
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
   const LATI = typeof module !== 'undefined' && module.exports ? require('./lati.js') : root.Lati; // Latias und Latios
+  const URS = typeof module !== 'undefined' && module.exports ? require('./urs.js') : root.Urs; // Eiseninsel: Urs und sein Lucario
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
@@ -760,10 +761,11 @@
     if ((run.erbe || []).length && run.team.length) { const q = run.erbe.shift(), nach = run.event; if (!run.erbe.length) delete run.erbe; run.event = { type: 'shop', items: [q.k], pick: q.k, found: q.rad ? 'rad' : 'erbe', von: q.von, ...(nach ? { nach } : {}) }; return true; }
     const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (sn.trio || !teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run), her: sn.from.replace(/^Geist von /, '') } }; }
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
-    if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
+    if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg', ...(rioReif(run) ? { urs: true } : {}) }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
     if (!run.event && (run.packs || []).length && run.team.length) { run.event = { type: 'booster', pk: run.packs.shift(), glow: false }; if (!run.packs.length) delete run.packs; } // Booster als Lohn eines Auftrags
     if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
+    if (!run.event && run.urs && run.urs.ei && run.team.length) { delete run.urs.ei; run.event = { type: 'find', ei: true, urs: true }; } // Urs schenkt ein Ei mit Riolu
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
     if (!run.event && run.foNoch && run.team.length) { delete run.foNoch; if (fossilDran(run)) run.event = { type: 'fossil' }; } // im Labor liegt noch ein Fossil, das erwachen kann
@@ -1151,7 +1153,7 @@
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
-    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch || run.packs) && popFind(run) ? 'event' : 'fight';
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch || run.packs || run.urs && run.urs.ei) && popFind(run) ? 'event' : 'fight';
     return 'fallback';
   }
   function endEvent(run) {
@@ -1491,6 +1493,7 @@
     kammer: { wenn: run => regiBekannt(run).length > 0, rate: KAMMER_RATE, n: 'Versiegelte Kammer', je: run => { const a = kammerArt(run), R = REGIS[a]; return R ? { arena: 'kammer-' + a, gegner: R.n, karten: () => [R.karte] } : {}; }, ende: kammerEnde },
     lati: { je: run => { const n = (LATI.TIERE[(run.beg || {}).tier] || {}).kurz; return { n, gegner: n }; }, ende: latiEnde }, // gleich nach dem Kampf, in der Arena des Runs (latiRuf)
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
+    urs: { wenn: run => URS.kommt(run), rate: URS.RATE }, // Eiseninsel, ab Sinnoh: kein eigener Kampf, Lucario hilft in den nächsten drei (urs.js)
     trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde } // normales Event in Hoenn (HOENN_PCT)
   };
   const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kammer: welches Regi)
@@ -1799,16 +1802,19 @@
   function takeEgg(run, rnd, idx) {
     const e = run.event; if (!e || !e.ei) return false; const bank = run.bank = run.bank || [];
     if (bank.length >= maxBank(run)) { if (idx == null || !bank[idx]) return false; const m = bank.splice(idx, 1)[0]; if (run.team.length < MAX_TEAM) run.team.push(m); else erben(run, m); }
-    legEi(run, rnd); endEvent(run); return true;
+    legEi(run, rnd, e.urs); endEvent(run); return true;
   }
-  function legEi(run, rnd) { (run.eier = run.eier || []).push((run.wins || 0) + EI_MIN + Math.floor(rnd() * (EI_MAX - EI_MIN + 1))); }
+  function legEi(run, rnd, urs) { const [a, b] = urs ? URS.EI : [EI_MIN, EI_MAX], n = (run.wins || 0) + a + Math.floor(rnd() * (b - a + 1)); (run.eier = run.eier || []).push(n); if (urs) run.urs.rio = n; } // urs: Ei von der Eiseninsel
   // Ei von Glücksrad oder Glücksautomat: kommt gleich in den Pokéball. Ist er voll, wartet es (run.eiDa) und popFind fragt nach dem Event, wer Platz macht
   function winEgg(run, rnd) { if ((run.bank || []).length < maxBank(run)) { legEi(run, rnd); return true; } run.eiDa = (run.eiDa || 0) + 1; return false; }
   const eiRest = run => (run && run.eier || []).map(n => Math.max(0, n - (run.wins || 0))).sort((a, b) => a - b); // so viele Siege fehlen noch
   function eiReif(run) { const i = (run.eier || []).findIndex(n => n <= (run.wins || 0)); if (i < 0) return false; run.eier.splice(i, 1); if (!run.eier.length) delete run.eier; return true; }
+  const rioReif = run => { if (!run.urs || !(run.urs.rio <= (run.wins || 0)) || (run.eier || []).includes(run.urs.rio)) return false; delete run.urs.rio; return true; }; // gerade ist das Ei von Urs dran
+  const ursMit = run => URS.aktiv(run) && !run.geist && !run.beg && !run.rocket && !run.gymNext && !duel(run); // Lucario hilft nur in normalen Kämpfen, auch gegen Elite-Pokémon
   function eiSchlupf(run, ranked, rnd) {
-    const ids = teamIds(run), frei = ranked.filter(c => !ids.has(c.id) && !isMew(c) && EV.unterste(c)), T = t => frei.filter(c => Math.min(5, stufe(c)) === t); // Mew kann keine zweite Attacke haben
-    const L = (rnd() < EI_GOLD ? [5, 4, 3, 2, 1, 0] : [4, 5, 3, 2, 1, 0]).map(T).find(l => l.length); if (!L) return null; // Sets ohne lila oder Goldkarten: die seltensten, die es gibt
+    const ids = teamIds(run), rio = run.event && run.event.urs && URS.RIOLU.find(c => !ids.has(c.id)), frei = ranked.filter(c => !ids.has(c.id) && !isMew(c) && EV.unterste(c)), T = t => frei.filter(c => Math.min(5, stufe(c)) === t); // Mew kann keine zweite Attacke haben
+    if (rio) run.gast = { ...(run.gast || {}), [rio.id]: rio }; // Kartenwerte: Sein Set ist oft nicht gewählt
+    const L = rio ? [rio] : (rnd() < EI_GOLD ? [5, 4, 3, 2, 1, 0] : [4, 5, 3, 2, 1, 0]).map(T).find(l => l.length); if (!L) return null; // Sets ohne lila oder Goldkarten: die seltensten, die es gibt
     let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
     const c = L[i], mv = animaticMove(c, rnd, run), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run), item: 'luckyegg' };
     if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv; } else if (mv) o.moves = [null, mv]; // mv fehlt nur bei Arceus und Henris Rechter Hand, die haben schon zwei
@@ -2425,7 +2431,7 @@
 
   const api = {
     HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
-    SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
+    ursMit, popFind, SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
