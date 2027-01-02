@@ -154,7 +154,7 @@
   // Alles, was def() ändert, erkennt es von selbst. Neue Skills, die erst im Kampf wirken (sk… unten), hier eintragen
   const JEDE = new Set(['S1', 'S2', 'S8', 'S9', 'F4', 'F6', 'W4', 'W7', 'W8', 'P4', 'K4', 'K7', 'K9', 'E4', 'E7', 'Y4', 'D4', 'D6', 'M4', 'M6', 'M7', 'R3', 'R4', 'R5', 'R9', 'C5', 'C8']);
   const istNass = k => k === 'water' || k === 'ice', heilt = /heilt/i;
-  // Im Kampf gemessen (Schaden als Fläche, skWipe), v909: Attacken mit anderer Form, die trotzdem als Fläche zählen, und Flächen, die nichts wegwischen
+  // Im Kampf gemessen (Schaden als Fläche, skWipe), v911: Attacken mit anderer Form, die trotzdem als Fläche zählen, und Flächen, die nichts wegwischen
   const AUCH_FLAECHE = new Set(['Eisspeer', 'Loderklinge', 'Schattenfesseln', 'Hydrokanone', 'Aurasphäre', 'Magnetsalve', 'Spiegelblase', 'Urteilskraft', 'Schemenriss', 'Elektroball', 'Überwurf', 'Schaufler', 'Walzer', 'Drachenflug']);
   const AUCH_WISCH = new Set(['Hydrokanone', 'Aurasphäre', 'Magnetsalve', 'Urteilskraft', 'Schemenriss', 'Zeitenlärm', 'Raumschlag', 'Lawinenkugel', 'Elektroball', 'Überwurf', 'Schaufler']);
   const OHNE_WISCH = new Set(['Feuersturm', 'Überschallknall', 'Flammenwand', 'Auroraschleier', 'Pilzspore', 'Bizarroraum', 'Drachenglut', 'Sanktionskern', 'Rückenwind']);
