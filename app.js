@@ -1917,8 +1917,9 @@ const clRarTxt = c => '<div><dt>Seltenheit</dt><dd class="rarW ' + clRar(c) + '"
 const clWerte = (f, c, hp, mehr) => '<dl class="shStats neben"><div><dt>KP</dt><dd id="clShHp">' + (hp == null ? '' : Math.max(0, Math.round(hp)) + ' / ') + f.maxHp + '</dd></div><div><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></div>' + clWeak(f) + clResi(f) + clAlter(c) + (mehr || '') + clRarTxt(c) + '</dl>';
 // Full Art (Art Rare, Ultra Rare, Gold …): Bild über die ganze Karte
 const clFull = c => c?.fullArt ?? ((c?.stars || 0) > 0 || CL.rarTier(c?.rarEn || c?.rarity) >= 4); // fullArt: geerbter Rahmen, das Bild selbst kann trotzdem normal sein
-// Half Arts (EX, GX, V, neue ex, LV.X, BREAK): Das Pokémon ragt über das Bildfenster hinaus, also lebt auch hier die ganze Karte. Prime hat ein normales Bildfenster
-const clAniGanz = c => clFull(c) || (Fokus.art(c) === 'weit' && !/prime/i.test(c?.rarEn || c?.rar || '')) || /\sBREAK$/.test(c?.en || '');
+// Half Arts (EX, GX, V, LV.X, BREAK): Das Pokémon ragt über das Bildfenster hinaus, also lebt auch hier die ganze Karte. Prime hat ein normales Bildfenster.
+// Neue ex (ab Karmesin & Purpur) sind keine Half Arts (Jan, 02.01.2027): nur ihr Bildfeld lebt, das ist breiter als bei normalen Karten
+const clAniArt = c => { if (clFull(c)) return 'full'; const n = c?.en || c?.name || ''; if (Fokus.art(c) !== 'weit') return /\sBREAK$/.test(n) ? 'full' : 'win'; return /[\s-]ex$/.test(n.trim()) ? 'win feld' : /prime/i.test(c?.rarEn || c?.rar || '') ? 'win' : 'full'; };
 const ANI_MOTES = [[14, 7, 5.6, -0.4, '#ffe27a'], [27, 5, 6.8, -3.1, '#8ff6ff', 1], [41, 8, 5.1, -1.7, '#ff9cf0'], [55, 5, 7.4, -5.2, '#ffffff', 1], [66, 7, 6.2, -2.4, '#b9a4ff'],
   [78, 6, 5.4, -4.4, '#9dffc8'], [86, 5, 7.9, -0.9, '#ffe27a', 1], [34, 4, 8.6, -6.3, '#ffffff'], [70, 4, 6.9, -3.8, '#ffc0f4']]; // links %, Größe %, Dauer s, Start s, Farbe, Stern
 const clAniFx = () => '<span class="aniRays"></span><span class="aniGlow"></span><span class="aniPulse"></span>' +
@@ -1934,7 +1935,7 @@ const clAniKicker = (c, o, fresh) => '<div class="aniKicker' + (fresh ? ' reveal
   clImg(c, o.shiny, false, true, 'aniBig') + '<small class="aniPerks">2 Attacken sofort · doppelte Erfahrung</small></div>';
 const clImg = (c, shiny, frame, ani, cls) => { // schillernd: Glanz läuft über die Karte; Animatic: Bild bewegt sich
   const src = esc(c?.img || ''), im = '<img alt="" loading="lazy" src="' + src + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
-  if (ani) return '<span class="aniWrap ' + (clAniGanz(c) ? 'full' : 'win') + (shiny ? ' shineWrap' : '') + (cls ? ' ' + cls : '') + '">' + im + clAniLayers(src) + '</span>';
+  if (ani) return '<span class="aniWrap ' + clAniArt(c) + (shiny ? ' shineWrap' : '') + (cls ? ' ' + cls : '') + '">' + im + clAniLayers(src) + '</span>';
   return shiny ? '<span class="shineWrap">' + im + '</span>' : im;
 };
 // Fester zweiter Itemplatz (Trainer Flo): Symbol ganz links, Zeile in den Karteninfos. f: Kämpfer oder Trainerwerte

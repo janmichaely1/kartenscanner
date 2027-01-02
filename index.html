@@ -324,7 +324,7 @@ a{color:var(--acc)}
 @keyframes shineSweep{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
 @keyframes shineStar{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
 
-/* Animatic: das Bild lebt. Normale Karten nur im Bildfenster (.win), Full Arts und Half Arts auf der ganzen Karte (.full).
+/* Animatic: das Bild lebt. Normale Karten nur im Bildfenster (.win), bei neuen ex ist es breiter (.feld), Full Arts und Half Arts auf der ganzen Karte (.full).
    Ebenen: atmendes, leicht wogendes Bild · Lichtstrahlen · wandernde Lichtflecken · Herzschlag-Welle · aufsteigende Funken · Regenbogenrand */
 /* Alles, was neu gezeichnet werden muss (Farben, Schatten, Ring), läuft in Stufen mit 8 bis 15 Bildern je Sekunde; Bewegungen nur mit transform und opacity */
 @property --aa{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -367,6 +367,7 @@ a{color:var(--acc)}
 @keyframes aniTw{from{scale:.55;opacity:.6}to{scale:1.2;opacity:1}}
 .aniRing,.aniHalo{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2}
 .aniWrap.win .aniRing,.aniWrap.win .aniHalo{inset:11% 8.5% 50.5% 8.5%;border-radius:3px}
+.aniWrap.feld .aniClip{clip-path:inset(11% 3.8% 52.2% 3.8% round 2%)}.aniWrap.feld .aniRing,.aniWrap.feld .aniHalo{inset:11% 3.8% 52.2% 3.8%}.aniWrap.feld .aniClip i{height:36.8%}
 .aniRing{border:1.5px solid transparent;background:conic-gradient(from var(--aa),#ff4fd8,#ffcf3f,#5dffb0,#45d8ff,#8b6bff,#ff4fd8) border-box;
   -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;
   animation:aniTurn 3s steps(45) infinite}
