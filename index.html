@@ -908,12 +908,16 @@ button.mv.on{border-color:var(--acc)}
 #clx .tmHead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;padding-top:6px}#clx .tmDisc{width:76px;height:76px;filter:drop-shadow(0 4px 8px #0009)}#clx #clPop .tmHead h3{margin:0;text-align:left;font-size:26px;line-height:1.1;color:#fff3cf;text-shadow:0 2px 0 #000;overflow-wrap:break-word;hyphens:auto}#clx #clPop .tmHead p{margin:4px 0 0;font-weight:700;color:color-mix(in srgb,var(--ec) 55%,#fff)}
 #clx .tmHead .tmF{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);gap:0;padding:4px 12px;background:rgba(10,8,14,.62);border:1px solid color-mix(in srgb,var(--ec) 45%,#555)}#clx .tmHead .tmF>*{margin:0;padding:6px 0;font-size:14.5px;line-height:1.3;border-top:1px solid rgba(255,255,255,.13)}#clx .tmHead .tmF>:nth-child(-n+2){border-top:0}#clx .tmHead .tmF i{font-weight:600}#clx .tmHead .tmF i::after{content:"";display:inline-block;width:16px}
 #clx .tmHead .tmF>span{color:#fff}
+/* Zeile „Skills“ (v911): je Träger eine Überschrift, darunter die Skills mit Punkt in der Farbe ihres Zweigs */
+#clx .tmF .tmSk{display:block}#clx .tmSk em{display:block;margin:0;font-style:normal;font-weight:700;color:color-mix(in srgb,var(--bc,var(--ec)) 45%,#fff)}#clx .tmSk *+em{margin-top:6px}#clx .tmSk .tmP{display:block;position:relative;padding-left:13px;margin-top:2px}#clx .tmP::before{content:"";position:absolute;left:1px;top:.42em;width:7px;height:7px;border-radius:50%;background:var(--c)}#clx .tmP b{font:inherit;font-weight:800;color:color-mix(in srgb,var(--c) 55%,#fff);text-shadow:none}#clx .tmN{opacity:.8}
+#clx .tmSk summary{display:inline-block;min-height:32px;padding:6px 10px 6px 13px;font-weight:700;color:#f0cf7a;cursor:pointer}#clx .tmSk details[open] summary{display:none}
+#clx .tmHead .tmF>.tmSkL{grid-column:1/-1;padding-bottom:0}#clx .tmHead .tmF>.tmSk{grid-column:1/-1;border-top:0;padding-top:2px}
 #clx .evx.tmx{grid-template-rows:auto minmax(0,1fr);gap:12px}#clx .tmx .evBody>:last-child{margin-bottom:auto}
 @media (max-height:700px){#clx:not(.wide) .evx.tmx{grid-template-rows:auto minmax(0,1fr);gap:6px}#clx:not(.wide) .tmHead{gap:4px 10px;padding-top:0}#clx:not(.wide) .tmDisc{width:48px;height:48px}#clx:not(.wide) #clPop .tmHead h3{font-size:20px}#clx:not(.wide) .tmHead .tmF>*{padding:3px 0;font-size:12.5px}}
 /* Querformat und große Bildschirme: Karte links, Text und Auswahl rechts */
 #clx.wide.evOn #clMid[data-lv="2"]{width:min(calc(100% - 28px),1080px)}#clx.wide .evx{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:18px}#clx.wide .evx.evx{grid-template-rows:minmax(0,1fr)}#clx.wide .evBody>:last-child{margin-bottom:auto}#clx.wide .evx[data-ev="choice"]{grid-template-columns:minmax(0,1fr)}
 #clx.wide .evWays{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}#clx.wide.low .evWays .evT{width:auto;height:170px}
-#clx.wide .evTeam{--n:4!important}#clx.wide .tmHead{align-content:center}#clx.wide.low .tmDisc{width:56px;height:56px}#clx.wide.low #clPop .tmHead h3{font-size:21px}
+#clx.wide .evTeam{--n:4!important}#clx.wide .tmHead{align-content:safe center;grid-template-rows:auto minmax(0,auto);min-height:0;max-height:calc(100dvh - 70px)}#clx.wide .tmHead .tmF{max-height:100%;overflow-y:auto;overscroll-behavior:contain}#clx.wide.low .tmDisc{width:56px;height:56px}#clx.wide.low #clPop .tmHead h3{font-size:21px}
 #clx.wide.low #clPop .evTeam button{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;column-gap:6px;text-align:left;padding:4px}#clx.wide.low .evTeam .evT{height:50px;grid-row:1/span 6;align-self:center}
 #clx.wide.low #clPop .evShelf button{min-height:0}
 @media (max-height:700px){#clx:not(.wide) .evx{grid-template-rows:minmax(27%,1fr) minmax(0,auto)}#clx:not(.wide) .evTeam .evT{height:66px}#clx:not(.wide) .evBody{gap:5px}#clx:not(.wide) #clPop .evBody:has(.evTeam) h3{font-size:22px}#clx:not(.wide) #clPop .evTeam button{padding:3px}}
@@ -1739,7 +1743,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arenas.js?v=905"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
-<script src="skills.js?v=908"></script>
+<script src="skills.js?v=911"></script>
 <script src="neue-attacken.js?v=874"></script>
 <script src="trio.js?v=897"></script>
 <script src="lati.js?v=852"></script>
@@ -1829,6 +1833,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=910"></script>
+<script src="app.js?v=911"></script>
 </body>
 </html>

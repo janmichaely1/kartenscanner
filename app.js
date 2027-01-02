@@ -1881,9 +1881,9 @@ function clAtkPick(r, id) {
   if (neu) { clearTimeout(clPickT); clPickT = setTimeout(save, 200); }
   return v;
 }
-function clFighter(s, m, at) { // at: Teamplatz, falls die Karte noch nicht im Team ist (Vorschau)
+function clFighter(s, m, at, roh) { // at: Teamplatz, falls die Karte noch nicht im Team ist (Vorschau). roh: ohne Skilltree
   const c = Battle.mitTafel(clPoolMap(s)[m.id], m.item); if (!c) return null;
-  return Battle.makeFighter({ ...c, ...(at != null ? CL.trainerMods(s.cardlocke, c, at) : clTrMods(s.cardlocke, c, m)), pick: clAtkPick(s.cardlocke, m.id), ...CL.rarV(m), level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, pika: CL.hasBoost(s.cardlocke || {}, 'pika') && clIsPika(c), cdTeam: s.cardlocke?.team ? CL.rainbow(s.cardlocke, clPoolMap(s)) : 1, ...(s.cardlocke?.team ? CL.skillsFor(s.cardlocke, c, clPoolMap(s)) : {}), mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name)).trim()) });
+  return Battle.makeFighter({ ...c, ...(at != null ? CL.trainerMods(s.cardlocke, c, at) : clTrMods(s.cardlocke, c, m)), pick: clAtkPick(s.cardlocke, m.id), ...CL.rarV(m), level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, pika: CL.hasBoost(s.cardlocke || {}, 'pika') && clIsPika(c), cdTeam: s.cardlocke?.team ? CL.rainbow(s.cardlocke, clPoolMap(s)) : 1, ...(s.cardlocke?.team && !roh ? CL.skillsFor(s.cardlocke, c, clPoolMap(s)) : {}), mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name)).trim()) });
 }
 const clAlter = c => Alter.jahr(c) ? '<div><dt>Alter (' + Alter.jahr(c) + ')</dt><dd>+' + Alter.alter(c) + ' %</dd></div>' : ''; // Altersbonus, steckt in KP und Schaden schon drin
 const clWeak = c => { const w = [...new Set(c.weak || [])]; return '<div><dt>Schwäche</dt><dd class="wk">' + (w.map(x => '<span>' + ClArt.energy(x, 'wkI') + esc(TYPE_DE[x] || x) + '</span>').join('') || 'keine') + '</dd></div>'; }; // Treffer dieser Typen machen 50 % mehr Schaden
@@ -1972,12 +1972,23 @@ const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.m
 const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', cure: '#e2c23a', ball: '#ff4a4a', radar: '#3fc8e8', power: '#ff9a2e', rball: '#d0406a', helm: '#4fc85a', rainbow: '#ff8ad0', bonus: '#5aa2f2', pin: '#c48cff', lball: '#ffc62e', cross: '#c98a4a' };
 const clBoostCol = b => b.k === 'potion' ? clTrank(b).c : b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
 // TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
-function clTmFacts(mv) {
+// r: dazu die Zeile „Skills“ (clTmSkills). c: Karte, die sie lernen soll. kurz: höchstens 3 Skills (Hälfte der Traineritem-Wahl)
+function clTmFacts(mv, r, c, kurz) {
   const D = { k: mv.k, tier: mv.tier, ...Battle.atk(mv.k, mv.tier, mv.v), tm: true }, x = Battle.brief(D);
-  return '<span class="tmF">' + [['Trifft', esc(x.hit)], ['Schaden', esc(x.dmg)], ['Abklingzeit', clCdTxt(mv.k, D).replace('Abklingzeit ', '')], ['Effekt', x.fx.map(f => '<span>' + eff(f) + '</span>').join('')]].filter(f => f[1]).map(f => '<i>' + f[0] + '</i><span>' + f[1].replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</span>').join('') + '</span>';
+  return '<span class="tmF">' + [['Trifft', esc(x.hit)], ['Schaden', esc(x.dmg)], ['Abklingzeit', clCdTxt(mv.k, D).replace('Abklingzeit ', '')], ['Effekt', x.fx.map(f => '<span>' + eff(f) + '</span>').join('')], ['Skills', r ? clTmSkills(r, D, c, kurz) : '']].filter(f => f[1]).map(f => '<i' + (f[0] === 'Skills' ? ' class="tmSkL"' : '') + '>' + f[0] + '</i><span' + (f[0] === 'Skills' ? ' class="tmSk"' : '') + '>' + f[1].replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</span>').join('') + '</span>';
+}
+// Welche freigeschalteten Skills auf die Attacke wirken und bei welchem Träger (CL.skillAuf). Andere Typen als der eigene stehen nur da, wenn ein Pokémon aus Team oder Pokéball sie hat.
+// Zuerst 3 oder 4 Skills, der Rest klappt auf (in der Traineritem-Wahl nur die Zahl, dort ist die ganze Hälfte der Knopf)
+function clTmSkills(r, D, c, kurz) {
+  const P = clPoolMap(cur), hab = new Set([...r.team, ...(r.bank || [])].flatMap(m => CL.typenVon(m, P))), G = CL.skillAuf(r, D, c).filter(g => c || g.T.some(t => hab.has(t) || Battle.sameType(Battle.TYPE_KEY[t], D.k)));
+  if (!G.length) return CL.skillN(r) ? '<span class="tmN">' + (c ? 'Bei ' + esc(c.name) + ' wirkt noch keiner' : 'Noch wirkt keiner') + '</span>' : '';
+  const Z = G.flatMap((g, i) => { const k = '<em>' + (c ? 'Bei ' + esc(c.name) : 'Trägt sie ein ' + g.T.map(t => TYP_W[t] || t).join('- oder ') + '-Pokémon') + ':</em>', li = (t, h) => '<span class="tmP" style="--c:' + SkilltreeUI.COL[t][0] + '">' + h + '</span>';
+    return [...g.L.map(([s, d, t]) => li(t, (kurz ? '' : '<b>' + esc(Skills.LIST[s].n) + ':</b> ') + eff(Skills.ohneName({ n: Skills.LIST[s].n, d })))), ...(g.std ? [li(g.T[0], eff(g.std))] : [])].map((h, j) => (j ? '' : k) + h); });
+  const n = Z.length > (kurz ? 4 : 5) ? kurz ? 3 : 4 : Z.length, mehr = Z.length - n, w = 'und ' + mehr + ' weitere';
+  return Z.slice(0, n).join('') + (!mehr ? '' : kurz ? '<span class="tmN">' + w + '</span>' : '<details><summary>' + w + ' ▾' + '</summary>' + Z.slice(n).join('') + '</details>');
 }
 // TM lernen (Event und Traineritem): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte. wer: Name des Pokémon, dann steht im Kopf nur die Frage zum Vergleich
-const clTmScene = (mv, body, wer) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-fx="' + mv.k + '" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + (wer ? '<div><h3>Attacke ersetzen?</h3><p>' + esc(wer) + '</p></div>' : '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv)) + '</div><div class="evBody">' + body + '</div></div>'; };
+const clTmScene = (mv, body, wer, c) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-fx="' + mv.k + '" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + (wer ? '<div><h3>Attacke ersetzen?</h3><p>' + esc(wer) + '</p></div>' : '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv, cur?.cardlocke, c)) + '</div><div class="evBody">' + body + '</div></div>'; };
 // Name der Attacke auf Platz i, so wie das Pokémon sie gerade einsetzt (eigene Attacke; Zeitenlärm und Raumschlag erst ab Level 17)
 const clMvVon = (s, m, i) => { const L = m.moves?.length ? m.moves : [null], mv = L[i]; return mv && !Battle.zuFrueh(mv, m.level) ? clMvName(mv) : clFighter(s, { ...m, moves: [mv, ...L.filter((x, j) => j !== i && x)] })?.def.n || ''; };
 function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => i === 0 && CL.festMove(s.cardlocke, P[m.id]) ? '' : '<button ' + attr + '="' + i + '">' + esc(clMvVon(s, m, i)) + '</button>').join('') + '</div>' + back; }
@@ -1988,15 +1999,18 @@ function clMvVgl(s, m, i, mv) {
   const M = m.moves?.length ? m.moves : [null], A = [M, M.map((x, k) => k === i ? mv : x)].map(L => clFighter(s, { ...m, item: m.item === 'choice' ? null : m.item, moves: L })?.moves[i]); // Wahlband blendet die zweite aus, hier zählt sie
   if (!A[0] || !A[1]) return '';
   const B = A.map(x => Battle.brief(x.def, 9)), row = (n, f) => { const [a, b] = [0, 1].map(f); return a || b ? '<i>' + n + '</i><span>' + (a || '–') + '</span><span>' + (b || '–') + '</span>' : ''; };
+  const C = Battle.mitTafel(clPoolMap(s)[m.id], m.item), sk = [M[i], mv].map((v, j) => { // welche Skills auf die alte und die neue wirken: Grundwerte ohne Skilltree
+    const r = s.cardlocke; if (!r || !CL.skillN(r)) return ''; const d = v && !Battle.zuFrueh(v, m.level) ? { k: v.k, tier: v.tier, ...Battle.atk(v.k, v.tier, v.v) } : (x => x && { ...x.def, k: x.k })(clFighter(s, { ...m, item: null, moves: j ? [mv] : M }, null, true)?.moves[j ? 0 : i]);
+    return d ? CL.skillAuf(r, d, C).flatMap(g => [...g.L.map(x => x[1]), ...(g.std ? [g.std] : [])]).map(t => '<span>' + eff(t) + '</span>').join('') : ''; });
   return '<div class="mvV">' + A.map((x, j) => '<div class="' + (j ? 'neu' : 'alt') + '" style="--mc:' + Battle.COL[x.k] + '"><small>' + (j ? 'Neu' : 'Alt') + '</small><b>' + esc(x.def.n) + '</b><em>' + esc(KEY_DE[x.k] || x.k) + ' ' + '★'.repeat(x.def.tier || 0) + '</em></div>').join('') +
-    (row('Trifft', j => esc(B[j].hit)) + row('Schaden', j => esc(B[j].dmg)) + row('Abklingzeit', j => A[j].cd.toFixed(1).replace('.', ',') + ' s') + row('Effekt', j => B[j].fx.map(f => '<span>' + eff(f) + '</span>').join(''))).replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</div>';
+    (row('Trifft', j => esc(B[j].hit)) + row('Schaden', j => esc(B[j].dmg)) + row('Abklingzeit', j => A[j].cd.toFixed(1).replace('.', ',') + ' s') + row('Effekt', j => B[j].fx.map(f => '<span>' + eff(f) + '</span>').join('')) + row('Skills', j => sk[j])).replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</div>';
 }
 const clMvVglBtns = () => '<button id="clMvBack">Zurück</button><button class="pri" data-' + clMvAsk.a + '="' + clMvAsk.i + '" data-now="1">Attacke ersetzen</button>';
 const clMvVglScene = (s, m, mv) => clTmScene(mv, clMvVgl(s, m, clMvAsk.i, mv) + '<div class="evBtns">' + clMvVglBtns() + '</div>', clPoolMap(s)[m.id]?.name || 'Pokémon'); // als ganze Szene (TM, Attacken-Event, Glücksautomat)
 function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
   if (b.k === 'energy') { const n = (CL.skillOf(r).h[b.t] || []).length;
     return [clBoostName(b), '1 Skill', 'im Skilltree, für ' + (TYP_W[b.t] || b.t) + '-Pokémon' + (n ? '<em>Bisher ' + n + '</em>' : ''), 'Ganzer Run']; }
-  if (b.k === 'tm') return [esc(clMvName(b.move)), '<small>TM · ' + esc(KEY_DE[b.move.k] || b.move.k) + ' ' + '★'.repeat(b.move.tier) + '</small>', clTmFacts(b.move), 'Für 1 Pokémon'];
+  if (b.k === 'tm') return [esc(clMvName(b.move)), '<small>TM · ' + esc(KEY_DE[b.move.k] || b.move.k) + ' ' + '★'.repeat(b.move.tier) + '</small>', clTmFacts(b.move, r, null, true), 'Für 1 Pokémon'];
   if (b.k === 'toxin') { const n = CL.poisonBoost(r); return ['Toxinrezept', '+50 %', 'Schaden durch ' + Effekte.mark('Gift') + (n ? '<em>Zusammen +' + Math.round(n * 100 + 50) + ' %</em>' : ''), 'Ganzer Run']; }
   return { candy: ['Sonder\u00adbonbons', '+' + CL.candyN(r), (n => n > 1 ? 'Level, verteilt auf ' + n + ' Pokémon' : 'Level für dein Pokémon')(Math.min(CL.candyN(r), r.team.length + (r.bank || []).length)), 'Sofort'], pika: ['Kugelblitz', '−25 %', 'Abklingzeit für alle Pikachu', 'Ganzer Run'],
     share: ['EP-Teiler', '+' + CL.shareN(r.stage) + ' EP', 'nach jedem Kampf für dein niedrigstes Level<em>Alle 100 Stufen +1</em>', 'Ganzer Run'],
@@ -2858,7 +2872,7 @@ function clRender() {
     if (bs.candy) p = '<div class="ev">' + clEvScene('candy', '#3f9bf0', (bs.fund && P[bs.von]?.img ? clEvFig(clImg(P[bs.von], false, false)) : '') + clTiFig('candy'), bs.fund ? 'Gefunden!' : 'Sonderbonbons', bs.fund ? clFundTxt(P[bs.von], 'bonbon', bs.candy) : 'Noch <b>' + bs.candy + '</b>. Wer bekommt +1 Level?', bs.fund ? 'Wer bekommt +1 Level?' : (n => n < 2 ? '' : n < CL.candyN(r) ? 'Erst bekommt jedes Pokémon eins.' : 'Jedes Mal ein anderes Pokémon.')(r.team.length + (r.bank || []).length), clEvTeam(s, 'data-candy', (m, j) => CL.candyOk(r, j))) + '</div>';
     else if (bs.tm) {
       const m = clTmRepl != null && CL.at(r, clTmRepl);
-      p = '<div class="ev">' + (clMvVglOn('tmrepl', m) ? clMvVglScene(s, m, bs.tm) : clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P, bs.tm), true) + (clTmAlle(r).some(j => CL.canLearn(r, j, P, bs.tm)) ? '' : '<button id="clTmNo">Niemand kann sie lernen: weiter</button>'))) + '</div>';
+      p = '<div class="ev">' + (clMvVglOn('tmrepl', m) ? clMvVglScene(s, m, bs.tm) : clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P, bs.tm), true) + (clTmAlle(r).some(j => CL.canLearn(r, j, P, bs.tm)) ? '' : '<button id="clTmNo">Niemand kann sie lernen: weiter</button>'), '', m && Battle.mitTafel(P[m.id], m.item))) + '</div>';
     } else {
       p = '<div class="ev">' + clBoostHalves(r, bs.offer) + '</div>';
     }
@@ -3791,7 +3805,7 @@ function clEventHtml(s, r, P) {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const m = clLearn != null && CL.at(r, clLearn);
     if (clMvVglOn('repl', m)) return clMvVglScene(s, m, e.move);
-    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">' + (e.weg ? 'Am Wegesrand lag eine TM. ' : '') + 'Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'));
+    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">' + (e.weg ? 'Am Wegesrand lag eine TM. ' : '') + 'Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'), '', m && Battle.mitTafel(P[m.id], m.item));
   }
   if (e.type === 'wonder') {
     if (e.result) { const c = P[e.result.id]; return clEvScene('wonder', '#e879c6', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, e.result.shiny, false, e.result.animatic)), esc(c.name) + '!', 'Gehört jetzt dir. <b>Level ' + e.result.level + (e.result.shiny ? ', schillernd' : '') + '</b>.', ((e.result.animatic ? clAniNote({ ani: true, id: e.result.id }) : '') + clNeuBeere(r, P, e.result.id)).slice(4), next); }

@@ -149,6 +149,33 @@
     return d;
   }
 
+  // Wirkt ein Skill auf eine bestimmte Attacke? Nur für die Anzeige (TMs, Vergleich). 2 = genau auf diese, 1 = auf jede Attacke des Trägers, 0 = gar nicht.
+  // d = Grundwerte der Attacke mit ihrem Typ k, txt = ihre Beschreibung (battle.js, describe) für diesen Träger, eigen = der Träger hat den Typ der Attacke, hat = { Skill: Anzahl } des Trägers
+  // Alles, was def() ändert, erkennt es von selbst. Neue Skills, die erst im Kampf wirken (sk… unten), hier eintragen
+  const JEDE = new Set(['S1', 'S2', 'S8', 'S9', 'F4', 'F6', 'W4', 'W7', 'W8', 'P4', 'K4', 'K7', 'K9', 'E4', 'E7', 'Y4', 'D4', 'D6', 'M4', 'M6', 'M7', 'R3', 'R4', 'R5', 'R9', 'C5', 'C8']);
+  const istNass = k => k === 'water' || k === 'ice', heilt = /heilt/i;
+  // Im Kampf gemessen (Schaden als Fläche, skWipe), v911: Attacken mit anderer Form, die trotzdem als Fläche zählen, und Flächen, die nichts wegwischen
+  const AUCH_FLAECHE = new Set(['Eisspeer', 'Loderklinge', 'Schattenfesseln', 'Hydrokanone', 'Aurasphäre', 'Magnetsalve', 'Spiegelblase', 'Urteilskraft', 'Schemenriss', 'Elektroball', 'Überwurf', 'Schaufler', 'Walzer', 'Drachenflug']);
+  const AUCH_WISCH = new Set(['Hydrokanone', 'Aurasphäre', 'Magnetsalve', 'Urteilskraft', 'Schemenriss', 'Zeitenlärm', 'Raumschlag', 'Lawinenkugel', 'Elektroball', 'Überwurf', 'Schaufler']);
+  const OHNE_WISCH = new Set(['Feuersturm', 'Überschallknall', 'Flammenwand', 'Auroraschleier', 'Pilzspore', 'Bizarroraum', 'Drachenglut', 'Sanktionskern', 'Rückenwind']);
+  const NUR = {
+    F2: (d, x) => /(^|[^a-zäöü])verbrennt/i.test(x), E2: (d, x) => /(^|[^a-zäöü])lähmt(?! \d)/i.test(x) && !d.charm, D2: (d, x) => /vergiftet|gift/i.test(x), Y5: (d, x) => /verwirrt/i.test(x), Wf: (d, x) => /friert (?!oft)|frieren/i.test(x),
+    We: d => istNass(d.k), Wg: d => istNass(d.k), P9: d => d.k === 'grass', Pe: d => d.k === 'grass', E6: d => d.k === 'electric', Y6: d => d.k === 'psychic', Y9: d => d.k === 'psychic', K8: d => d.k === 'fighting', R1: d => d.k === 'dragon', R7: d => d.k === 'dragon',
+    C1: d => d.k === 'normal' && !d.blades && !d.wind && !d.aura && !['magsalve', 'mirror', 'hand', 'taunt'].includes(d.arch), C3: (d, x, eigen) => !eigen, D8: d => FLAECHE.has(d.arch) ? !d.blades : AUCH_FLAECHE.has(d.n), A6: d => FLAECHE.has(d.arch) ? !OHNE_WISCH.has(d.n) : AUCH_WISCH.has(d.n),
+    P7: (d, x) => /heilt.*dich/i.test(x), A3: (d, x) => heilt.test(x), Ye: (d, x) => d.k === 'psychic' && heilt.test(x)
+  };
+  NUR.F7 = NUR.F2; NUR.D5 = NUR.D2; NUR.Y7 = NUR.Y5; NUR.A4 = NUR.A9 = NUR.A3;
+  const OHNE_SCHADEN = new Set(['hand', 'taunt']);
+  function trifft(s, d, txt, eigen, hat) {
+    if (OHNE_SCHADEN.has(d.arch) && JEDE.has(s) && s !== 'S2' && s !== 'F6' && s !== 'R9' && s !== 'W7') return 0;
+    if (JEDE.has(s)) return 1;
+    if (s === TYP_SK[d.k] && s !== 'K1') return d.typeP !== 0 && d.typeP !== 1 && d.arch !== 'blaze' && !(d.k === 'electric' && d.para === 1) && !(d.k === 'fire' && d.burnAlways) ? 2 : 0;
+    if (NUR[s] && NUR[s](d, txt, eigen)) return 2;
+    return JSON.stringify(def(d, d.k, { sk: { [s]: 1 } })) !== JSON.stringify(def(d, d.k, { sk: {} })) ? 2 : 0;
+  }
+  // Beschreibung für genau diese Attacke: Hat sie eine eigene Chance auf ihren Typ-Effekt (Glut 50 %), stimmt „50 statt 33 %“ nicht
+  const textAuf = (s, n, d) => s === TYP_SK[d.k] && d.typeP > 0 && d.typeP < 1 ? text(s, n).replace('50 statt 33', Math.min(100, Math.round(d.typeP * 100) + 17) + ' statt ' + Math.round(d.typeP * 100)) : text(s, n);
+
   // ---------- Wirkung im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
   const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleiches Aussehen; Brandfleck brennt nur 2 s (v633) und macht 5 statt 20 % je Takt (v904)
   const RAM = { n: 'Wandelnde Festung', k: 'metal', tier: 2, arch: 'aoe', knock: 10, typeP: 0 }, RAM_T = 0.5, RAM_R = 30; // alle 0,5 s jeder Gegner, der so nah ist
@@ -361,6 +388,6 @@
       }
     });
   }
-  const api = { STD, LIST, NEUT, KNOSPE, TYP_SK, ohneName, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, KNOSPE, TYP_SK, ohneName, text, trifft, textAuf, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);
