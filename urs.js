@@ -1,9 +1,10 @@
 /* Eiseninsel mit Urs (Sinnoh-Event, Idee von Claude, Jan am 02.01.2027: „Bau alle events mal“): Urs und sein Lucario helfen in den nächsten drei normalen Kämpfen. Steht Lucario danach noch, schenkt Urs ein Ei, aus dem ein Riolu schlüpft.
    Abgeschaltet, bis es Sinnoh gibt: kommt erst ab run.region 4. Hier: Werte, Karten, Regeln und die gemalte Insel. Eingehängt in cardlocke.js (BEGEGNUNG.urs, popFind, eiSchlupf), battle.js (f.begleiter) und app.js (clUrs…).
-   run.urs = { n: so viele Kämpfe noch, tot: Lucario wurde besiegt, ei: Urs wartet mit dem Ei, rio: Sieg, bei dem Riolu schlüpft } */
+   Jan (02.01.2027): doppelte KP, Lucario heilt sich nicht (auch nicht zwischen den Kämpfen), und der Gegner hat in diesen Kämpfen ein Pokémon mehr.
+   run.urs = { n: so viele Kämpfe noch, kp: Anteil der KP, der Lucario geblieben ist, tot: Lucario wurde besiegt, ei: Urs wartet mit dem Ei, rio: Sieg, bei dem Riolu schlüpft } */
 (function (root) {
   'use strict';
-  const T = 'https://assets.tcgdex.net/de/', AB = 4, RATE = 0.03, N = 3, HP = 1.5, EI = [5, 20]; // Region, Chance je freier Stufe, Kämpfe, KP-Faktor von Lucario, Siege bis zum Schlüpfen
+  const T = 'https://assets.tcgdex.net/de/', AB = 4, RATE = 0.03, N = 3, HP = 2, MEHR = 1, EI = [5, 20]; // Region, Chance je freier Stufe, Kämpfe, KP-Faktor von Lucario, zusätzliche Gegner je Kampf, Siege bis zum Schlüpfen
   const karte = (id, bild, name, x) => ({ id, name, en: name, img: T + bild + '/low.webp', type: 'Fighting', weak: ['Psychic'], resist: [], stars: 0, ex: false, ...x });
   const LUCARIO = karte('30th-083', 'me/30th/083', 'Lucario', { hp: 120, dmg: 100, atk: 'Aurasphäre', atkEn: 'Aura Sphere', retreat: 2, rarEn: 'Common', stage: 'Stage1', evolveFrom: 'Riolu' });
   const RIOLU = [
@@ -16,7 +17,9 @@
   const start = run => { run.urs = { n: N }; };
   const aktiv = run => !!(run && run.urs && run.urs.n > 0 && !run.urs.tot);
   const level = run => Math.max(1, ...(run.team || []).map(m => m.level || 1)); // so hoch wie dein stärkstes Pokémon
-  const kaempfer = run => ({ ...LUCARIO, id: 'pU:' + LUCARIO.id, cid: 'urs', owner: '', team: 'p', level: level(run), hpMul: HP, moves: [null], begleiter: true });
+  const kp = run => run.urs && run.urs.kp != null ? run.urs.kp : 1;
+  const merke = (run, f) => { if (run.urs && f.alive && f.hp > 0) run.urs.kp = Math.min(1, f.hp / f.maxHp); }; // als Anteil, weil sein Level mit deinem Team steigt
+  const kaempfer = run => ({ ...LUCARIO, id: 'pU:' + LUCARIO.id, cid: 'urs', owner: '', team: 'p', level: level(run), hpMul: HP, moves: [null], begleiter: true, kpRest: kp(run) });
   function ende(run, lebt) { // nach einem Kampf mit Lucario, auch nach einer Niederlage: 'weg', 'weiter' oder 'ei'
     if (!aktiv(run) && !(run.urs && run.urs.tot && run.urs.n > 0)) return null;
     if (!lebt || run.urs.tot) { run.urs = { n: 0 }; return 'weg'; }
@@ -57,6 +60,6 @@
     let c = bg.querySelector('.ursIn'); if (!an) { if (c) c.remove(); return; }
     if (!c) { c = document.createElement('canvas'); c.className = 'ursIn'; bg.insertBefore(c, bg.querySelector('.b')); } if (c.dataset.b !== '' + breit) { c.dataset.b = '' + breit; malen(c, breit); }
   }
-  root.Urs = { AB, RATE, N, HP, EI, LUCARIO, RIOLU, BILD, kommt, start, aktiv, level, kaempfer, ende, malen, szene };
+  root.Urs = { AB, RATE, N, HP, MEHR, EI, LUCARIO, RIOLU, BILD, kommt, start, aktiv, level, kp, merke, kaempfer, ende, malen, szene };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Urs;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

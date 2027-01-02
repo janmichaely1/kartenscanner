@@ -1026,7 +1026,7 @@
     });
     const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
-    return { ...c, duo, level: lv, k, ck, ck2: kind2(c), tafel: tafelKey(c.item), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
+    return { ...c, duo, level: lv, k, ck, ck2: kind2(c), tafel: tafelKey(c.item), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: c.kpRest ? Math.max(1, Math.round(maxHp * c.kpRest)) : maxHp /* kpRest: Urs' Lucario startet mit dem, was ihm blieb */, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
@@ -2484,7 +2484,7 @@
     paralyze(b, dur, by) { const t = this.t; dur = dur ?? (by && by.sk && by.sk.E2 ? PARA_LONG : PARA_DUR); if (this.magOn(b)) return; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
     allyHeal(a, pct, d) {
-      const al = this.alive().filter(f => f !== a && (this.sides ? f.team === a.team : false));
+      const al = this.alive().filter(f => f !== a && !f.begleiter && (this.sides ? f.team === a.team : false));
       if (!al.length) return;
       if (d && d.allyN > 1) { // Fürsorge mit Skill: die nächsten allyN; mit A3 die mit den wenigsten KP (auch sich selbst)
         const low = a.sk && a.sk.A3, L = (low ? [...al, a].filter(f => !f.sh).sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp) : al.sort((x, y) => dist(x, a) - dist(y, a))).slice(0, d.allyN);
@@ -3074,7 +3074,7 @@
     heal(a, h, by, all) { // by: wer heilt (sonst das Pokémon selbst) · all: gilt schon dem ganzen Team
       if (this.skOn && h > 0 && by && by.sk && !all) a = this.skHealTo(a, by);
       if (this.skOn && a.alive && h > 0 && (a.sk || (by && by.sk))) this.skHealed(a, h, by);
-      if (!a.alive || h <= 0 || a.hp >= a.maxHp) return;
+      if (!a.alive || h <= 0 || a.hp >= a.maxHp || a.begleiter /* Urs' Lucario heilt nie */) return;
       if (a.item === 'bigroot' || (by && by.item === 'bigroot')) h = Math.round(h * ROOT_HEAL); // Großwurzel: nur einmal, auch wenn beide sie tragen
       const w = by && by.team === a.team ? by : a; w.healed = (w.healed || 0) + Math.min(h, a.maxHp - a.hp); // Heilungsanzeige: zählt für den, der heilt, nur was ankommt
       if (this.band) this.skBand(a, this.band); // Gedankenband

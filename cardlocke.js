@@ -1019,15 +1019,15 @@
   }
   function enemies(run, ranked, rnd) {
     ranked = ohneRgb(ranked);
-    const c = curve(run.stage, run);
+    const c = curve(run.stage, run), plus = ursMit(run) ? URS.MEHR : 0, dazu = (n, ex) => pickIn(ranked, c.lo, c.hi, n, rnd, ex, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl })); // plus: Urs hilft, dafür ein Gegner mehr
     if (run.beg && run.beg.team) return run.beg.team.map(e => ({ ...e })); // Begegnung: Gegner stehen fest
     if (run.geist || run.rival || run.rocket) return (run.geist || run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, vierfache KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
-      return [eliteFoe(run, e, rnd)];
+      return [eliteFoe(run, e, rnd), ...(plus ? dazu(plus, new Set([e.id])) : [])];
     }
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
-    return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
+    return dazu(c.n + plus, null);
   }
   const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
   // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)

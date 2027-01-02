@@ -353,7 +353,7 @@
         if (s.E8) { const g = this.foesOf(a).filter(f => dist(f, b) <= 110).sort((x, y) => dist(x, b) - dist(y, b))[0]; if (g) this.zipTo({ a, k: 'electric', def: s.E9 ? { ...CHAIN, zurueck: true } : CHAIN, done: [a], x: b.x, y: b.y, m: CHAIN.mult, n: 0 }, g); }
       },
       // Heilung: Ziel (A3), Überschuss (P7, A9), Feenlicht (A4)
-      skHealTo(f, by) { return has(by, 'A3') ? this.alive().filter(g => !g.sh && (g === by || (this.sides && g.team === by.team))).reduce((m, g) => g.hp / g.maxHp < m.hp / m.maxHp ? g : m, f.alive ? f : by) : f; },
+      skHealTo(f, by) { return has(by, 'A3') ? this.alive().filter(g => !g.sh && !g.begleiter && (g === by || (this.sides && g.team === by.team))).reduce((m, g) => g.hp / g.maxHp < m.hp / m.maxHp ? g : m, f.alive ? f : by) : f; },
       skHealed(f, h, by) { // h = angekommene Heilung vor der Obergrenze
         const t = this.t, over = Math.max(0, h - (f.maxHp - f.hp)); if (has(by, 'A4') && h > over) f.glow = t + 3; if (!over) return;
         if (has(f, 'P7')) { const m = Math.round(f.maxHp * 0.25); if ((f.barrier || 0) < m) { f.barrier = Math.min(m, (f.barrier || 0) + over); f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); } }

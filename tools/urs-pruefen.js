@@ -16,11 +16,22 @@ if (!A.includes('--messen')) {
   { const v = lauf({ mode: 'normal', urs: { n: 1 } }); U.ende(v, true); CL.afterLoss(v, z); assert.equal(v.phase, 'event', 'Ei auch nach einer Niederlage'); assert(v.event.urs); }
   // Im Kampf: Lucario allein hält den Kampf nicht offen und wechselt niemanden ein
   for (let i = 0; i < 20; i++) { const g = ST.rng(i), s = new B.Sim([karte(g, 'p', 1, 0), U.kaempfer({ team: [{ level: 400 }] }), karte(g, 'e', 400, 0)], g, { teams: true, limit: 60 }), a = s.slots.find(f => f.cid === 'p0'); assert(s.slots.find(f => f.cid === 'urs').begleiter); a.hp = 1; while (!s.done) s.step(0.05); if (!a.alive) assert.equal(s.winTeam, 'e'); }
+  // Jan, 02.01.2027: doppelte KP, keine Heilung, ein Gegner mehr
+  { const T = { team: [{ level: 50 }] }, v = B.makeFighter({ ...U.kaempfer(T), hpMul: 1 }), f = B.makeFighter(U.kaempfer(T)); assert(Math.abs(f.maxHp / v.maxHp - 2) < 0.02); assert.equal(f.hp, f.maxHp);
+    const w = lauf({ urs: { n: 3 } }); U.merke(w, { alive: true, hp: 30, maxHp: 100 }); U.ende(w, true); const h = B.makeFighter(U.kaempfer(w)); assert(Math.abs(h.hp / h.maxHp - 0.3) < 0.01, 'startet mit dem Rest');
+    const g = ST.rng(3), s = new B.Sim([karte(g, 'p', 9, 0), U.kaempfer(w), karte(g, 'e', 9, 0)], g, { teams: true }), L = s.slots.find(f => f.begleiter), a = s.slots.find(f => f.cid === 'p0'), hp = L.hp; s.heal(L, 50); s.heal(L, 50, a); assert.equal(L.hp, hp, 'heilt nie'); a.hp = 1; s.allyHeal(L, 0.3); assert(a.hp > 1, 'andere heilen normal');
+    const K = Array.from({ length: 60 }, (_, i) => ({ id: 'k' + i, name: 'K' + i, type: TY[i % 10], rank: i / 59, hp: 100, dmg: 50, rarEn: 'Rare' })), n = x => CL.enemies(lauf({ elite: false, ...x }), K, ST.rng(5)), m = n({}).length;
+    assert.equal(n({ urs: { n: 2 } }).length, m + 1); assert.equal(n({ urs: { n: 0 } }).length, m); const E = n({ elite: true, urs: { n: 2 } }); assert.deepEqual(E.map(e => !!e.elite), [true, false]); assert.equal(n({ elite: true }).length, 1); }
   console.log('Regeln stimmen');
 }
-if (A.includes('--messen')) { // Wie oft übersteht Lucario drei Kämpfe, und wie viel hilft es? Fünf eigene auf Level 40 bis 50 gegen n Gegner, deren Level den Kampf leicht bis schwer macht
-  const N = +process.env.N || 300; for (const lv of (process.env.LV || "28,32,36,42").split(",").map(Number)) { const q = { mit: 0, ohne: 0, lebt: 0 }; for (let i = 0; i < N; i++) for (const mit of [0, 1]) { const g = ST.rng(i * 7 + 1), own = [50, 47, 45, 42, 40].map((l, j) => karte(g, 'p', l, j)), geg = Array.from({ length: 6 }, (_, j) => karte(g, 'e', lv, j)), s = new B.Sim([...own, ...(mit ? [{ ...U.kaempfer({ team: own }), hpMul: +process.env.HP || U.HP }] : []), ...geg], g, { teams: true, limit: 60 }); while (!s.done) { s.step(0.05); s.events.length = 0; } if (s.winTeam === 'p') q[mit ? 'mit' : 'ohne']++; if (mit && s.slots.some(f => f && f.cid === 'urs' && f.alive)) q.lebt++; }
-    const p = x => Math.round(x * 100) + ' %', l = q.lebt / N; console.log('Gegner Level ' + lv + ': Sieg ohne ' + p(q.ohne / N) + ', mit ' + p(q.mit / N) + ', Lucario steht ' + p(l) + ', dreimal ' + p(l ** 3)); }
+if (A.includes('--messen')) { // Drei Kämpfe am Stück: Fünf eigene auf Level 40 bis 50, ohne Urs gegen 6 Gegner, mit Urs gegen 6 + MEHR. Lucario nimmt seine KP mit
+  const N = +process.env.N || 200, p = x => Math.round(x * 100) + ' %', HP = +process.env.HP || U.HP;
+  for (const lv of (process.env.LV || '24,28,32').split(',').map(Number)) {
+    const q = { ohne: 0, mit: 0, k: 0, lebt: [0, 0, 0], kp: [0, 0, 0] };
+    const kampf = (g, n, run) => { const own = [50, 47, 45, 42, 40].map((l, j) => karte(g, 'p', l, j)), geg = Array.from({ length: n }, (_, j) => karte(g, 'e', lv, j)), s = new B.Sim([...own, ...(run ? [{ ...U.kaempfer({ ...run, team: own }), hpMul: HP }] : []), ...geg], g, { teams: true, limit: 60 }); while (!s.done) { s.step(0.05); s.events.length = 0; } return s; };
+    for (let i = 0; i < N; i++) { const run = {}; U.start(run); for (let k = 0; k < 3; k++) { const z = i * 21 + k * 7 + 1; if (kampf(ST.rng(z), 6).winTeam === 'p') q.ohne++; if (!U.aktiv(run)) continue; const s = kampf(ST.rng(z), 6 + U.MEHR, run), L = [...s.alive(), ...s.ko].find(f => f.begleiter); q.k++; if (s.winTeam === 'p') q.mit++; U.merke(run, L); U.ende(run, L.alive); if (L.alive) { q.lebt[k]++; q.kp[k] += L.hp / L.maxHp; } } }
+    console.log('Gegner Level ' + lv + ': Sieg ohne Urs ' + p(q.ohne / N / 3) + ', mit Urs ' + p(q.mit / q.k) + ', Lucario steht nach Kampf 1, 2, 3: ' + q.lebt.map((x, k) => p(x / N) + ' (KP ' + p(q.kp[k] / (x || 1)) + ')').join(', '));
+  }
   process.exit(0);
 }
 if (A.includes('--regeln')) process.exit(0);
@@ -36,8 +47,8 @@ const srv = http.createServer((q, s) => { let f = path.join(R, decodeURIComponen
   await g.waitForSelector('#clUrsGo'); await foto('1-urs', 4000); await g.click('#clUrsGo'); await g.waitForSelector('#clGo'); await foto('2-bereit', 4000);
   const weiter = () => g.evaluate(() => { const r = __cl.cur.cardlocke; Object.assign(r, { event: null, boost: null, offer: null, gymNext: false, elite: false, begDa: null, arenaChoice: null, phase: 'fight', auf: { z: 999 } }); delete r.finds; delete r.stern; __cl.render(); });
   for (let k = 1; k <= 3; k++) {
-    await g.click('#clGo'); await g.waitForFunction(() => __cl.arena && !__cl.arena.opts.idle); assert.equal(await g.evaluate(() => __cl.arena.sim.slots.filter(f => f && f.begleiter).length), 1);
-    await g.evaluate(() => { for (const f of __cl.arena.sim.slots) if (f) f.hp = f.maxHp = f.maxHp * 5; }); if (k === 2) await foto('3-kampf', 2300);
+    await g.click('#clGo'); await g.waitForFunction(() => __cl.arena && !__cl.arena.opts.idle); { const q = await g.evaluate(() => { const r = __cl.cur.cardlocke, L = __cl.arena.sim.slots.find(f => f && f.begleiter); return { kp: L.hp / L.maxHp, n: r.foes.length, soll: Cardlocke.curve(r.stage, r).n + 1 }; }); assert.equal(q.n, q.soll); if (k > 1) assert(q.kp < 0.72, 'nicht geheilt: ' + q.kp); }
+    await g.evaluate(k => { for (const f of __cl.arena.sim.slots) if (f) f.maxHp *= 5, f.hp = f.begleiter ? f.maxHp * (0.9 - 0.2 * k) : f.maxHp; }, k); if (k === 2) await foto('3-kampf', 2300); if (k > 1 && !quer) assert(await g.evaluate(() => { const c = document.getElementById('clCanvas').getBoundingClientRect(); return c.top + __cl.arena.opts.ansY() * c.width >= document.getElementById('clUrs').getBoundingClientRect().bottom - 1; }), 'Ansagen stehen unter der Anzeige');
     await g.evaluate(() => { for (const f of __cl.arena.sim.slots) if (f && f.team === 'e') f.hp = 0, f.alive = false; }); await g.waitForFunction(() => !__cl.arena || __cl.arena.opts.idle);
     console.log(k, JSON.stringify(await stand())); if (k === 1) await foto('4-noch-zwei'); if (k < 3) { await weiter(); await g.waitForSelector('#clGo'); }
   }

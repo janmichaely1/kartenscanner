@@ -2109,7 +2109,7 @@ function clDmgFeld(side) {
   const mx = Math.max(1, ...L.map(x => x.d)), key = (live ? 'L' : 'Z') + (clHeal ? 'h' : 'd') + (r?.lastDmg ? 1 : 0) + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
     const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('heal', clHeal); el.setAttribute('aria-label', clDmgTitel(side) + (live ? ' im laufenden Kampf' : ' im letzten Kampf') + ', Liste öffnen');
-    el.classList.toggle('viel', L.length > 10); el.innerHTML = '<span class="dh">' + (clHeal ? CL_FL.heal : CL_FL.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
+    el.classList.toggle('viel', L.length > 9); el.innerHTML = '<span class="dh">' + (clHeal ? CL_FL.heal : CL_FL.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
       return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" style="' + picCss(c, 0.9) + '" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
   setTxt(el.querySelector('.dh b'), L.length ? clDmgZahl(L.reduce((a, x) => a + x.d, 0)) : '');
@@ -2516,7 +2516,7 @@ function clLayout() {
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Schaden bzw. Trainerkarte legen
     clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? dmg.top : (clTopAus ? eye : dmg).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
-  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer', 'clAuf', 'clAuf2', 'clSt', 'clIcog', 'clFot'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
+  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer', 'clAuf', 'clAuf2', 'clSt', 'clIcog', 'clFot', 'clUrs'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
   if (arena?.sim.arenaId === clArenaId()) clBackdrop();
@@ -2900,7 +2900,7 @@ function clRender() {
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
     if (r.gym && clLoadDone) clFoeTeam(r); // Team gleich auslosen, sobald alle Karten geladen sind: Passen zu wenige Pokémon zur Stufe, hat der Leiter weniger (gym.n)
-    const c = CL.curve(r.stage, r), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(r) : c.lvl;
+    const c = CL.curve(r.stage, r), n = (r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n) + (CL.ursMit(r) ? Urs.MEHR : 0), lv = r.elite ? CL.eliteLevel(r) : c.lvl;
     const du = CL.duel(r), first = !!du && !du.seen, lvs = L => { const v = L.map(x => x.level), lo = Math.min(...v), hi = Math.max(...v); return 'Level ' + lo + (hi > lo ? '–' + hi : ''); };
     if (first) { du.seen = true; save(); }
     if (r.geist) {
@@ -4038,14 +4038,14 @@ function clTrioEnde(r, sm) { // Raikou, Entei, Suicune: Schaden merken oder mitn
 }
 // Eiseninsel (urs.js): Urs bietet Hilfe an, sein Lucario steht drei normale Kämpfe lang mit im Ring. #clUrs zeigt seine KP und die Kämpfe
 function clUrsEnde(r, sm) {
-  const f = [...sm.alive(), ...sm.ko].find(f => f.begleiter), q = f && Urs.ende(r, f.alive); if (!q) return '';
+  const f = [...sm.alive(), ...sm.ko].find(f => f.begleiter), q = f && (Urs.merke(r, f), Urs.ende(r, f.alive)); if (!q) return '';
   return '<br>' + (q === 'weg' ? '💔 Urs\' Lucario wurde besiegt. Die beiden kehren zur Eiseninsel zurück.' : q === 'ei' ? '🥚 Lucario hat alle ' + Urs.N + ' Kämpfe überstanden. Urs hat ein Geschenk für dich!' : '🤝 Urs\' Lucario steht noch. Es hilft dir noch ' + (r.urs.n === 1 ? 'einen Kampf' : r.urs.n + ' Kämpfe') + ' lang.');
 }
-const clUrsScene = (r, no) => clEvScene('urs', '#d98a5a', clEvFig('<img alt="Urs" src="' + Urs.BILD + '">', 'Urs') + clEvFig('<img alt="Lucario" src="' + Bilder.gross(Urs.LUCARIO.img) + '">', 'Lucario', 'Level ' + Urs.level(r)), 'Eiseninsel', 'Urs und sein Lucario helfen dir <b>' + Urs.N + ' Kämpfe</b> lang.', 'Steht Lucario danach noch, bekommst du ein Ei mit Riolu.', clEvBtns('<button class="pri" id="clUrsGo">Gemeinsam kämpfen</button>', no('Weitergehen')));
+const clUrsScene = (r, no) => clEvScene('urs', '#d98a5a', clEvFig('<img alt="Urs" src="' + Urs.BILD + '">', 'Urs') + clEvFig('<img alt="Lucario" src="' + Bilder.gross(Urs.LUCARIO.img) + '">', 'Lucario', 'Level ' + Urs.level(r)), 'Eiseninsel', 'Urs und sein Lucario helfen dir <b>' + Urs.N + ' Kämpfe</b> lang.', 'Lucario heilt sich dabei nicht, und jeder Gegner hat ein Pokémon mehr. Steht Lucario danach noch, bekommst du ein Ei mit Riolu.', clEvBtns('<button class="pri" id="clUrsGo">Gemeinsam kämpfen</button>', no('Weitergehen')));
 function clUrsDraw(sm) { // Anzeige über den Bildern deines Teams, in jedem Bild nur das Nötigste
-  const el = $('clUrs'), r = cur?.cardlocke, f = clFightOn && sm?.slots.find(f => f && f.begleiter) || clFightOn && sm?.ko.find(f => f.begleiter), an = !!r && r.phase !== 'over' && (clFightOn ? !!f : CL.ursMit(r)); if (el.hidden === an) el.hidden = !an; if (!an) return;
+  const el = $('clUrs'), r = cur?.cardlocke, f = clFightOn && sm?.slots.find(f => f && f.begleiter) || clFightOn && sm?.ko.find(f => f.begleiter), an = !!r && r.phase !== 'over' && (clFightOn ? !!f : CL.ursMit(r)); if (el.hidden === an) el.hidden = !an; if (!an) return; if (f) Urs.merke(r, f); // auch wer den Kampf abbricht, heilt Lucario nicht
   const n = Urs.N - r.urs.n, k = n + '|' + clFightOn; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = '<span class="uB"><img alt="" src="' + esc(Urs.LUCARIO.img) + '"></span><span class="uT"><b>Urs\' Lucario</b><span class="uH"><i></i></span></span><span class="uN" aria-label="Kampf ' + (n + 1) + ' von ' + Urs.N + '">' + Array.from({ length: Urs.N }, (_, i) => '<i class="' + (i < n ? 'da' : i === n && clFightOn ? 'jetzt' : '') + '"></i>').join('') + '</span>'; }
-  el.classList.toggle('ko', !!f && !f.alive); el.querySelector('.uH i').style.transform = 'scaleX(' + (f ? Math.max(0, f.alive ? f.hp / f.maxHp : 0) : 1) + ')';
+  el.classList.toggle('ko', !!f && !f.alive); el.querySelector('.uH i').style.transform = 'scaleX(' + (f ? Math.max(0, f.alive ? f.hp / f.maxHp : 0) : Urs.kp(r)) + ')';
 }
 function clLatiRuf(r, sm) { if (sm.lati?.ruf && CL.latiRuf(r, sm.lati.k, !!sm.lati.f.animatic, Math.random)) clLog(sm.lati.f.kurz + ' scheint eine Herausforderung zu suchen.', 'lose'); } // angetippt: gleich der Kampf gegen Latias oder Latios
 function clLatiPop(r, P) { // Herausforderung direkt nach dem Kampf
