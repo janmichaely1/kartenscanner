@@ -2938,10 +2938,10 @@ const clFilmLade = n => clFilme[n] = clFilme[n] || fetch(CL_FILM[n]).then(a => {
 function clAnkunft(s, r, P) {
   const q = r.ankunft, name = CL.REGIONEN[q.n];
   if (q.n === 1) return clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Hier beginnt deine Reise.</p></div>' + clKantoTxt(r), false, '<button class="pri" id="clAnkunft">Weiter</button>'); // Start des Runs
-  clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Nach dem Champion hat sich dein Team lange erholt. Alle Level sind halbiert, auch die der Gegner.</p><div class="regL">' +
+  clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Nach dem Champion hat sich dein Team lange erholt. Dein Team hat 60\u00a0% seiner Level verloren, die Gegner 50\u00a0%.</p><div class="regL">' +
     q.lv.map(([id, a, b]) => P[id] ? '<span>' + clImg(P[id], false, false) + '<b>Lv\u00a0' + b + '</b><small>vorher ' + a + '</small></span>' : '').join('') + '</div></div>' + clRegionNeu(r), true, '<button class="pri" id="clAnkunft">Weiter</button>');
 }
-const clReisePop = n => clPopSet('<div class="enc regA"><p class="k">Champion besiegt</p><p class="h">Nächstes Ziel: ' + CL.REGIONEN[n] + '</p><p class="muted">Mach hier in Ruhe alles fertig. Auf der Reise werden alle Level halbiert, auch die der Gegner.</p></div>', false, '<button class="pri" id="clReise">Weiterreisen</button>');
+const clReisePop = n => clPopSet('<div class="enc regA"><p class="k">Champion besiegt</p><p class="h">Nächstes Ziel: ' + CL.REGIONEN[n] + '</p><p class="muted">Mach hier in Ruhe alles fertig. Auf der Reise verliert dein Team 60\u00a0% seiner Level, die Gegner verlieren 50\u00a0%.</p></div>', false, '<button class="pri" id="clReise">Weiterreisen</button>');
 let clReist = false, clFilmZu = null; // clReist: Film läuft oder die neue Arena lädt, die Arena darunter steht so lange still. clFilmZu: beendet den Film
 async function clReise(s, r) {
   if (clReist || !CL.reiseDran(r)) return;
@@ -2954,7 +2954,7 @@ async function clReise(s, r) {
     if (!da() || cur !== s || s.cardlocke !== r) return;
     await warte(film ? 500 : 300); if (!da()) return; // das letzte Bild bleibt stehen, bis die neue Arena fertig ist
     if (!CL.reisen(r, Math.random)) return;
-    clMsg = null; clLog('🚄 Reise nach ' + CL.REGIONEN[n] + '. Alle Level wurden halbiert.', 'gain'); halleMerken(s); save();
+    clMsg = null; clLog('🚄 Reise nach ' + CL.REGIONEN[n] + '. Dein Team hat 60 % seiner Level verloren.', 'gain'); halleMerken(s); save();
     const id = clArenaId(); await Promise.race([ArenaArt.vor(id), warte(15000)]); if (!da()) return;
     clReist = false; clPopHold = Date.now() + 60000; clRender(); // Arena und Anzeigen stehen jetzt unter dem Film, das Pop-up wartet
     for (let i = 0; i < 40 && !clIdleKey.startsWith(id); i++) await warte(50);
