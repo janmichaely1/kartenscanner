@@ -252,10 +252,12 @@
     }
     if (e.type === 'tanz') return !e.f ? { sel: '#clTzGo', txt: 'Tanzt mit Pandir', why: 'Alle bekommen Erfahrung.' } : e.ende ? weiter : { sel: '[data-tanz="' + e.f[e.i] + '"]', txt: 'Tanzt die Schritte nach', why: '', quick: true };
     if (e.type === 'basis') {
+      const nein = { sel: '#clNo', txt: 'Lässt die Geheimbasis, wie sie ist', why: 'Dort steht schon etwas Besseres.' };
+      if (e.da) return weiter; if (e.fund && !e.w && BAS.rat(r, e.m) == null) return nein;
       if (!e.w) return { sel: '#clBaGo', txt: 'Geht in die Geheimbasis', why: '' };
-      if (e.da || !e.w.length) return weiter;
-      if (e.m) return { sel: '[data-baplatz="' + BAS.frei(r, e.m)[0] + '"]', txt: 'Stellt es in die Höhle', why: '', quick: true };
-      const k = ['sack', 'banner', 'bett', 'puppe', 'schild', 'uhr', 'pflanze', 'regal', 'teppich', 'kristall'].find(k => e.w.includes(k)); return { sel: '[data-bamoebel="' + k + '"]', txt: 'Nimmt das Möbelstück ' + BAS.MOEBEL[k].n, why: BAS.MOEBEL[k].d + '.' };
+      if (e.z != null) return { sel: '#clBaJa', txt: 'Tauscht ein Möbelstück aus', why: BAS.MOEBEL[e.m].d + '.', quick: true };
+      if (e.m) { const p = BAS.rat(r, e.m); return p == null ? nein : { sel: '[data-baplatz="' + p + '"]', txt: 'Stellt es in die Höhle', why: '', quick: true }; }
+      const k = BAS.RANG.find(k => e.w.includes(k) && BAS.rat(r, k) != null); return k ? { sel: '[data-bamoebel="' + k + '"]', txt: 'Nimmt das Möbelstück ' + BAS.MOEBEL[k].n, why: BAS.MOEBEL[k].d + '.' } : nein;
     }
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };

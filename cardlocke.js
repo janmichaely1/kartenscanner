@@ -765,6 +765,7 @@
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true, won: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
+    if (!run.event && run.moebel) { const m = run.moebel.shift(); if (!run.moebel.length) delete run.moebel; if (m && BAS.offen(run)) run.event = { type: 'basis', fund: 'slot', m, w: [m] }; } // am Glücksautomaten gewonnenes Möbelstück aufstellen
     if (!run.event && (run.packs || []).length && run.team.length) { run.event = { type: 'booster', pk: run.packs.shift(), glow: false }; if (!run.packs.length) delete run.packs; } // Booster als Lohn eines Auftrags
     if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
@@ -1114,7 +1115,7 @@
       const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
     }
     if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
-    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte; delete run.basis; delete run.basisN; // die Geheimbasis und ihre Boni bleiben in Hoenn (Jan, 02.01.2027)
+    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte; delete run.basis; delete run.basisN; delete run.moebel; // die Geheimbasis und ihre Boni bleiben in Hoenn (Jan, 02.01.2027)
     return run.ankunft = { n, lv }; // zeigt das Spiel einmal an, dann ankommen()
   }
   function ankommen(run) { if (!run.ankunft) return false; delete run.ankunft; return true; }
@@ -1639,8 +1640,10 @@
   // Jan, 01.01.2027: anim = die Karte im Automaten wird Animatic, genau SLOT_ANIM aller Drehungen (steckt in SLOT_WIN) · foteil = ein Fossil-Teil (fossilGib) · kugel = zufällig Levelball oder Pokéball als Traineritem, ist der Pokéball schon BOOSTS.ball.max-mal da, immer der Levelball
   // jackpot (Jan, 01.01.2027): zu SLOT_JACK aller Drehungen (steckt auch in SLOT_WIN) stehen oben, in der Mitte und unten je 3 gleiche, und man bekommt alle drei Gewinne. Steht nicht in SLOT, weil es kein Symbol auf den Walzen ist.
   // sp.jack = drei Gewinne von oben nach unten, jeder wie eine eigene Drehung ({win, item, old, neu, ...}; old und neu = Karte vorher und nachher). Nie dabei: „Karte weg“ und „Wundertausch“, sie nähmen die Karte mit den anderen Gewinnen mit
+  // moebel (Jan, 02.01.2027): ein Möbelstück für die Geheimbasis, nur solange BAS.offen. Es wartet in run.moebel, bis der Automat fertig ist (popFind)
+  const slotNie = run => BAS.offen(run) ? [] : ['moebel']; // diese Symbole sind gar nicht auf den Walzen
   const SLOT_JACK = 0.01, JACK_OHNE = ['rip', 'swap'];
-  const SLOT_GOLD = 0.5, SLOT_ANIM = 0.005, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg', 'auftrag', 'anim', 'foteil', 'kugel'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
+  const SLOT_GOLD = 0.5, SLOT_ANIM = 0.005, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg', 'auftrag', 'anim', 'foteil', 'kugel', 'moebel'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
   const slotN = run => (neutral(run, 'Nau') ? 8 : SLOT_N) + (run.event && run.event.type === 'slot' && run.event.extra || 0); // extra: Spins aus „Glücksspielsucht“
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; delete e.plus; return true; }
@@ -1654,7 +1657,7 @@
     e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; delete e.auf; popFind(run); return n;
   }
   function slotSyms(run, idx, ranked, poolMap, sets) {
-    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */, auftrag: !!(run.auf && run.auf.b), anim: !!m.animatic, foteil: !fossilLage(run, sets || new Set()).da() };
+    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */, auftrag: !!(run.auf && run.auf.b), anim: !!m.animatic, foteil: !fossilLage(run, sets || new Set()).da(), moebel: !BAS.offen(run) };
     return SLOT.filter(k => !no[k]);
   }
   function slotWin(run, syms, rnd) { // welches Symbol gewinnt
@@ -1674,9 +1677,9 @@
     const e = run.event; if (!e || e.type !== 'slot' || !e.card || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return null;
     const idx = idxOf(run, e.card), m = idx == null ? null : at(run, idx); if (!m) return null;
     const syms = slotSyms(run, idx, ranked, poolMap, sets), x = rnd(), jack = x >= SLOT_ANIM && x < SLOT_ANIM + SLOT_JACK ? slotJack(run, syms, rnd) : null, win = jack ? 'jackpot' : x < SLOT_ANIM && syms.includes('anim') ? 'anim' : x < SLOT_WIN ? slotWin(run, syms, rnd) : null, item = pickItem(lootKeys(run), rnd); // item: Dieses Item zeigt das Item-Symbol in dieser Runde
-    let mid = [win, win, win]; if (!win) do mid = mid.map(() => slotBild(rnd)); while (mid[0] === mid[1] && mid[1] === mid[2]);
+    const nie = slotNie(run); let mid = [win, win, win]; if (!win) do mid = mid.map(() => slotBild(rnd, nie)); while (mid[0] === mid[1] && mid[1] === mid[2]);
     const dreifach = i => g[0][i] === g[1][i] && g[1][i] === g[2][i]; let g; // alle drei Reihen voll gibt es nur beim Jackpot
-    if (jack) g = [0, 1, 2].map(() => jack.slice()); else do g = mid.map(k => { const a = slotBild(rnd, [k]); return [a, k, slotBild(rnd, [k, a])]; }); while (dreifach(0) && dreifach(1) && dreifach(2));
+    if (jack) g = [0, 1, 2].map(() => jack.slice()); else do g = mid.map(k => { const a = slotBild(rnd, [k, ...nie]); return [a, k, slotBild(rnd, [k, a, ...nie])]; }); while (dreifach(0) && dreifach(1) && dreifach(2));
     const kopie = () => JSON.parse(JSON.stringify(m)), sp = { g, win, item, from: e.spin ? e.spin.g : e.g || null, old: kopie() };
     if (jack) { sp.jack = jack.map(k => { const z = { win: k, item, old: kopie() }; slotWirkt(run, idx, z, ranked, poolMap, rnd, sets); z.neu = kopie(); return z; }); const en = sp.jack.find(z => z.en); if (en) sp.en = en.en; }
     else slotWirkt(run, idx, sp, ranked, poolMap, rnd, sets);
@@ -1691,6 +1694,7 @@
     else if (win === 'anim') { sp.move = (m.moves || []).length < 2 ? animaticMove(poolMap[m.id], rnd, run) : null; makeAnimatic(m, sp.move); }
     else if (win === 'foteil') sp.fot = fossilGib(run, sets || new Set(), rnd);
     else if (win === 'kugel') { sp.ball = (run.boosts || []).filter(b => b.k === 'ball').length < BOOSTS.ball.max && rnd() < 0.5 ? 'ball' : 'lball'; addBoost(run, { k: sp.ball }); }
+    else if (win === 'moebel') (run.moebel = run.moebel || []).push(sp.mo = BAS.zufall(rnd));
     else if (win === 'up2') m.level += 2;
     else if (win === 'neulv') run.neuLv = neuPlus(run) + 1;
     else if (win === 'hp') m.hpUp = (m.hpUp || 0) + SLOT_HP;
@@ -1847,6 +1851,7 @@
   const FUND = { item: 50, bon: 15, bon2: 5, stone: 15, tm: 5, energy: 5, boost: 5 }, FUND_BON = { bon: 1, bon2: 2 };
   function findRoll(run, rnd, o = {}) {
     const e = run.event; if (!e || e.type !== 'find' || e.pick || e.ei || e.ende) return false; if (rnd() < EI_RATE) { e.ei = true; return true; }
+    if (BAS.offen(run) && rnd() < BAS.FUND) { e.type = 'basis'; e.fund = 'weg'; e.m = BAS.zufall(rnd); return true; } // Möbelstück für die Geheimbasis
     const P = o.P || {}; let x = rnd() * 100, k = 'item'; for (const q in FUND) if ((x -= FUND[q]) < 0) { k = q; break; }
     if (FUND_BON[k]) { e.bon = FUND_BON[k]; e.ende = true; return true; }
     if (k === 'stone') { e.type = 'stone'; e.weg = true; addStone(run, e.stone = stoneType(run, o.ranked || [], P, rnd)); return true; }
@@ -2522,7 +2527,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, WHEEL_UP, wheelPlus, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, trainXp, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, pickSelten, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, RGB_IDS, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, SLOT_JACK, slotBild, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, pickSelten, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, RGB_IDS, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, SLOT_JACK, slotBild, slotNie, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

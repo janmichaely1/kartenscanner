@@ -1,7 +1,8 @@
 // Event „Geheimbasis“ (Hoenn): eine Höhle, in die man bei jedem Besuch ein Möbelstück stellt. Jedes gibt dem ganzen Team einen kleinen Bonus, der in Hoenn bleibt. Mit der Weiterreise ist die Höhle samt Boni weg, das steht absichtlich nicht im Spiel (Jan, 02.01.2027).
 // Oben die Regeln (ohne DOM, in Node testbar), dann die gemalte Höhle und die Möbel, unten die Szenen. Prüfen: node tools/basis-pruefen.js
 // run.basis = [{ k: Möbel, p: Platz }] in der Reihenfolge der Besuche
-// e = run.event: w = drei Möbel zur Wahl, m = gewähltes Möbel (sucht noch einen Platz), da = aufgestellt
+// e = run.event: w = drei Möbel zur Wahl, m = gewähltes Möbel (sucht noch einen Platz), z = belegter Platz, der dafür getauscht würde (Rückfrage), da = aufgestellt
+// Jan, 02.01.2027: Möbel dürfen mehrfach stehen und sich austauschen lassen. Ab dem ersten Besuch bis zum Ende von Hoenn liegen sie auch am Wegesrand (e.fund = 'weg') und auf dem Glücksautomaten (run.moebel wartet, dann e.fund = 'slot')
 (function (root) {
   'use strict';
   const WAHL = 3;
@@ -21,17 +22,24 @@
   const ALLE = Object.keys(MOEBEL);
   // Anteil an den Events (Jan, 02.01.2027): in Hoenn erst 30 %, nach jedem Erscheinen (run.basisN) halb so viel, auf zwei Kommastellen aufgerundet: 30, 15, 7,5, 3,75, 1,88, 0,94 … Die übrigen Events teilen sich den Rest
   const REGION = 3, ANTEIL = 30;
-  const anteil = run => { if (!run || run.region !== REGION || voll(run)) return 0; let p = ANTEIL * 100; for (let i = run.basisN || 0; i > 0; i--) p = Math.ceil(p / 2); return p / 100; };
+  const anteil = run => { if (!run || run.region !== REGION) return 0; let p = ANTEIL * 100; for (let i = run.basisN || 0; i > 0; i--) p = Math.ceil(p / 2); return p / 100; };
   // Plätze in der Höhle [x, y] auf 1000 × 900: drei an der Wand (Mitte), sieben am Boden (Unterkante)
   const PLATZ = [[268, 206], [500, 184], [732, 206], [232, 492], [500, 480], [768, 492], [166, 704], [384, 734], [616, 734], [834, 704]], WAND = 3;
-  const habe = run => run && run.basis || [], hat = (run, k) => habe(run).some(q => q.k === k);
-  const voll = run => habe(run).length >= ALLE.length;
-  const frei = (run, k) => MOEBEL[k] ? PLATZ.map((_, i) => i).filter(i => i < WAND === !!MOEBEL[k].wand && !habe(run).some(q => q.p === i)) : [];
+  const habe = run => run && run.basis || [], an = (run, p) => habe(run).find(q => q.p === p), zufall = rnd => ALLE[Math.floor(rnd() * ALLE.length)];
+  const offen = run => !!run && run.region === REGION && habe(run).length > 0; // ab dem ersten Besuch bis zum Ende von Hoenn
+  const FUND = 0.15; // so viele Funde am Wegesrand (ohne Ei) sind dann ein Möbelstück, Wert von Claude
+  const voll = run => habe(run).length >= PLATZ.length;
+  const passt = (run, k) => MOEBEL[k] ? PLATZ.map((_, i) => i).filter(i => i < WAND === !!MOEBEL[k].wand) : []; // alle Plätze, an denen k stehen darf, auch belegte
+  const frei = (run, k) => passt(run, k).filter(i => !an(run, i));
   const ev = run => run && run.event && run.event.type === 'basis' ? run.event : null;
-  function start(run, rnd) { const e = ev(run); if (!e || e.w) return false; const L = ALLE.filter(k => !hat(run, k)); e.w = []; while (L.length && e.w.length < WAHL) e.w.push(L.splice(Math.floor(rnd() * L.length), 1)[0]); return true; }
+  function start(run, rnd) { const e = ev(run); if (!e || e.w) return false; if (e.fund) { e.w = [e.m]; return true; } const L = ALLE.slice(); e.w = []; while (e.w.length < WAHL) e.w.push(L.splice(Math.floor(rnd() * L.length), 1)[0]); return true; }
   function waehl(run, k) { const e = ev(run); if (!e || e.da || !(e.w || []).includes(k)) return false; e.m = k; return true; }
-  function zurueck(run) { const e = ev(run); if (!e || e.da || !e.m) return false; delete e.m; return true; }
-  function stell(run, p) { const e = ev(run); if (!e || e.da || !e.m || !frei(run, e.m).includes(p)) return false; run.basis = [...habe(run), { k: e.m, p }]; e.da = true; return true; }
+  function zurueck(run) { const e = ev(run); if (!e || e.da || !e.m) return false; if (e.z != null) { delete e.z; return true; } if (e.fund) return false; delete e.m; return true; }
+  function stell(run, p) { const e = ev(run); if (!e || !e.w || e.da || !e.m || !passt(run, e.m).includes(p)) return false; if (an(run, p)) { e.z = p; return true; } run.basis = [...habe(run), { k: e.m, p }]; delete e.z; e.p = p; e.da = true; return true; }
+  function tausch(run) { const e = ev(run); if (!e || e.da || e.z == null) return false; run.basis = habe(run).filter(q => q.p !== e.z); return stell(run, e.z); } // das alte ist weg
+  // Autoplay: bester Platz für k, erst ein freier, sonst der mit dem schwächsten Möbelstück. null = lohnt nicht
+  const RANG = ['sack', 'banner', 'bett', 'puppe', 'schild', 'uhr', 'pflanze', 'regal', 'teppich', 'kristall'];
+  function rat(run, k) { const F = frei(run, k); if (F.length) return F[0]; const r = p => RANG.indexOf(an(run, p).k), p = passt(run, k).sort((a, b) => r(b) - r(a))[0]; return r(p) > RANG.indexOf(k) ? p : null; }
   // Boni zu den Werten des Trainers dazurechnen (malgenommen)
   function mods(run, m) { const L = habe(run); if (!L.length) return m; const o = { ...m }; for (const q of L) { const M = (MOEBEL[q.k] || {}).mods; for (const k in M) o[k] = (o[k] || 1) * M[k]; } return o; }
   const wert = (run, f) => habe(run).reduce((a, q) => a * ((MOEBEL[q.k] || {})[f] || 1), 1);
@@ -181,33 +189,36 @@
   const bild = k => '<canvas data-ba="' + k + '" aria-hidden="true"></canvas>', GR = 214; // Breite eines Möbelstücks in der Höhle (von 1000)
   const lage = (p, w) => { const [x, y] = PLATZ[p], o = p < WAND ? y - w / 2 : y - w * 214 / 240; return 'left:' + (x - w / 2) / W * 100 + '%;top:' + o / H * 100 + '%;width:' + w / W * 100 + '%;z-index:' + (p < WAND ? 1 : Math.round(y)); };
   // Die eingerichtete Höhle. neu: dieses Möbelstück fällt gerade an seinen Platz, platz: für dieses leuchten die freien Plätze
-  function raum(run, { neu, platz } = {}) {
+  function raum(run, { neu, platz, z } = {}) {
     const L = habe(run), da = L.map(q => MOEBEL[q.k].n).join(', ');
-    return '<div class="baW"' + (platz ? '' : ' role="img" aria-label="Deine Geheimbasis' + (da ? ' mit ' + da : ', noch leer') + '"') + '>' + bild('hoehle') + L.map(q => '<i class="baM' + (q.k === neu ? ' neu' : '') + '" style="' + lage(q.p, GR) + '">' + bild(q.k) + '</i>').join('') +
-      (platz ? frei(run, platz).map((p, i) => '<button class="baP" data-baplatz="' + p + '" aria-label="' + (p < WAND ? 'Wand, Platz ' + (p + 1) : 'Boden, Platz ' + (p - WAND + 1)) + '" style="' + lage(p, GR) + ';--i:' + i + '">' + bild(platz) + '</button>').join('') : '') + '</div>';
+    return '<div class="baW"' + (platz ? '' : ' role="img" aria-label="Deine Geheimbasis' + (da ? ' mit ' + da : ', noch leer') + '"') + '>' + bild('hoehle') + L.map(q => '<i class="baM' + (q.p === neu ? ' neu' : '') + (q.p === z ? ' alt' : '') + '" style="' + lage(q.p, GR) + '">' + bild(q.k) + '</i>').join('') +
+      (platz ? passt(run, platz).map((p, i) => '<button class="baP' + (an(run, p) ? ' voll' : '') + '" data-baplatz="' + p + '" aria-label="' + (p < WAND ? 'Wand, Platz ' + (p + 1) : 'Boden, Platz ' + (p - WAND + 1)) + (an(run, p) ? ', tauschen gegen ' + MOEBEL[an(run, p).k].n : '') + '" style="' + lage(p, GR) + ';--i:' + i + '">' + (an(run, p) ? TAUSCH : bild(platz)) + '</button>').join('') : '') + '</div>';
   }
+  const TAUSCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7.500 7.500 0 0 1 13-2M19 15a7.500 7.500 0 0 1-13 2M18.500 2.500V7H14M5.500 21.500V17H10" fill="none" stroke="#3a1d10" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const COL = '#e8b46a';
   function szene(run, e, S, next, no) { // S = clEvScene aus app.js
-    const B = (...a) => S('basis', COL, ...a).replace('class="evx"', 'class="evx bax"'), L = habe(run);
-    if (!e.w) return S('basis', COL, '<div class="baE">' + bild('eingang') + '</div>', L.length ? 'Deine Geheimbasis' : 'Ein versteckter Eingang', L.length ? 'Hier ist noch <b>Platz für ein Möbelstück</b>.' : 'Dahinter liegt <b>eine leere Höhle</b>, nur für dich.', L.length ? L.length + ' von ' + ALLE.length + ' Möbeln stehen schon.' : 'Jedes Möbelstück hilft deinem Team.', '<button class="pri" id="clBaGo">Eintreten</button>');
-    if (e.da) { const M = MOEBEL[e.m]; return B(raum(run, { neu: e.m }), M.n, '<b>' + M.d + '</b>', 'Hilft deinem ganzen Team. Deine Basis findest du im Beutel.', next); }
-    if (e.m) return B(raum(run, { platz: e.m }), 'Wohin damit?', '<b>' + MOEBEL[e.m].n + '</b>: ' + MOEBEL[e.m].d, MOEBEL[e.m].wand ? 'Tipp auf einen Platz an der Wand.' : 'Tipp auf einen Platz am Boden.', no('Anderes Möbelstück', 'clBaZu'));
-    return B(raum(run), 'Such dir ein Möbelstück aus', '', '', '<div class="baL">' + e.w.map(k => '<button data-bamoebel="' + k + '">' + bild(k) + '<b>' + MOEBEL[k].n.replace(/^(Kampf|Topf|Bücher|Glitzer|Kuschel|Wand|Sand)(?=[a-z])/, '$1\u00ad') + '</b><span>' + MOEBEL[k].d + '</span></button>').join('') + '</div>');
+    const B = (...a) => S('basis', COL, ...a).replace('class="evx"', 'class="evx bax"'), L = habe(run), alle = voll(run);
+    if (e.fund === 'weg' && !e.w) return S('basis', COL, '<figure class="evFig evItemFig baF">' + bild(e.m) + '</figure>', MOEBEL[e.m].n + '!', '<b>' + MOEBEL[e.m].d + '</b>', 'Ein Möbelstück für deine Geheimbasis.', '<button class="pri" id="clBaGo">In die Geheimbasis</button>' + no('Liegen lassen'));
+    if (!e.w) return S('basis', COL, '<div class="baE">' + bild('eingang') + '</div>', L.length ? 'Deine Geheimbasis' : 'Ein versteckter Eingang', alle ? 'Alles ist voll, aber du kannst <b>ein Möbelstück austauschen</b>.' : L.length ? 'Hier ist noch <b>Platz für ein Möbelstück</b>.' : 'Dahinter liegt <b>eine leere Höhle</b>, nur für dich.', L.length ? L.length + ' von ' + PLATZ.length + ' Plätzen sind belegt.' : 'Jedes Möbelstück hilft deinem Team.', '<button class="pri" id="clBaGo">Eintreten</button>');
+    if (e.da) { const M = MOEBEL[e.m]; return B(raum(run, { neu: e.p }), M.n, '<b>' + M.d + '</b>', 'Hilft deinem ganzen Team. Deine Basis findest du im Beutel.', next); }
+    if (e.m && e.z != null) { const a = MOEBEL[an(run, e.z).k], n = MOEBEL[e.m]; return B(raum(run, { z: e.z }), 'Austauschen?', '<b>' + n.n + '</b> (' + n.d + ') statt <b>' + a.n + '</b> (' + a.d + ')', 'Das alte Möbelstück ist dann weg.', '<div class="evBtns"><button class="pri" id="clBaJa">Austauschen</button>' + no('Anderer Platz', 'clBaZu') + '</div>'); }
+    if (e.m) return B(raum(run, { platz: e.m }), 'Wohin damit?', '<b>' + MOEBEL[e.m].n + '</b>: ' + MOEBEL[e.m].d, MOEBEL[e.m].wand ? 'Tipp auf einen Platz an der Wand.' : 'Tipp auf einen Platz am Boden.', e.fund ? no(e.fund === 'weg' ? 'Liegen lassen' : 'Nicht aufstellen') : no('Anderes Möbelstück', 'clBaZu'));
+    return B(raum(run), 'Such dir ein Möbelstück aus', '', '', '<div class="baL">' + e.w.map(k => '<button data-bamoebel="' + k + '">' + bild(k) + '<b>' + MOEBEL[k].n.replace(/^(Kampf|Topf|Bücher|Glitzer|Kuschel|Wand|Sand)(?=[a-z])/, '$1\u00ad') + '</b><span>' + MOEBEL[k].d + '</span></button>').join('') + '</div>' + (e.w.every(k => !frei(run, k).length) ? no('Alles so lassen') : ''));
   }
   // Ansicht im Beutel
-  const beutel = run => { const L = habe(run); return !L.length ? '' : '<h4>Geheimbasis</h4><div class="baS">' + raum(run) + '</div><div class="baT">' + L.map(q => '<div>' + bild(q.k) + '<span><b>' + MOEBEL[q.k].n + '</b><small>' + MOEBEL[q.k].d.replace(/(\d) %/g, '$1\u00a0%') + '</small></span></div>').join('') + '</div>'; };
+  const beutel = run => { const L = habe(run), K = ALLE.filter(k => L.some(q => q.k === k)); return !L.length ? '' : '<h4>Geheimbasis</h4><div class="baS">' + raum(run) + '</div><div class="baT">' + K.map(k => { const n = L.filter(q => q.k === k).length; return '<div>' + bild(k) + '<span><b>' + MOEBEL[k].n + (n > 1 ? ' ×' + n : '') + '</b><small>' + (n > 1 ? 'je ' : '') + MOEBEL[k].d.replace(/(\d) %/g, '$1\u00a0%') + '</small></span></div>'; }).join('') + '</div>'; };
   const vorschau = () => '<span class="baV">' + bild('eingang') + '</span>'; // Auswahl der Urlauberin
   // Tippen: true = etwas hat sich geändert
-  function klick(run, id, d, rnd) { return id === 'clBaGo' ? start(run, rnd) : id === 'clBaZu' ? zurueck(run) : d.bamoebel ? waehl(run, d.bamoebel) : d.baplatz != null ? stell(run, +d.baplatz) : false; }
+  function klick(run, id, d, rnd) { return id === 'clBaGo' ? start(run, rnd) : id === 'clBaZu' ? zurueck(run) : id === 'clBaJa' ? tausch(run) : d.bamoebel ? waehl(run, d.bamoebel) : d.baplatz != null ? stell(run, +d.baplatz) : false; }
 
   const CSS = '#clx .evx.bax{grid-template-rows:minmax(0,1fr) auto}.baW{position:relative;aspect-ratio:10/9;overflow:hidden;border-radius:10px;box-shadow:0 0 0 2px #1a100a,0 0 0 4px #8a6238,0 14px 30px #000b;isolation:isolate}.baW canvas{display:block;width:100%;height:auto}.baW>canvas{position:absolute;inset:0;height:100%}#clx .baW{width:min(100cqw - 8px,(100cqh - 8px)*10/9,720px);flex:none}' +
     '.baM{position:absolute;display:block}.baM.neu{animation:baFall .75s .25s cubic-bezier(.3,0,.5,1) backwards;transform-origin:50% 89%}.baM.neu::after{content:"";position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,#fff6c8cc,#ffd76a66 38%,transparent 68%);opacity:0;animation:baGlanz .9s .68s ease-out}@keyframes baFall{0%{opacity:0;transform:translateY(-120%)}55%{opacity:1;transform:none}68%{transform:scale(1.13,.84)}84%{transform:scale(.95,1.06)}to{transform:none}}@keyframes baGlanz{0%{opacity:0;transform:scale(.4)}35%{opacity:1}to{opacity:0;transform:scale(1.35)}}' +
-    '#clx #clPop button.baP{position:absolute;height:auto;aspect-ratio:1;min-width:0;min-height:0;margin:0;padding:0;border:0;border-image:none;border-radius:16px;clip-path:none;background:radial-gradient(circle,#fff3b866,#ffd76a2b 62%,transparent 72%);box-shadow:none;outline:3px dashed #fff0b0;outline-offset:-5px;animation:baPuls 1.5s calc(var(--i)*-.18s) ease-in-out infinite alternate}#clx .baP canvas{opacity:.42}#clx #clPop .baP:hover canvas,#clx #clPop .baP:focus-visible canvas,#clx #clPop .baP:active canvas{opacity:.95}@keyframes baPuls{from{filter:brightness(.9)}to{filter:brightness(1.25)}}' +
+    '#clx #clPop button.baP{position:absolute;height:auto;aspect-ratio:1;min-width:0;min-height:0;margin:0;padding:0;border:0;border-image:none;border-radius:16px;clip-path:none;background:radial-gradient(circle,#fff3b866,#ffd76a2b 62%,transparent 72%);box-shadow:none;outline:3px dashed #fff0b0;outline-offset:-5px;animation:baPuls 1.5s calc(var(--i)*-.18s) ease-in-out infinite alternate}#clx .baP canvas{opacity:.42}#clx #clPop .baP:hover canvas,#clx #clPop .baP:focus-visible canvas,#clx #clPop .baP:active canvas{opacity:.95}#clx #clPop button.baP.voll{background:none}#clx .baP.voll svg{position:absolute;right:4%;bottom:8%;width:38%;padding:5%;border-radius:50%;background:#ffe08a;box-shadow:0 2px 6px #0009}.baM.alt{filter:drop-shadow(0 0 7px #ffd76a) drop-shadow(0 0 3px #fff0b0)}#clx .baF canvas{display:block;width:min(100cqh - 24px,54cqw,230px);height:auto;filter:drop-shadow(0 6px 8px #0007)}@keyframes baPuls{from{filter:brightness(.9)}to{filter:brightness(1.25)}}' +
     '#clx .baE{width:min(100cqw - 20px,100cqh - 10px,400px);aspect-ratio:1;flex:none;overflow:hidden;border-radius:12px;box-shadow:0 0 0 2px #1a100a,0 0 0 4px #8a6238,0 14px 30px #000b}.baE canvas{display:block;width:100%;height:100%}' +
     '#clx .baL{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center;gap:8px}#clx #clPop .baL button{display:flex;flex-direction:column;align-items:center;gap:3px;height:auto;min-width:0;padding:8px 5px 10px;text-align:center;font-size:13px;line-height:1.25}#clx .baL canvas{width:min(100%,104px);height:auto}#clx .baL b{font-size:14px;line-height:1.15;color:#fff3cf;hyphens:manual}#clx .baL span{font-weight:500;color:#f0e0bd}' +
     '#clx .baS{container-type:inline-size;margin:6px 0 10px}#clx .baS .baW{width:calc(100cqw - 8px);margin:4px auto}.baT{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.baT>div{display:flex;align-items:center;gap:7px;min-width:0}.baT canvas{flex:none;width:42px;height:42px}.baT b,.baT small{display:block;line-height:1.25}.baT b{font-size:13px}.baT small{font-size:12px;opacity:.85}.baV,.baV canvas{display:block;width:100%;height:100%;object-fit:cover}' +
-    '#clx.wide .evx.bax.bax{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}@media (max-height:480px){#clx .baL canvas{width:58px}}@media (max-height:620px) and (orientation:portrait){#clx .baL canvas{width:64px}}@media (prefers-reduced-motion:reduce){.baM.neu,.baM.neu::after,#clx #clPop button.baP{animation:none}}';
+    '#clx.wide .evx.bax.bax{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}@media (max-height:480px){#clx .baL canvas{width:58px}}@media (max-height:620px) and (orientation:portrait){#clx .baL canvas{width:50px}#clx .bax h3{font-size:22px}}@media (prefers-reduced-motion:reduce){.baM.neu,.baM.neu::after,#clx #clPop button.baP{animation:none}}';
   if (typeof document !== 'undefined') { const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
-  const api = { REGION, ANTEIL, anteil, WAHL, MOEBEL, ALLE, PLATZ, WAND, habe, voll, frei, start, waehl, zurueck, stell, mods, wert, mal, raum, szene, beutel, vorschau, klick };
+  const api = { REGION, ANTEIL, FUND, anteil, offen, zufall, passt, tausch, rat, RANG, WAHL, MOEBEL, ALLE, PLATZ, WAND, habe, voll, frei, start, waehl, zurueck, stell, mods, wert, mal, raum, szene, beutel, vorschau, klick };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Basis = api;
 })(typeof self !== 'undefined' ? self : this);
