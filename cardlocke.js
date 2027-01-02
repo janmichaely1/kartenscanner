@@ -21,7 +21,7 @@
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const AG = typeof module !== 'undefined' && module.exports ? require('./angeln.js') : root.Angeln; // Barschwa angeln: Regeln und Karten
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
-  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
+  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 6, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.12 / 0.33, 0.015 / 0.075]; // Art Rare deutlich seltener (mal Lila 0,33 = 12 %), Super Art Rare noch viel seltener (mal Gold 0,075 = 1,5 %, bis v855 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.33, 0.075]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (bis v855 lila 40 %, gold 15 %; v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
   const EX_CHANCE = 0.4; // bis v855 60 %. v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
@@ -566,8 +566,8 @@
     if (rgb.length) list.rgb = rgb.map(c => { const power = rankPower(c); return { ...c, power, rank: n ? list.filter(x => x.power < power).length / n : 0 }; });
     return list;
   }
-  // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
-  const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
+  // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf. Erst ab der vierten Region (Sinnoh) sechs, mehr werden es nie (Jan, 02.01.2027, vorher ab Stufe 100 sechs und alle 100 Stufen einer mehr). Gilt auch für Arenaleiter, Rivalen und Elite-Rivalen
+  const FOES_6 = 4, foeCap = run => regionVon(run) < FOES_6 ? MAX_TEAM : MAX_FOES;
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
   const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026; in Kanto seit v868 wieder wie davor, siehe KANTO_LV) · // Gegner 40 % langsamer, Angebote halb so schnell
   // Kartenvorkommen (v463, Wunsch des Nutzers): Ab Stufe 20 kommen stärkere Karten 30 % langsamer dazu, ab Stufe 50 um 50 % langsamer.
@@ -598,7 +598,7 @@
   }
   function curve(s, run) {
     const hi = clamp01(CFG.e0 + CFG.es * (cardStage(s) - 1));
-    return { n: Math.min(Math.ceil(s / 2), foeCap(s)), lo: Math.max(0, hi - CFG.span), hi, lvl: foeLevel(s, run) };
+    return { n: Math.min(Math.ceil(s / 2), foeCap(run)), lo: Math.max(0, hi - CFG.span), hi, lvl: foeLevel(s, run) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
   // Ab welcher Kartenstufe (cardStage) Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer.
@@ -855,7 +855,7 @@
     const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), ok = gymPasst(run, ranked, ranked), fit = neu.filter(t => ok.some(c => c.type === t) || ok.some(c => echt(c, spielTyp(t)))), types = fit.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist · fit: hat Pokémon, die zur Stufe passen
     const leiter = t => [t, ...Object.keys(GYMS2).filter(k => GYMS2[k].type === t)], z = t => Math.min(...leiter(t).map(k => oft(run.leiter, k))), W = types.length ? types : fit.length ? fit : neu, min = Math.min(...W.map(z));
     const type = pickOne(W.filter(t => z(t) === min), rnd), w = pickOne(leiter(type).filter(k => oft(run.leiter, k) === min), rnd), who = w !== type && w; // alle Leiter eines Typs gleich oft
-    return run.gym = { type, ...(who ? { who } : {}), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
+    return run.gym = { type, ...(who ? { who } : {}), n: gymSize(run, rnd), pick: [] }; // zufällige Anzahl Pokémon
   }
   // Arenaleiter sind freiwillig (Jan, 31.12.2026): Auslassen kostet nichts, danach kommt der normale Kampf der Stufe. Top 4 und Champion bleiben Pflicht
   const gymFrei = run => !!(run.gym && run.gym.type && run.phase === 'fight' && !run.geist && !run.rival && !run.rocket);
@@ -1045,7 +1045,7 @@
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
-  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(stage), Math.ceil(stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
+  const gymSize = (run, rnd) => GYM_MIN + Math.floor(rnd() * (Math.max(0, Math.min(GYM_MAX, foeCap(run), Math.ceil(run.stage / 2)) - GYM_MIN) + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen (auf Stufe 7 und 8 also bis 4)
   // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)
   const kosNeeded = (level, shiny) => { const l = Math.max(1, level || 1); return 3 + l + Math.floor(l / 10) - (shiny ? Math.floor((4 + l) * 0.2 + 1e-9) : 0); };
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
@@ -1103,19 +1103,19 @@
     }
     return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow, zerr, liga, icogAus };
   }
-  // Reise in die nächste Region (Jan, 31.12.2026): nach dem Champion, für laufende Runs mit schon besiegtem Champion im nächsten freien Moment. Team, Items, Traineritems, Skilltree und Stufe bleiben, Orden und Top 4 beginnen neu, alle Level werden halbiert
+  // Reise in die nächste Region (Jan, 31.12.2026): nach dem Champion, für laufende Runs mit schon besiegtem Champion im nächsten freien Moment. Team, Items, Traineritems, Skilltree und Stufe bleiben, Orden und Top 4 beginnen neu, alle Level sinken (REISE_LV)
   const reiseZiel = run => run.mode === 'nuzlocke' && regionVon(run) < Math.min(REGION_MAX, 1 + (run.champs || []).length) ? regionVon(run) + 1 : 0;
   const reiseDran = run => run.phase === 'fight' && run.team.length && !run.live && !run.foes && !run.event && !run.gymNext && !run.elite && !run.beg && !run.begDa && !duel(run) ? reiseZiel(run) : 0;
-  const halbLevel = l => Math.max(1, Math.round((l || 1) / 2)), lvMul = l => 1 + B.LEVEL_BONUS * (l - 1);
-  const halbKarte = k => { const lv = halbLevel(k.lv), f = lvMul(lv) / lvMul(k.lv || 1); return { ...k, lv, ...(k.hp ? { hp: Math.round(k.hp * f), dmg: Math.round(k.dmg * f) } : {}) }; }; // Karte aus der Ruhmeshalle auf halbem Level
+  const REISE_LV = 0.4, reiseLevel = l => Math.max(1, Math.round((l || 1) * REISE_LV)), /* Auf der Reise verlieren eigene Pokémon 60 % ihrer Level, die Gegner nur 50 % (regLv). Geister zählen wie eigene (Jan, 02.01.2027, vorher alle 50 %) */ lvMul = l => 1 + B.LEVEL_BONUS * (l - 1);
+  const reiseKarte = k => { const lv = reiseLevel(k.lv), f = lvMul(lv) / lvMul(k.lv || 1); return { ...k, lv, ...(k.hp ? { hp: Math.round(k.hp * f), dmg: Math.round(k.dmg * f) } : {}) }; }; // Karte aus der Ruhmeshalle mit dem Level nach der Reise
   function reisen(run, rnd) {
     const n = reiseDran(run); if (!n) return null;
     if (!run.leiter) run.leiter = badgesOf(run); run.badges = []; run.top4 = null; // Schatulle: nur der Champion bleibt (Jan). Betrifft Runs, die nach ihrem Champion schon wieder Orden hatten
     run.regLv = foeLevelRoh(run.stage, run) / 2; run.regAb = run.stage; run.region = n; const lv = [];
     for (const m of [...run.team, ...(run.bank || []), ...careMembers(run)]) {
-      const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
+      const alt = m.level, neu = reiseLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
     }
-    if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
+    if (run.stark) run.stark = run.stark.map(reiseKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
     run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte; delete run.basis; delete run.basisN; delete run.moebel; // die Geheimbasis und ihre Boni bleiben in Hoenn (Jan, 02.01.2027)
     return run.ankunft = { n, lv }; // zeigt das Spiel einmal an, dann ankommen()
   }
@@ -1258,7 +1258,7 @@
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
-    const E = ELITE_RIVALS[tr], c = curve(run.stage, run), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1)))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
+    const E = ELITE_RIVALS[tr], c = curve(run.stage, run), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.min(foeCap(run), Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1))))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
       nm = x => (x.en || x.name || ''), kind = x => B.speciesKey(nm(x)), got = [];
     const eigen = ranked.filter(x => E.ace.test(nm(x))), A = pickOne(eigen.length ? eigen : E.extra, rnd), fest = E.aceMove && B.moveNamed(E.aceMove);
     let moves = null;
@@ -1277,7 +1277,7 @@
   }
   function rivalMons(run, ranked, tr, rnd) {
     ranked = ohneRgb(ranked);
-    const c = curve(run.stage, run), lv = c.lvl + 1, top = Math.min(GYM_MAX, foeCap(run.stage)), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
+    const c = curve(run.stage, run), lv = c.lvl + 1, top = foeCap(run), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
     const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
     const pick = (list, k, up, rep) => pickIn(list, clamp01(c.lo + up), clamp01(c.hi + up), k, rnd, null, rep, null, run.stage, GATE_FOE);
     const T = TRAINERS[tr];
@@ -1368,7 +1368,7 @@
   const geistWert = k => (k.hp || 0) * (k.dmg || 0);
   // Einträge, deren Karten man für die Auswahl braucht. Jede Karte nur einmal, mit dem höchsten Level
   function geistWahl(e) {
-    const m = new Map(); for (const k of [...e.team, ...e.bank, ...(e.stark || []), ...(e.tote || []).map(k => k.st && k.st < (e.regAb || 0) ? halbKarte(k) : k)]) { /* vor der Reise gestorben: zählt mit halbem Level */ const a = m.get(k.id); if (k.id && (!a || k.lv > a.lv || (k.lv === a.lv && !geistWert(a) && geistWert(k)))) m.set(k.id, k); }
+    const m = new Map(); for (const k of [...e.team, ...e.bank, ...(e.stark || []), ...(e.tote || []).map(k => k.st && k.st < (e.regAb || 0) ? reiseKarte(k) : k)]) { /* vor der Reise gestorben: zählt mit dem Level nach der Reise */ const a = m.get(k.id); if (k.id && (!a || k.lv > a.lv || (k.lv === a.lv && !geistWert(a) && geistWert(k)))) m.set(k.id, k); }
     const L = [...m.values()], mit = L.filter(k => geistWert(k)).sort((a, b) => geistWert(b) - geistWert(a)), ohne = L.filter(k => !geistWert(k)).sort((a, b) => b.lv - a.lv);
     return [...mit.slice(0, GEIST_N), ...ohne.slice(0, GEIST_ALT)];
   }
@@ -1398,7 +1398,7 @@
     return (m, team) => skillsFor({ skill, team, stage: e.stufe }, B.mitTafel(cards[m.id], m.item), cards);
   }
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
-    const mul = run ? 0.5 ** Math.max(0, regionVon(run) - regionVon(e)) : 1; // Geist aus einer früheren Region: je Region, in der er nie war, einmal halbiert wie das eigene Team beim Wechsel (Jan, 01.01.2027, vorher im Verhältnis der Gegner-Level)
+    const mul = run ? REISE_LV ** Math.max(0, regionVon(run) - regionVon(e)) : 1; // Geist aus einer früheren Region: je Region, in der er nie war, einmal 60 % weniger wie das eigene Team beim Wechsel (Jan, 02.01.2027)
     const sk = geistSkills(e, cards), tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra({ ...m, ...sk(m, []) }) }); return f.maxHp * f.dmg; };
     return geistWahl(e).filter(k => cards[k.id] && !B.isRgbMew(k)).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map((x, i, L) => ({ ...x.m, ...sk(x.m, L.map(y => y.m)), level: Math.max(1, Math.round(x.m.level * mul * GEIST_LV)) }));
   }
@@ -2530,7 +2530,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    TASCHE_N, tascheFrei, inTasche, tascheLager, tascheRein, tascheAlt, tascheGib, tascheNimm, APRI_N, APRI_PCT, apriDran, apriAuftrag, apriStart, apriNimm, apriOffen, apriFehlt, apriBeere, apriBaum, apriPick, apriItem, BOOSTS, hasBoost, trankAuf, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digSchlaege, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, JI_LV, JI_SK, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiKann, jiWunsch, jiItem, jiEnergie, jiRette, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, tanzStart, tanzTipp, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, LATI_AB, LATI_P, LATI_ANI, latiLos, latiGast, latiRuf, latiZurueck, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    TASCHE_N, tascheFrei, inTasche, tascheLager, tascheRein, tascheAlt, tascheGib, tascheNimm, APRI_N, APRI_PCT, apriDran, apriAuftrag, apriStart, apriNimm, apriOffen, apriFehlt, apriBeere, apriBaum, apriPick, apriItem, BOOSTS, hasBoost, trankAuf, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digSchlaege, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, JI_LV, JI_SK, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiKann, jiWunsch, jiItem, jiEnergie, jiRette, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, reiseLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, tanzStart, tanzTipp, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, LATI_AB, LATI_P, LATI_ANI, latiLos, latiGast, latiRuf, latiZurueck, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, WHEEL_UP, wheelPlus, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, trainXp, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
