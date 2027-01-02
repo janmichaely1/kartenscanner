@@ -17,6 +17,7 @@
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
+  const PR = typeof module !== 'undefined' && module.exports ? require('./pokeradar.js') : root.PokeRadar; // Pokéradar: Regeln der Suche im Gras
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.12 / 0.33, 0.015 / 0.075]; // Art Rare deutlich seltener (mal Lila 0,33 = 12 %), Super Art Rare noch viel seltener (mal Gold 0,075 = 1,5 %, bis v855 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.33, 0.075]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (bis v855 lila 40 %, gold 15 %; v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
@@ -47,6 +48,7 @@
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
   const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ };
+  EVENT_PCT.pokeradar = [0, 0, 0]; // Pokéradar (pokeradar.js): fertig, aber abgeschaltet. Kommt mit Sinnoh (POKERADAR_REGION), dann in der Anteile-Tabelle von Sinnoh
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
@@ -1774,7 +1776,7 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'jirachi', 'fossil', 'safari'].includes(e.type) || !e.leg || e.type === 'jirachi' && !e.wz) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'jirachi', 'fossil', 'safari', 'pokeradar'].includes(e.type) || !e.leg || e.type === 'jirachi' && !e.wz) return null;
     if (e.type === 'fossil') { const c = FOSSIL_K.find(x => x.id === e.leg.id); if (c) run.gast = { ...(run.gast || {}), [c.id]: c }; } // Kartenwerte: Sein Set ist oft nicht gewählt
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
@@ -1836,6 +1838,19 @@
   }
   const safariDa = e => (e.mons || []).map((m, i) => i).filter(i => e.mons[i].st === 'da').sort((a, b) => e.mons[b].t - e.mons[a].t || a - b); // gefangene, das seltenste zuerst
   function safariWahl(run, i) { const e = run.event, m = e && e.type === 'safari' && e.ende && e.mons[i]; if (!m || m.st !== 'da') return false; const { t, st, ...leg } = m; e.wahl = i; e.leg = leg; return true; }
+  // Pokéradar (Event für Sinnoh, Jan, 02.01.2027): ein Pokémon versteckt sich im hohen Gras, gesucht wird im Takt des Radars (pokeradar.js). Mit jedem Treffer schillert es eher, ein Fehler, und es ist weg.
+  // Zuerst kommen Pokémon, die es in Diamant, Perl und Platin nur mit dem Pokéradar gab. Stärke und Sperrstufen wie bei der Kartenwahl, Level wie bei der legendären Begegnung. e.mon = das Pokémon, e.kette und e.shiny = Stand nach dem letzten Treffer
+  const POKERADAR_REGION = 4, POKERADAR = /\b(nidoran|nidorin[ao]|venonat|venomoth|mankey|primeape|slowpoke|grimer|tauros|ditto|sentret|togepi|mareep|flaaffy|hoppip|skiploom|sunkern|wobbuffet|houndoom|stantler|smeargle|tyrogue|miltank|larvitar|poochyena|mightyena|swellow|ralts|kirlia|nincada|loudred|aron|torkoal|trapinch|vibrava|swablu|baltoy|kecleon|duskull|dusclops|snorunt|bagon)\b/i;
+  function radarStart(run, ranked, rnd) {
+    const e = run.event; if (!e || e.type !== 'pokeradar' || e.mon) return false; const ids = teamIds(run), frei = ranked.filter(c => !ids.has(c.id) && cardOpen(c, run.stage)), w = offerWindow(run.stage);
+    const [c] = [frei.filter(c => POKERADAR.test(nameOf(c))), frei].filter(l => l.length).flatMap(l => pickIn(l, w.lo, w.hi, 1, rnd, null, false, null, run.stage)); if (!c) return false;
+    e.mon = { id: c.id, level: Math.max(legendLevel(run.stage), pickLevel(run)) }; if (rnd() < animaticRate(run)) { e.mon.ani = true; e.mon.mv = animaticMove(c, rnd, run); } e.kette = 0; e.extra = shinyRate(run); return true;
+  }
+  // Stand nach jedem Treffer übernehmen, damit ein Neuladen nichts ändert. ende: Suche vorbei, mitgenommen (sp.da) oder weg
+  function radarStand(run, sp, ende) {
+    const e = run.event; if (!e || e.type !== 'pokeradar' || !e.mon || e.ende) return false; e.kette = sp.kette; e.shiny = !!sp.schiller; if (!ende) return true;
+    e.ende = true; if (sp.da && sp.kette) e.leg = { ...e.mon, shiny: e.shiny }; return true;
+  }
   function backLegend(run) { if (!run.leg) return false; run.event = run.leg; delete run.leg; run.offer = null; run.phase = 'event'; return true; } // doch nicht: zurück zur Begegnung
   // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Pokémon-Center), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
   const BERRY_N = 3;
@@ -2425,6 +2440,7 @@
 
   const api = {
     HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
+    POKERADAR_REGION, POKERADAR, radarStart, radarStand,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
