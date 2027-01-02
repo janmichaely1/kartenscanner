@@ -1192,6 +1192,12 @@ button.mv.on{border-color:var(--acc)}
 #clEl.i-geist{--ec:#54cfc0;--ec2:#dffff8;--tb:2.1s;--te:3.5s}#clEl.i-geist .elF{animation:elGe 1.5s .6s linear both}@keyframes elGe{0%{opacity:0;transform:translateY(9%)}22%{opacity:.4}30%{opacity:.08}48%{opacity:.6}56%{opacity:.2}80%,100%{opacity:1;transform:none}}
 #clEl .elGs{position:absolute;left:0;top:0;height:calc(var(--h)*.5);aspect-ratio:63/88;translate:-50% -50%;opacity:0;animation:elGs 1.9s calc(.25s + var(--i)*.13s) ease-out both}#clEl .elGs img{display:block;width:100%;height:100%;object-fit:contain;border-radius:4.6%/3.3%;filter:grayscale(1) brightness(.8) sepia(1) hue-rotate(120deg) saturate(1.7)}
 @keyframes elGs{0%{opacity:0;transform:translate(calc(var(--o)*24%),75%) rotate(calc(var(--o)*4deg)) scale(.8)}35%{opacity:.7}100%{opacity:0;transform:translate(calc(var(--o)*52%),-55%) rotate(calc(var(--o)*11deg))}}
+/* Globaler Tausch (gts.js): Globus mit den Namen der anderen Spieler, Vergleich der beiden Pokémon, Auftritt beim Tauschen */
+#clx .gtsG{display:block;width:min(100cqh,100cqw,460px);height:auto;aspect-ratio:1}#clx .evObj .gtsG{width:100%}#clx #clPop .evTeam button[data-gts]:disabled{opacity:.5;filter:grayscale(.8)}
+#clx .evx[data-ev="gts"] .evHero.two .evArr{margin-bottom:56px}#clx .gtsT{width:100%;border-collapse:collapse;table-layout:fixed;background:rgba(6,14,34,.72);border:1px solid #4aa8ff77;font:600 13.5px/1.25 Archivo,system-ui,sans-serif;color:#fff}#clx .gtsT td,#clx .gtsT th{padding:5px 6px;text-align:center;vertical-align:middle;overflow-wrap:break-word;hyphens:auto}#clx .gtsT th{width:64px;padding-left:0;padding-right:0;font-weight:600;font-size:12px;color:#a9d6ff}#clx .gtsT tr+tr>*{border-top:1px solid #ffffff1f}#clx .gtsT .mehr{color:#7df08c}#clx .gtsT .weniger{color:#ff9a8c}#clx .gtsT svg{vertical-align:-.3em}@media (max-width:350px){#clx .gtsT{font-size:12px}}
+#clEl.i-gts{--ec:#4aa8ff;--ec2:#dff1ff;--tb:2.5s}#clEl .gtsG{position:absolute;left:0;top:0;width:calc(var(--h)*1.25);height:auto;aspect-ratio:1;translate:-50% -50%;animation:gtG 3.4s both}@keyframes gtG{0%{opacity:0;transform:scale(.5)}18%,68%{opacity:1;transform:none}80%,100%{opacity:.35;transform:scale(1.18)}}
+#clEl .gtA{position:absolute;left:0;top:0;height:var(--h);aspect-ratio:63/88;translate:-50% -50%;z-index:2;animation:gtA 1.5s .35s cubic-bezier(.5,0,.7,.4) both}#clEl .gtA>*,#clEl .gtN>*{display:block;width:100%;height:100%;object-fit:contain;border-radius:4.6%/3.3%}@keyframes gtA{0%{opacity:1;transform:translateY(8%) scale(.92)}100%{opacity:0;transform:translateY(-8%) rotate(14deg) scale(.04)}}
+#clEl .gtN{position:absolute;inset:0;animation:gtN .9s 1.85s cubic-bezier(.2,.9,.3,1.1) both}@keyframes gtN{0%{opacity:0;transform:rotate(-16deg) scale(.04)}25%{opacity:1}100%{transform:none}}#clEl.i-gts .elB{animation-name:elGb}#clEl.i-gts .elT b.lang{animation-delay:var(--tb)}#clEl.i-gts .elT small{letter-spacing:.08em;text-indent:.08em}
 /* LEGENDE: zwei Hälften verschmelzen */
 #clEl.i-fusion .elT b.lang{animation-delay:var(--tb)}
 #clEl.i-fusion{--tb:2.35s;--te:4.3s}#clEl.i-fusion .elF{animation:fuF .01s var(--tb) both}@keyframes fuF{from{opacity:0}to{opacity:1}}#clEl.i-fusion .elC{animation:elQ .55s 2.35s linear both}
@@ -1816,6 +1822,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="skilltree-ui.js?v=907"></script>
 <script src="grabung.js?v=878"></script>
 <script src="schmiede.js?v=820"></script>
+<script src="gts.js?v=909"></script>
 <script src="alph.js?v=909"></script>
 <script src="tanz.js?v=912"></script>
 <script src="tanz-ui.js?v=912"></script>

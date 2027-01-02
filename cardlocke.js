@@ -10,7 +10,7 @@
   const AL = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Erscheinungsjahr der Karten
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
-  const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede; // Edelsteine: Granforgita und Zobiris
+  const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede, GTS = typeof module !== 'undefined' && module.exports ? require('./gts.js') : root.Gts; // Edelsteine: Granforgita und Zobiris
   const TZ = typeof module !== 'undefined' && module.exports ? require('./tanz.js') : root.Tanz; // Pandirs Tanz
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
@@ -49,6 +49,7 @@
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
   const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
+  EVENT_PCT.gts = [0, 0, 0]; // Globaler Tausch (gts.js): fertig, aber erst ab Sinnoh (Region 4), die es noch nicht gibt. Anteil dort: GTS.PCT (Vorschlag von Claude)
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
@@ -59,7 +60,7 @@
   const JOHTO_PCT = { shop: 18 /* davon rund 3 fürs Fossil-Labor */, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 7 /* wie in Kanto: 2 vom Fossil-Labor (Jan, 01.01.2027) */, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
   // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen und ohne Mogelbäume (Jan, 02.01.2027), dafür das Trickhaus mit 5 und Barschwa angeln mit 3. Ziel fürs Pokémon-Center: 15, die übrigen 3 bekommt Groudon gegen Kyogre, sobald es drin ist. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
   const HOENN_PCT = { shop: 15, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, angeln: 3, tanz: 3 /* Pandirs Tanz, vom Pokémon-Center (Jan, 02.01.2027) */ }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
-  const eventPct = (k, stage, run) => regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
+  const eventPct = (k, stage, run) => k === 'gts' ? regionVon(run) >= GTS.AB ? GTS.PCT : 0 : regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul, run) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage, run) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage, run), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
     const mehr = M.reduce((a, k) => a + mul[k] * w(k), 0), rest = sum - M.reduce((a, k) => a + w(k), 0), f = M.length && rest > 0 && mehr < sum ? (sum - mehr) / rest : 1, g = k => f === 1 ? w(k) : M.includes(k) ? mul[k] * w(k) : f * w(k);
@@ -1413,6 +1414,40 @@
     run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [e.id, c]]);
     return run.snatch = { leg, from: g.name, geist: true };
   }
+  // Globaler Tausch (gts.js): gleiches Level wie das angebotene (dazu neuPlus wie bei jeder neuen Karte), gleiche oder nächstliegende Seltenheit. Attacken, Items, Schillern und Animatic bringt es mit, genau wie ein Pokémon eines Geists
+  const gtsAn = () => REGION_MAX >= GTS.AB; // erst dann fragt die App beim Server nach Anfragen
+  const gtsWahl = (run, runs, ich, rnd, n, lauf) => { const own = teamIds(run); return GTS.wahl(runs.filter(e => e.id !== run.halle), ich, k => !own.has(k.id) && !B.isRgbMew(k), rnd, n, lauf); };
+  function gtsMon(run, { k, e, c }, level) { // Pokémon k aus dem Run e, c: seine Kartenwerte
+    const q = geistMon(k, c), tr = geistTr(e), sec = trainerMods({ trainer: tr }, c, 0).second, mv = sec && B.moveNamed(sec); delete q.style;
+    for (const i of ['item', 'berry']) if (!q[i]) delete q[i]; if (mv) q.moves = [q.moves[0], mv];
+    return { m: { ...q, level: level + neuPlus(run), kos: 0, her: e.name }, c, von: e.name, st: e.stufe };
+  }
+  function gtsStart(run, pool, poolMap, rnd) { // pool: [{ k, e, c }] mit geladenen Kartenwerten. Legt für jedes eigene Pokémon ein festes Angebot aus
+    const e = run.event; if (!e || e.type !== 'gts' || e.an) return false; const own = teamIds(run), L = pool.filter(x => x && x.c && !own.has(x.k.id)).map(x => ({ ...x, t: rarTier(mitRar(x.c, { rv: x.k.rv && x.k.rv.r ? x.k.rv : null }).rarEn || x.c.rar) })), an = {}, schon = new Set(), hat = new Map(L.filter(x => !x.e.ende).map(x => [x.e, teamIds(x.e)]));
+    for (const m of [...run.team, ...(run.bank || [])]) { // zu 50 % aus einem laufenden Run, passt dort nichts, aus der Ruhmeshalle (und umgekehrt). Wer das eigene schon hat, könnte es nicht annehmen
+      const c = mitRar(poolMap[m.id], m), t = c && rarTier(c.rarEn || c.rar), lauf = L.filter(x => hat.has(x.e) && !hat.get(x.e).has(m.id) && !B.isRgbMew(m)), alt = L.filter(x => x.e.ende), S = rnd() < GTS.LAUF ? [lauf, alt] : [alt, lauf];
+      const x = c && (GTS.passend(S[0], t, schon, rnd) || GTS.passend(S[1], t, schon, rnd)); if (!x) continue; schon.add(x.c.id);
+      an[m.id] = { ...gtsMon(run, x, m.level), ...(x.e.ende ? {} : { an: x.e.id }) };
+    }
+    if (!Object.keys(an).length) return false;
+    e.orte = [...new Set(L.map(x => x.e.name))].slice(0, 9); for (const x of Object.values(an)) if (!e.orte.includes(x.von)) e.orte.push(x.von);
+    e.an = an; delete e.aus; return true;
+  }
+  // Anfrage eines anderen Spielers, q: { id, will: eigene Karten-ID, k, e }, c: Kartenwerte von k. Gilt nur, solange man das gewünschte noch und das angebotene noch nicht hat. Jede Anfrage kommt höchstens einmal
+  function gtsGilt(run, q) { return !(run.gtsFertig || []).includes(q.id) && idxOf(run, q.will) != null && !teamIds(run).has(q.k.id) && !B.isRgbMew(q.k); }
+  function gtsAnfrage(run, q, c) {
+    if (!c || !freiJetzt(run) || !gtsGilt(run, q)) return false;
+    run.gtsFertig = [...(run.gtsFertig || []), q.id].slice(-40);
+    run.event = { type: 'gts', anf: { id: q.id, von: q.e.name }, an: { [q.will]: gtsMon(run, { ...q, c }, at(run, idxOf(run, q.will)).level) }, orte: [q.e.name], wen: q.will }; run.phase = 'event'; return true;
+  }
+  function gtsTausch(run, id) { // id: eigenes Pokémon. Seine Items bleiben beim Spieler (erben)
+    const e = run.event, x = e && e.type === 'gts' && !e.da && e.an && e.an[id], i = x ? idxOf(run, id) : null; if (i == null) return null;
+    const own = teamIds(run), { pick, ...m } = JSON.parse(JSON.stringify(x.m)); erben(run, at(run, i)); setAt(run, i, neuDabei(run, m));
+    if (pick != null) (run.atk = run.atk || {})[m.id] = pick;
+    run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([k]) => own.has(k) && k !== id), [m.id, x.c]]);
+    const g = duel(run); if (g && g.pick) g.pick = g.pick.filter(k => k !== id); // stand schon für den nächsten Kampf fest
+    e.da = { id: m.id, von: x.von, weg: id, ...(x.an ? { an: x.an } : {}) }; delete e.an; delete e.wen; return m;
+  }
   // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Traineritem. Niederlage: Kämpfer −1 Level, kein Leben weg.
   function afterRival(run, res, won, rnd) {
     const pick = new Set(run.rival.pick || []), levelUps = [];
@@ -1511,7 +1546,7 @@
     trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde } // normales Event in Hoenn (HOENN_PCT)
   };
   const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kammer: welches Regi)
-  const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
+  const begKarten = run => { if (run && run.event && run.event.an) return Object.values(run.event.an).map(x => x.c); /* Globaler Tausch: angebotene Karten */ if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
     const L = Object.keys(BEGEGNUNG).filter(k => (BEGEGNUNG[k].wenn ? BEGEGNUNG[k].wenn(run) : run.stage >= BEGEGNUNG[k].from) && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); if (k === 'kammer') run.regi.da = pickOne(regiBekannt(run), rnd); return run.begDa = k; }
@@ -2510,8 +2545,7 @@
   }
 
   const api = {
-    angelStart, angelWurf, angelReif,
-    HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
+    gtsAn, gtsWahl, gtsStart, gtsGilt, gtsAnfrage, gtsTausch, angelStart, angelWurf, angelReif, HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,

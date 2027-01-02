@@ -114,5 +114,20 @@
 
   // Runs, in denen einer dieser Geister Pokémon besiegt hat (höchstens 30 IDs je Abfrage)
   async function halleGeister(ids) { if (!ids.length) return []; await halleInit(); return (await S.getDocs(S.query(col(HALLE, 'scans'), S.where('gIds', 'array-contains-any', ids.slice(0, 30)), S.limit(100)))).docs.map(d => ({ ...d.data(), id: d.id })); }
-  root.Shared = { init, halleGeister, halleSetzen, halleTop, halleNeueste, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
+  // Globaler Tausch (gts.js): Anfragen an laufende Runs anderer Spieler, an = ID des Runs. Eigener fester Eintrag wie die Ruhmeshalle, aber ohne deren Sperre: Der Empfänger löscht, was er gesehen hat
+  const TAUSCH = 'ruhmeshalle-tausch';
+  let tauschDa = null;
+  function tauschInit() {
+    if (!tauschDa) tauschDa = (async () => {
+      await init();
+      if ((await S.getDoc(ref(TAUSCH))).exists()) return;
+      try { await S.setDoc(ref(TAUSCH), { name: 'Globaler Tausch', created: Date.now(), owner: uid }); }
+      catch (e) { if (!(await S.getDoc(ref(TAUSCH))).exists()) throw e; }
+    })().catch(e => { tauschDa = null; throw e; });
+    return tauschDa;
+  }
+  async function tauschSenden(q) { await tauschInit(); await S.setDoc(ref(TAUSCH, 'scans', q.id), clean({ ...q, uid })); }
+  async function tauschFuer(run) { await tauschInit(); return (await S.getDocs(S.query(col(TAUSCH, 'scans'), S.where('an', '==', run), S.limit(20)))).docs.map(d => ({ ...d.data(), id: d.id })); }
+  async function tauschWeg(id) { await tauschInit(); await S.deleteDoc(ref(TAUSCH, 'scans', id)); }
+  root.Shared = { init, tauschSenden, tauschFuer, tauschWeg, halleGeister, halleSetzen, halleTop, halleNeueste, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
 })(self);
