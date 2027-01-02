@@ -14,6 +14,7 @@
   const ALTER = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Altersbonus nach Erscheinungsjahr
   const SW = typeof module !== 'undefined' && module.exports ? require('./schwaechen.js') : root.Schwaechen; // Schwächen und Resistenzen, die im Kartendatensatz fehlen
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills; // Skilltree: Wirkung der Skills (skills.js)
+  const AS = typeof module !== 'undefined' && module.exports ? require('./asche.js') : root.Asche; // Glasflöten: Schutz vor Schlaf, Verbrennung, Verwirrung
   const NEU = typeof module !== 'undefined' && module.exports ? require('./neue-attacken.js') : root.NeueAttacken; // zwei neue Attacken je Typ: Werte, Texte, Verhalten (neue-attacken.js)
   NEU.fit(FIT);
   const { ARENAS, inPoly, inShape, inHaz, shapeCenter } = AR;
@@ -1031,7 +1032,7 @@
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
   const STRAHL_KP = 2, ELITE_CD = 0.9, ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
-    newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
+    newSt = (f, sim) => { const st = fxOf(f) < 1 ? eliteSt(f, sim) : {}; return f.floete ? AS.schutz(st, f, sim) : st; }, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
     steady = (f, t) => f.item === 'heavy' && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
   function eliteSt(f, sim) {
     const st = {}, v = {}, mul = fxOf(f), cut = u => sim.t + (u - sim.t) * mul;
@@ -1106,7 +1107,7 @@
       const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       const rr = ang0 != null ? 0.75 : 0.85;
       [f.x, f.y] = this.spawnPos(ang, rr, f);
-      if (fxOf(f) < 1) f.st = eliteSt(f, this); else if (f.sk) this.skState(f);
+      if (fxOf(f) < 1) f.st = eliteSt(f, this); else if (f.sk) this.skState(f); if (f.floete) f.st = AS.schutz(f.st, f, this); // Glasflöten (asche.js)
       if (STEEL_START && (f.ck === 'metal' || f.ck2 === 'metal')) this.skSteel(f);
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
@@ -2472,7 +2473,7 @@
     }
     // Schlaf: bleibt an Ort und Stelle, setzt keine Attacken ein, Abklingzeiten laufen nicht weiter. Ein Treffer weckt, bei Flächen nur ihr erster (hitUnit), Gift und Verbrennung nicht. Wer gerade eine Attacke ausführt, schläft noch nicht ein
     sleep(f, dur = SLEEP_T, by) {
-      const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || this.magOn(f) || f.busyUntil > t || (f.dash && f.dash.until > t) || this.pending.some(p => p.a === f && p.c)) return false;
+      const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || this.magOn(f) || f.busyUntil > t || (f.dash && f.dash.until > t) || this.pending.some(p => p.a === f && p.c) || AS.wach(f, this)) return false;
       if (!(f.st.sleep > t)) this.events.push({ e: 'sleep', f, by, t });
       f.st.sleep = Math.max(f.st.sleep || 0, t + dur); f.dodgeUntil = 0; return true;
     }
@@ -3376,6 +3377,7 @@
         } else if (ev.e === 'ward') { // Zapfen fängt einen Angriff ab
           this.burst(ev.x, ev.y - 13, 16, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.5, 90, 2); const A = this.center(ev.f); this.num(A.x, A.y - 22, 'ABGEWEHRT', '#9fe7ff');
         } else if (ev.e === 'sleep') { const A = this.center(ev.f); this.num(A.x, A.y - 22, 'SCHLAF', '#c8b4ff');
+        } else if (ev.e === 'floete') { const A = this.center(ev.f); this.num(A.x, A.y - 22, 'GESCHÜTZT', ev.c); this.burst(A.x, A.y - 6, 7, [ev.c, '#ffffff'], 26, 0.4, -12);
         } else if (ev.e === 'fear') { const A = this.center(ev.f); this.num(A.x, A.y - 22, 'ANGST', '#c9a0ff');
         } else if (ev.e === 'starUp') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ffe27a', '#ffffff', '#ff9ad8'], 30, 0.5, -20); this.num(x, y - 34, 'STERNENLICHT', '#ffe27a');
