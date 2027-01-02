@@ -1,4 +1,4 @@
-// Event „Geheimbasis“ (Hoenn): eine Höhle, in die man bei jedem Besuch ein Möbelstück stellt. Jedes gibt dem ganzen Team einen kleinen Bonus, der den ganzen Run bleibt (Jan, 02.01.2027).
+// Event „Geheimbasis“ (Hoenn): eine Höhle, in die man bei jedem Besuch ein Möbelstück stellt. Jedes gibt dem ganzen Team einen kleinen Bonus, der in Hoenn bleibt. Mit der Weiterreise ist die Höhle samt Boni weg, das steht absichtlich nicht im Spiel (Jan, 02.01.2027).
 // Oben die Regeln (ohne DOM, in Node testbar), dann die gemalte Höhle und die Möbel, unten die Szenen. Prüfen: node tools/basis-pruefen.js
 // run.basis = [{ k: Möbel, p: Platz }] in der Reihenfolge der Besuche
 // e = run.event: w = drei Möbel zur Wahl, m = gewähltes Möbel (sucht noch einen Platz), da = aufgestellt
@@ -186,8 +186,8 @@
   const COL = '#e8b46a';
   function szene(run, e, S, next, no) { // S = clEvScene aus app.js
     const B = (...a) => S('basis', COL, ...a).replace('class="evx"', 'class="evx bax"'), L = habe(run);
-    if (!e.w) return S('basis', COL, '<div class="baE">' + bild('eingang') + '</div>', L.length ? 'Deine Geheimbasis' : 'Ein versteckter Eingang', L.length ? 'Hier ist noch <b>Platz für ein Möbelstück</b>.' : 'Dahinter liegt <b>eine leere Höhle</b>, nur für dich.', L.length ? L.length + ' von ' + ALLE.length + ' Möbeln stehen schon.' : 'Jedes Möbelstück hilft deinem Team den ganzen Run.', '<button class="pri" id="clBaGo">Eintreten</button>');
-    if (e.da) { const M = MOEBEL[e.m]; return B(raum(run, { neu: e.m }), M.n, '<b>' + M.d + '</b>', 'Gilt den ganzen Run. Deine Basis findest du im Beutel.', next); }
+    if (!e.w) return S('basis', COL, '<div class="baE">' + bild('eingang') + '</div>', L.length ? 'Deine Geheimbasis' : 'Ein versteckter Eingang', L.length ? 'Hier ist noch <b>Platz für ein Möbelstück</b>.' : 'Dahinter liegt <b>eine leere Höhle</b>, nur für dich.', L.length ? L.length + ' von ' + ALLE.length + ' Möbeln stehen schon.' : 'Jedes Möbelstück hilft deinem Team.', '<button class="pri" id="clBaGo">Eintreten</button>');
+    if (e.da) { const M = MOEBEL[e.m]; return B(raum(run, { neu: e.m }), M.n, '<b>' + M.d + '</b>', 'Hilft deinem ganzen Team. Deine Basis findest du im Beutel.', next); }
     if (e.m) return B(raum(run, { platz: e.m }), 'Wohin damit?', '<b>' + MOEBEL[e.m].n + '</b>: ' + MOEBEL[e.m].d, MOEBEL[e.m].wand ? 'Tipp auf einen Platz an der Wand.' : 'Tipp auf einen Platz am Boden.', no('Anderes Möbelstück', 'clBaZu'));
     return B(raum(run), 'Such dir ein Möbelstück aus', '', '', '<div class="baL">' + e.w.map(k => '<button data-bamoebel="' + k + '">' + bild(k) + '<b>' + MOEBEL[k].n.replace(/^(Kampf|Topf|Bücher|Glitzer|Kuschel|Wand|Sand)(?=[a-z])/, '$1\u00ad') + '</b><span>' + MOEBEL[k].d + '</span></button>').join('') + '</div>');
   }
