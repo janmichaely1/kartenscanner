@@ -2251,7 +2251,7 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', hand: 'Hand', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer', auf: 'Auftrag', stern: 'Sterne', fot: 'Fossilien' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', hand: 'Hand', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer', auf: 'Auftrag', stern: 'Sterne', fot: 'Fossilien', grat: 'Gratidea' }[clSheet.k] || '');
   clSheetPlace(); clSheetFit(); clPgMal(el); clFoMal(el); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
@@ -2276,6 +2276,7 @@ function clSheetBody() {
   if (k === 'log') { const a = clLogArr(); return '<h3>Kampflog</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
   if (k === 'auf') return clShAuf(r);
   if (k === 'stern') return clShStern(r);
+  if (k === 'grat') return Gratidea.info(r);
   if (k === 'fot') return clShFot(r);
   if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow">' + clTrImg(r.trainer, t.img) + '<div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t, r.trainer) + '</div></div>'
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
@@ -2516,7 +2517,7 @@ function clLayout() {
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Schaden bzw. Trainerkarte legen
     clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? dmg.top : (clTopAus ? eye : dmg).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
-  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer', 'clAuf', 'clAuf2', 'clSt', 'clIcog', 'clFot'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
+  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer', 'clAuf', 'clAuf2', 'clSt', 'clIcog', 'clFot', 'clGrat'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
   if (arena?.sim.arenaId === clArenaId()) clBackdrop();
@@ -2626,7 +2627,7 @@ function clTimeDraw(sm) {
   const el = $('clTime'), on = clFightOn && sm?.limit && !arena?.opts.idle; el.hidden = !on; if (!on) return;
   const s = Math.max(0, Math.ceil(sm.limit - Math.max(0, sm.zeit))), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
 }
-function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clAufDraw(); clSternDraw(); clIcogDraw(); clFoDraw(); clSheetDraw(); clIdle(); }
+function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clAufDraw(); clSternDraw(); clIcogDraw(); clFoDraw(); Gratidea.draw(); clSheetDraw(); clIdle(); }
 function clBanner(text, sub, cls) {
   const b = $('clBanner'); b.innerHTML = '<div class="' + (cls || '') + '"><b>' + esc(text) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'; clPopHold = Date.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
   clearTimeout(clBanner.to); clBanner.to = setTimeout(() => { b.innerHTML = ''; if (clOn()) clFoDraw(); }, 2500);
@@ -3059,7 +3060,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', wassili: '#25d0dc', diantha: '#ff7ec0', saverio: '#c45cff', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], saverio: ['bizarr', '#ffd676'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], jirachi: ['meteor', '#ffe9b0'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { gratidea: ['leaf', '#ffb3c8'], gratideaDa: ['legend', '#ffc4d8'], safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], saverio: ['bizarr', '#ffd676'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], jirachi: ['meteor', '#ffe9b0'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -3453,6 +3454,7 @@ function clSternDraw() {
   if (!el.firstChild) el.innerHTML = ClArt.stern() + '<b></b>'; el.lastChild.textContent = key; el.classList.toggle('voll', CL.sternVoll(r)); el.setAttribute('aria-label', 'Sterne: ' + n + ' von ' + CL.STERN_N + '. Anzeigen');
   if (neu) { el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus'); }
 }
+Gratidea.mit({ run: () => cur?.cardlocke, sim: () => clFightOn && arena?.sim, save: () => save(), clLayoutSoon, clEvScene, clEvBtns, clEvFig, clImg, esc, typTxt, clAniTxt, clPoolMap }); // Gratidea-Blume (gratidea.js)
 const clShStern = r => '<h3>Sterne</h3><p class="clSnZ">' + ClArt.stern() + '<b>' + CL.sterneN(r) + ' von ' + CL.STERN_N + '</b></p><p class="muted" style="text-align:center">' + (CL.sternVoll(r) ? 'Alle beisammen! Jirachi kommt nach dem Kampf.' : 'In Hoenn fallen manchmal Sterne in den Kampf. Tippe sie an. Mit ' + CL.STERN_N + ' Sternen kommt Jirachi zu dir.') + '</p>';
 function clSternWeg() { clearTimeout(clSternT); clearTimeout(clSternK); const el = $('clStern'); if (!el.hidden) { el.hidden = true; el.className = ''; } }
 function clSternStart(r, sim) { // beim Kampfstart: kommt einer?
@@ -3817,6 +3819,7 @@ function clEventHtml(s, r, P) {
   if (e.type === 'schmiede') return clSmScene(s, r, e, next);
   if (e.type === 'alph') return clAlScene(e, art, next, no);
   if (e.type === 'jirachi') return clJiScene(s, r, P, e);
+  if (e.type === 'gratidea') return Gratidea.szene(s, r, P, e);
   if (e.type === 'fossil') return clFoScene(s, r, P, e, next, no);
   if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
     if (!e.t) return clEvScene('plant', '#ffd23a', art(), 'Verlassenes Kraftwerk', 'Hier steckt noch <b>eine Energie</b>.', '', '<button class="pri" id="clPlant">Strom einschalten</button>').replace('class="evx"', 'class="evx plx"');
@@ -3849,7 +3852,7 @@ function clEventHtml(s, r, P) {
     if (!e.berries) { e.berries = CL.berryTree(Math.random, CL.berryN(r)); e.given = []; save(); }
     const g = e.given || [], i = !g[e.sel] && e.berries[e.sel] ? e.sel : e.berries.findIndex((k, q) => !g[q]), k = e.berries[i];
     e.sel = i; const sw = e.swap != null && CL.berryFree(r, e.swap) && CL.heldFor(r, e.swap, k);
-    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer' + (e.berries.length > 3 ? ' viel' : '') + '">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n).replace(/beere$/, '\u00adbeere') + '</b></button>').join('') + '</div></div>', e.hain ? 'Deine Beeren' : 'Beerenbaum',
+    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer' + (e.berries.length > 3 ? ' viel' : '') + '">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n).replace(/beere$/, '\u00adbeere') + '</b></button>').join('') + '</div></div>', e.grat ? 'Die Gratidea ist verblüht' : e.hain ? 'Deine Beeren' : 'Beerenbaum',
       '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItKurz(k).replace(/ <em>.*/, ''), sw ? '' : 'Wer bekommt sie?', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, k) : clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(e.hain ? g.some(Boolean) ? 'Rest liegen lassen' : 'Liegen lassen' : g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
   }
   if (e.type === 'rocket') {
@@ -3985,7 +3988,7 @@ function clStartFight() {
     rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand, platte: CL.platteDa(r),
     onKo(ev) {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
-      if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { const sch = clSchutz(r, ev.b.cid); if (sch) clLog('🌠 Jirachi beschützt ' + ev.b.name + '.', 'gain'); else clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else { clLog(txt, 'ko'); clAufDraw(); }
+      if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { const sch = clSchutz(r, ev.b.cid); if (sch) clLog('🌠 Jirachi beschützt ' + ev.b.name + '.', 'gain'); else clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else { clLog(txt, 'ko'); clAufDraw(); } Gratidea.draw();
     },
     onRevive(ev) { clLog(ev.f.name + ' steht wieder auf!', 'ko'); }, // Top 4 Antonia
     onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
@@ -4043,7 +4046,7 @@ function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); CL.fightDone(r); // Zeichenschleife beenden, Kampf ist regulär zu Ende
   const T = sm.timeUp; let tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
   tUp += clTonicEnd(r, sm, clPoolMap(s)); const ge = r.geist, geB = sm.winTeam === 'p' && (ge ? CL.geistBeute(r, Math.random) : CL.snatch(r, clRanked, Math.random)); // Beute vom Geist oder Superball: solange das Team des Trainers noch feststeht
-  tUp += clTrioEnde(r, sm);
+  tUp += clTrioEnde(r, sm); tUp += Gratidea.zeile(Gratidea.kampf(r, Gratidea.ko(sm)));
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.gymOf(r.gym);
   const au = CL.aufKampf(r, { won: sm.winTeam === 'p', ...clAufQ(sm, mine, f => !f.alive && !f.carried) }, Math.random, clSetIds(s)); // Aufträge zählen mit
@@ -4159,6 +4162,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   if (!r) return;
   if (b.id === 'clGo') return clStartFight();
+  if (b.id === 'clGrJa') { if (Gratidea.nimm(r)) { CL.endEvent(r); clLog('🌸 Du trägst jetzt eine Gratidea.', 'gain'); save(); } return clRender(); }
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
   if (b.id === 'clSafGo') return clSafariLos(r);
@@ -4397,6 +4401,7 @@ $('clx').addEventListener('click', e => {
   if (e.target.closest('#clSt')) return clSheetToggle('stern');
   if (e.target.closest('#clAuf,#clAuf2')) return clSheetToggle('auf');
   if (e.target.closest('#clFot')) return clSheetToggle('fot');
+  if (e.target.closest('#clGrat')) return clSheetToggle('grat');
   if (e.target.closest('#clTrainer')) return clSheetToggle('trainer');
   if (!clFightOn && !clSheet && !$('clPop').hidden && r.event?.type === 'trick' && r.beg && arena?.sim.arenaId === 'trickhaus') { const i = clTrickBei(e.clientX, e.clientY); if (i >= 0) return clTrickTuer(cur, r, i); }
   const f = clFightOn && e.target.closest('#clStage') && arena?.pick(e.clientX, e.clientY); // Pokémon im Ring: Werte, Schwäche und Attacken
