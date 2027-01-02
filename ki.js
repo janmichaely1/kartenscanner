@@ -170,7 +170,7 @@
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 
-  const NEUT_V = { Nlv: 0.06, Nal: 0.045, New: 0.045, Nat: 0.04, Nxp: 0.04, Nri: 0.035, Nsh: 0.035, Ns2: 0.035, Nev: 0.035, Ne2: 0.035, Nko: 0.05, N3l: 0.01, Nnz: 0.02, Nsc: 0.012, Nan: 0.008, Nbe: 0.02, Nbb: 0.015, Nei: 0.008, Nug: 0.01 }; // neutrale Skills: was Probekämpfe nicht zeigen (geschätzt)
+  const NEUT_V = { Nlv: 0.06, Nal: 0.045, New: 0.045, Nat: 0.04, Nxp: 0.04, Nri: 0.035, Nsh: 0.035, Ns2: 0.035, Nev: 0.035, Ne2: 0.035, Nko: 0.05, N3l: 0.01, Nnz: 0.02, Nsc: 0.012, Nan: 0.008, Nbe: 0.02, Nbb: 0.015, Nei: 0.008, Nug: 0.01, Ntr: 0.02, Nt2: 0.02, Nt3: 0.02, Nt4: 0.02 }; // neutrale Skills: was Probekämpfe nicht zeigen (geschätzt)
   // Skilltree: alle offenen Skills in den Zweigen mit freier Energie ausprobieren (gleiche Skills nur einmal, und zwar dort, wo es dahinter am meisten weitergeht)
   async function skillwahl(x) {
     const r = x.run, P = x.P, O = [], L = [{ own: own(r, P) }], tree = CL.skillTree(r); if (!r.team.length) return null;
@@ -205,7 +205,7 @@
     O.forEach((o, i) => { o.n = i; o.v = q.res[i].w + (o.extra || 0); });
     const b = best(O);
     if (CL.canReroll(r) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der Karten macht das Team in den Probekämpfen spürbar stärker.' };
-    if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen 1 Erfahrung.') };
+    if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen ' + CL.trainXp(r) + ' Erfahrung.') };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
     return { sel: '[data-pick="' + b.i + '"]', txt: b.evo ? 'Entwickelt ' + name(x, b.evo) + ' zu ' + nm : b.up ? 'Nimmt ' + nm + (b.sel ? ': ein Upgrade' : b.fuer ? ': ein Level für ' + name(x, b.fuer) : ': ein Level mehr') : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen: ' : '') + vergleich(q, b.n, erste ? null : 0) };
   }
