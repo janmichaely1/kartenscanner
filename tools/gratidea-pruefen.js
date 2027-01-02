@@ -40,5 +40,7 @@ const srv = http.createServer((q, s) => { let f = path.join(W, decodeURIComponen
   for (const [n, e] of [['4-shaymin', { type: 'gratidea', da: true, b: 4 }], ['5-verblueht', { type: 'berries', hain: true, grat: true }]]) {
     await los(r0({ phase: 'event', event: e })); await g.waitForSelector(n[0] === '4' ? '[data-pick="0"]' : '.evBeer');
     if (n[0] === '4') { await g.evaluate(() => { __cl.render(); }); await foto(n, 3000); await g.click('[data-pick="0"]'); await g.waitForFunction(() => __cl.cur.cardlocke.phase === 'pick'); await foto('6-team-voll', 1200); } else { assert.match(await g.innerText('#clPop h3'), /verblüht/); await foto(n, 2000); } }
+  await los(r0({ phase: 'event', event: { type: 'gratidea' }, team: [M(S + '003', { level: 130 })], bank: [] })); await g.waitForSelector('#clGrJa'); await g.evaluate(() => KI.start()); await g.waitForFunction(() => __cl.cur.cardlocke.grat); await g.evaluate(() => KI.stop?.()); // die KI nimmt die Blume und Shaymin mit
+  await los(r0({ phase: 'event', event: { type: 'gratidea', da: true, b: 2 }, team: [M(S + '003', { level: 130 })], bank: [] })); await g.waitForSelector('[data-pick="0"]'); await g.evaluate(() => KI.an || KI.start()); await g.waitForFunction(() => __cl.cur.cardlocke.team.some(m => m.id === 'sv10-185' && m.animatic));
   assert.deepEqual(err, []); await b.close(); srv.close(); console.log('ok    Oberfläche'); process.exit(0);
 })().catch(e => { console.error(e.stack.slice(0, 1500)); process.exit(1); });

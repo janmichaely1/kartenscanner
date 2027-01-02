@@ -281,7 +281,8 @@
         const st = await staerken(x, L.map(i => ({ ...e.mons[i], moves: [null, e.mons[i].mv].filter((m, j) => !j || m), animatic: e.mons[i].ani }))), b = L[st.indexOf(Math.max(...st))]; plan.saf = r.wins; if (b !== e.wahl) return { sel: '[data-saf="' + b + '"]', txt: 'Vergleicht die gefangenen Pokémon', why: name(x, e.mons[b].id) + ' ist das stärkste.', quick: true }; }
     }
     if (e.type === 'fossil' && !e.leg) { if (e.k != null) return { sel: '#clFoGo', txt: 'Macht im Fossil-Labor weiter', why: '' }; return { sel: '[data-fo]', txt: 'Erweckt ein Fossil', why: 'Ein Urzeit-Pokémon gibt es nur hier.' }; }
-    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'jirachi' || e.type === 'fossil' || e.type === 'safari' || e.type === 'angeln') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+    if (e.type === 'gratidea' && !e.leg) return e.da ? null : { sel: '#clGrJa', txt: 'Nimmt die Gratidea mit', why: 'Vielleicht kommt Shaymin.' };
+    if (e.type === 'gratidea' || e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'jirachi' || e.type === 'fossil' || e.type === 'safari' || e.type === 'angeln') { // auch die Beute des Superballs und das Pokémon aus dem Ei
       const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');
