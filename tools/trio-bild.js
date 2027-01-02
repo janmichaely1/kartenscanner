@@ -14,11 +14,11 @@ async function einer(b, k, ziel) {
   const foto = n => g.screenshot({ path: path.join(ziel, k + '-' + n + '.png') }), film = process.env.FILM; let i = 0, q = { t: 0 }; if (film) fs.mkdirSync(path.join(ziel, k), { recursive: true });
   const bis = async (f, max = 600) => { for (let j = 0; j < max; j++) { q = await g.evaluate(() => __w(1)); if (film && q.t > 2.8) await g.screenshot({ path: path.join(ziel, k, String(i++).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 88 }); if (f(q)) return; } throw Error('zu lange: ' + k + ' ' + JSON.stringify(q)); };
   await bis(q => q.art === 'rein'); await bis(() => true); for (let j = 0; j < 5; j++) await bis(() => true); await foto('1-rein'); await bis(q => q.art === 'da'); await foto('2-da'); const t = q.t; await bis(q => q.t > t + 3); await foto('3-kampf');
-  await bis(q => q.art === 'raus'); assert(q.t - t >= 8 && q.t - t <= 12.1); for (let j = 0; j < 9; j++) await bis(() => true); await foto('4-raus'); await bis(q => q.art === 'weg'); const e = q.t; await bis(q => q.t > e + 0.7);
+  await bis(q => q.art === 'raus'); assert(q.t - t >= 9 && q.t - t <= 13.1); for (let j = 0; j < 9; j++) await bis(() => true); await foto('4-raus'); await bis(q => q.art === 'weg'); const e = q.t; await bis(q => q.t > e + 0.7);
   if (!film) { // Ende: Rest gemerkt, danach Fang
     const nach = await g.evaluate(() => { const A = __cl.arena, r = __cl.cur.cardlocke; for (const f of A.sim.slots) if (f && f.team === 'e') f.alive = false; A.tick(1 / 30, window.__n += 33); __cl.fightEnd(A.sim); return { trio: r.trio, txt: document.body.innerText.match(/.*ist geflohen.*/)?.[0] }; });
     console.log('ok    ' + k, JSON.stringify(nach)); assert(nach.trio.hp[k] > 0 && nach.trio.hp[k] <= 1); await g.waitForTimeout(2200); await foto('5-danach');
-    await g.evaluate(k => { const r = __cl.cur.cardlocke; r.offer = null; r.boost = null; r.event = null; r.phase = 'fight'; Cardlocke.trioEnde(r, k, 0, true); Cardlocke.endEvent(r); __cl.render(); }, k); await g.waitForTimeout(2500); await foto('6-fang'); await g.click('[data-pick="0"]'); await g.waitForTimeout(600); await foto('7-mit');
+    await g.evaluate(k => { const r = __cl.cur.cardlocke; r.offer = null; r.boost = null; r.event = null; r.phase = 'fight'; Cardlocke.trioEnde(r, k, 0, true); Cardlocke.endEvent(r); __cl.render(); }, k); await g.waitForTimeout(900); await foto('6-fang-vorher'); await g.waitForTimeout(2500); await foto('6-fang'); assert.match(await g.innerText('#clPop'), /schließt sich dir an[^]*Kraft verloren: −10 Level/); await g.click('[data-pick="0"]'); await g.waitForTimeout(600); await foto('7-mit');
   }
   assert.deepEqual(err, []); await c.close();
 }
