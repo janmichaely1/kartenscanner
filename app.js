@@ -1855,7 +1855,7 @@ function openCardlocke() {
   if (arena) arena.stop(); arena = null;
   clActiveFor = s; clFightOn = false; clMsg = null; clMsgDone = null; clPick = null; clLearn = null; clTmRepl = null; clLoadDone = false; clMvOpen = null; clBankSwap = clRel = clMvAsk = null; clNew = null;
   clSheet = null; clIdleKey = ''; clPopHtml = null; clTrackInit = false; clLoadProg = null; $('clBack').dataset.id = '';
-  halleStill(s); show('clx'); if (matchMedia('(pointer: coarse)').matches) clFs(true); // Handy: echtes Vollbild, wo der Browser es kann
+  halleStill(s); clGtsSchau(s); show('clx'); if (matchMedia('(pointer: coarse)').matches) clFs(true); // Handy: echtes Vollbild, wo der Browser es kann
   clLayout(); clRanked = clRank(s); clRender();
   let last = 0;
   clLoad(s, (d, n, what) => {
@@ -2896,6 +2896,7 @@ function clRender() {
     if (r.beg?.art === 'kammer') return clPopSet('<div class="hainP kamP"><h3>' + esc(CL.REGIS[r.beg.regi].n) + '</h3><p>Es ist wach. Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
     if (r.beg?.art === 'lati') return clPopSet(clLatiPop(r, P), false, '<button class="pri" id="clGo">Kampf starten</button>');
     if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3><p>„Aua!“, ruft der Baum. Moment mal, seit wann rufen Bäume?</p>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
+    if (clGtsKommt(s, r)) return clRender();
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
@@ -3545,18 +3546,53 @@ function clDigHit(s, r, i) {
   if (!e.ende) return; pop.querySelector('.dgG').inert = true;
   const d = ruhig ? 500 : zu ? ms + 250 : 1100; clDigBis = Date.now() + d; clearTimeout(clDigT); clDigT = setTimeout(() => clOn() && cur === s && clRender(), d);
 }
-// Globaler Tausch (gts.js): eins anbieten, dafür kommt ein Pokémon aus dem Ruhmeshallen-Team eines anderen Spielers. Jedes eigene hat ein festes Gegenangebot
+// Globaler Tausch (gts.js): eins anbieten, dafür kommt ein Pokémon aus dem Team eines anderen Spielers (laufender Run oder Ruhmeshalle). Jedes eigene hat ein festes Gegenangebot
 let clGtsL = null; // laufende Suche { e }
 function clGtsSuche(s, r, e) {
   if (clGtsL?.e === e || !clLoadDone) return; const Q = clGtsL = { e }, E = [], ich = [r.name, s.shared?.me, r.name ? '' : namenLesen()[0]], warte = ms => new Promise(f => setTimeout(f, ms));
-  const wahl = () => CL.gtsWahl(r, halleNetz.L, ich, Math.random), hol = async () => {
+  let A = []; const wahl = () => CL.gtsWahl(r, halleNetz.L, ich, Math.random, Gts.N - A.length), hol = async () => {
+    await Promise.race([halleHolen(true).then(() => { A = CL.gtsWahl(r, halleLive.L, ich, Math.random, Gts.N / 2, true); }), warte(5000)]).catch(err => console.warn('Globaler Tausch: laufende Runs', err));
     let L = wahl(), netz = true; if (!L.length) { await halleHolen().catch(() => { netz = false; }); L = wahl(); } if (!netz || !navigator.onLine) Q.netz = true;
-    await Promise.all(L.map(x => geistHole(s, x.e, [x.k]).then(o => { if (o[x.k.id]) E.push({ ...x, c: o[x.k.id] }); }).catch(() => { Q.netz = true; })));
+    await Promise.all([...A, ...L].map(x => geistHole(s, x.e, [x.k]).then(o => { if (o[x.k.id]) E.push({ ...x, c: o[x.k.id] }); }).catch(() => { Q.netz = true; })));
   };
   Promise.all([Promise.race([hol(), warte(12000).then(() => { if (!E.length) Q.netz = true; })]), warte(KI.an ? 0 : 1800)]).catch(err => { console.warn('Globaler Tausch', err); Q.netz = true; }).then(() => {
     if (clGtsL === Q) clGtsL = null; if (s.cardlocke !== r || r.event !== e || e.an) return;
     if (!CL.gtsStart(r, E, clPoolMap(s), Math.random)) e.aus = Q.netz ? 'netz' : 'leer'; save(); if (cur === s && clOn()) clRender();
   });
+}
+// Kam das Pokémon aus einem laufenden Run, bekommt dessen Spieler dieselbe Frage. Ohne Internet bleibt die Anfrage in db.gtsPost liegen
+function clGtsFrag(s, r, k, an, will) {
+  db.gtsPost = [...(db.gtsPost || []), { id: uid(), an, will, von: nameRein(r.name || s.shared?.me || namenLesen()[0]) || 'Jemand', stufe: r.stage, tr: CL.trainerOf(r)?.n || '', t: Date.now(), k }].slice(-20); clGtsPost();
+}
+let clGtsLaeuft = false;
+async function clGtsPost() {
+  if (clGtsLaeuft || !db.gtsPost?.length) return; clGtsLaeuft = true;
+  try {
+    for (const q of [...db.gtsPost]) {
+      await Promise.race([Shared.tauschSenden(q), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))]).catch(err => { if (err?.code !== 'permission-denied') throw err; console.warn('Tauschanfrage abgelehnt', q.id); });
+      db.gtsPost = db.gtsPost.filter(x => x.id !== q.id); save();
+    }
+  } catch (err) { console.warn('Tauschanfrage: Senden ging nicht', err); }
+  clGtsLaeuft = false;
+}
+// Anfragen an den eigenen laufenden Run: beim Öffnen und höchstens alle 10 Minuten nachsehen, die Karten gleich mitladen. L: fertig geladene { id, will, k, e, c }
+let clGtsAnf = { run: '', t: 0, L: [] };
+async function clGtsSchau(s) {
+  const r = s?.cardlocke; if (!CL.gtsAn() || r?.mode !== 'nuzlocke' || !r.halle || r.phase === 'over') return; clGtsPost();
+  if (clGtsAnf.run === r.halle && Date.now() - clGtsAnf.t < 6e5) return; const Q = clGtsAnf = { run: r.halle, t: Date.now(), L: [] };
+  try {
+    for (const o of await Shared.tauschFuer(r.halle)) {
+      const e = halleRein({ id: o.id, name: o.von, stufe: o.stufe, tr: o.tr, ende: false, team: [o.k] }), q = e && typeof o.will === 'string' && e.team[0]?.id && { id: e.id, will: o.will, k: e.team[0], e };
+      if (!q || !CL.gtsGilt(r, q)) { Shared.tauschWeg(o.id).catch(() => {}); continue; } // Pokémon tot, getauscht oder schon beantwortet: Die Anfrage verfällt
+      const c = (await geistHole(s, e, [q.k]).catch(() => ({})))[q.k.id]; if (c) Q.L.push({ ...q, c });
+    }
+  } catch (err) { Q.t = Date.now() - 54e4; console.warn('Tauschanfragen laden nicht', err); } // in 1 Minute wieder
+  if (Q.L.length && cur === s && s.cardlocke === r && clOn() && !clFightOn && r.phase === 'fight') clRender();
+}
+function clGtsKommt(s, r) { // vor einem Kampf, höchstens eine je gewonnener Stufe
+  if (clGtsAnf.run !== r.halle || !clGtsAnf.L.length || !clLoadDone || r.gtsW === r.wins || r.beg || r.arenaChoice || !CL.freiJetzt(r)) return false;
+  while (clGtsAnf.L.length) { const q = clGtsAnf.L.shift(), ok = CL.gtsAnfrage(r, q, q.c); if (ok) { r.gtsW = r.wins; save(); } Shared.tauschWeg(q.id).catch(() => {}); if (ok) return true; }
+  return false;
 }
 const gtsBild = '<canvas class="gtsG" width="800" height="800" aria-hidden="true"></canvas>';
 const clGtsMal = e => { for (const c of $('clPop').querySelectorAll('.gtsG')) Gts.globus(c, e.orte || [], { sucht: e.type === 'gts' && !e.an && !e.aus, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches }); };
@@ -3567,15 +3603,16 @@ function clGtsScene(s, r, P, e, next, no) {
   const S = (hero, h, key, sub, body, fx) => clEvScene('gts', '#4aa8ff', hero, h, key, sub, body, fx), rar = (c, m) => clRarName(CL.mitRar(c, m)), ico = m => [m.berry, m.berry2, m.item].filter(k => k && CL.ITEMS[k]).map(k => ClArt.itemIcon(k, 'msgIco')).join('');
   if (e.da) {
     const m = [...r.team, ...(r.bank || [])].find(m => m.id === e.da.id), c = m && P[m.id]; if (!c) return S(gtsBild, 'Globaler Tausch', 'Getauscht!', '', next);
-    return S(clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, false, m.animatic), '', '', 'foil'), esc(c.name) + ' ist da!', 'Von <b>' + esc(e.da.von) + '</b>, jetzt dein <b>Level ' + m.level + '</b>', [m.berry, m.berry2, m.item].filter(k => k && CL.ITEMS[k]).map(k => ClArt.itemIcon(k, 'msgIco') + ' ' + esc(CL.ITEMS[k].n)).join(', '), next, 'gtsT');
+    return S(clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, false, m.animatic), '', '', 'foil'), esc(c.name) + ' ist da!', 'Von <b>' + esc(e.da.von) + '</b>, jetzt dein <b>Level ' + m.level + '</b>', (e.da.an ? esc(e.da.von) + ' bekommt dafür ' + (e.da.n ? '<b>' + esc(e.da.n) + '</b>' : 'dein Pokémon') + ' angeboten.<br>' : '') + [m.berry, m.berry2, m.item].filter(k => k && CL.ITEMS[k]).map(k => ClArt.itemIcon(k, 'msgIco') + ' ' + esc(CL.ITEMS[k].n)).join(', '), next, 'gtsT');
   }
   if (e.aus) return S(gtsBild, e.aus === 'netz' ? 'Keine Verbindung' : 'Niemand da', e.aus === 'netz' ? 'Ohne Internet findest du keine anderen Spieler.' : 'Gerade hat niemand ein passendes Pokémon.', 'Dafür wartet ein anderes Event auf dich.', clEvBtns('<button id="clGtsNeu">Nochmal suchen</button>', '<button class="pri" id="clGtsWeg">Anderes Event</button>'));
   if (!e.an) { clGtsSuche(s, r, e); return S(gtsBild, 'Globaler Tausch', 'Suche nach anderen Spielern …', '', ''); }
   const x = e.wen && e.an[e.wen], m = x && CL.at(r, CL.idxOf(r, e.wen)); if (!m) return S(gtsBild, 'Globaler Tausch', 'Welches Pokémon bietest du an?', 'Ein anderer Spieler gibt dir dafür eins aus seinem Team: gleiches Level, ähnliche Seltenheit.', clEvTeam(s, 'data-gts', null, q => e.an[q.id] ? esc(rar(P[q.id], q)) : 'Kein Angebot').replace(/data-gts="(-?\d+)"/g, (_, j) => { const id = CL.at(r, +j).id; return 'data-gts="' + esc(id) + '"' + (e.an[id] ? '' : ' disabled'); }) + no('Weitergehen'));
   const n = x.m, a = P[m.id], b = P[n.id] || x.c, A = clGtsWerte(s, m), B = clGtsWerte(s, n), dmg = f => Math.round(f.dmg / Battle.DMG_SCALE), Z = [['Seltenheit', esc(rar(a, m)), esc(rar(b, n))]];
   if (A && B) Z.push(['KP', A.maxHp, B.maxHp, B.maxHp - A.maxHp], ['Schaden', dmg(A), dmg(B), dmg(B) - dmg(A)], ['Attacken', ...[A, B].map(f => f.moves.map(q => esc(q.def.n)).join('<br>'))]); if (ico(m) || ico(n)) Z.push(['Items', ico(m) ? ico(m) + ' behältst du' : 'keine', ico(n) || 'keine']);
-  return S(clEvPoke(a, m, 'Du gibst') + '<span class="evArr" aria-hidden="true">' + CL_SWAP + '</span>' + clEvPoke(b, n, 'von ' + esc(x.von)), 'Tausch mit ' + esc(x.von), m.level === n.level ? 'Beide sind <b>Level ' + n.level + '</b>.' : 'Das neue hat <b>Level ' + n.level + '</b>.', 'Aus der Ruhmeshalle, der Run endete auf Stufe ' + x.st + '.',
-    '<table class="gtsT"><tbody>' + Z.map(([t, u, v, d]) => '<tr><td>' + u + '</td><th>' + t + '</th><td' + (d ? ' class="' + (d > 0 ? 'mehr' : 'weniger') + '"' : '') + '>' + v + '</td></tr>').join('') + '</tbody></table>' + clEvBtns('<button id="clGtsZ">Andere Wahl</button>', '<button class="pri" id="clGtsJa">Tauschen</button>'), 'gtsT');
+  const lv = m.level === n.level ? 'Beide sind <b>Level ' + n.level + '</b>.' : 'Das neue hat <b>Level ' + n.level + '</b>.', von = esc(x.von), fest = n => esc(n).replace(/-/g, '\u2011'); // „Simsala-ex“ nicht trennen
+  return S(clEvPoke(a, m, 'Du gibst') + '<span class="evArr" aria-hidden="true">' + CL_SWAP + '</span>' + clEvPoke(b, n, 'von ' + von), (e.anf ? 'Anfrage von ' : 'Tausch mit ') + von, e.anf ? von + ' möchte <b>' + fest(a.name) + '</b> und bietet <b>' + fest(b.name) + '</b>.' : lv, e.anf ? lv + ' Lehnst du ab, behältst du dein Pokémon.' : x.an ? 'Aus einem laufenden Run, gerade auf Stufe ' + x.st + '.' : 'Aus der Ruhmeshalle, der Run endete auf Stufe ' + x.st + '.',
+    '<table class="gtsT"><tbody>' + Z.map(([t, u, v, d]) => '<tr><td>' + u + '</td><th>' + t + '</th><td' + (d ? ' class="' + (d > 0 ? 'mehr' : 'weniger') + '"' : '') + '>' + v + '</td></tr>').join('') + '</tbody></table>' + clEvBtns(e.anf ? no('Ablehnen') : '<button id="clGtsZ">Andere Wahl</button>', '<button class="pri" id="clGtsJa">' + (e.anf ? 'Annehmen' : 'Tauschen') + '</button>'), 'gtsT');
 }
 function clGtsIntro(a, m, b, n, e) { // die eigene Karte fliegt zum Globus, von dort kommt die neue
   if (!a || !b) return; const K = (c, q) => clImg({ ...c, img: Bilder.gross(c.img) }, q.shiny, false, q.animatic);
@@ -4201,7 +4238,7 @@ function clFightEnd(s, sm) {
     clLatiRuf(r, sm); clBanner('Niederlage', out === 'over' ? 'Der Run ist vorbei' : 'Zurück auf Stufe ' + r.stage, 'lose');
   }
   if (r.phase === 'over') { r.ende = Date.now(); if (!r.sieg) r.tod = { st: stage, g: geg, ...(ge?.eins ? { u: ge.id } : {}) }; } // u: verloren gegen Platz 1, bleibt für immer unter diesem Run
-  halleMerken(s); save(); halleStill(s);
+  halleMerken(s); save(); halleStill(s); clGtsSchau(s);
   clRender();
 }
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
@@ -4376,7 +4413,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
   else if (r.event?.type === 'gts' && (d.gts || /^clGts/.test(b.id))) {
     const e = r.event; if (d.gts) e.wen = d.gts; else if (b.id === 'clGtsZ') delete e.wen; else if (b.id === 'clGtsNeu') delete e.aus; else if (b.id === 'clGtsWeg') r.event = CL.rollEvent(r, Math.random);
-    else { const alt = CL.at(r, CL.idxOf(r, e.wen)), m = CL.gtsTausch(r, e.wen); if (m) { clLog('🌍 ' + (P[alt.id]?.name || '') + ' gegen ' + (P[m.id]?.name || '') + ' von ' + e.da.von + ' getauscht.', 'gain'); clMsg = null; halleMerken(s); save(); clRender(); clGtsIntro(P[alt.id], alt, P[m.id], m, e); return; } }
+    else { const alt = CL.at(r, CL.idxOf(r, e.wen)), k = alt && e.an?.[e.wen]?.an && halleKarte(s, alt), m = CL.gtsTausch(r, e.wen); if (m) { if (k) { e.da.n = P[alt.id]?.name || ''; clGtsFrag(s, r, k, e.da.an, m.id); } clLog('🌍 ' + (P[alt.id]?.name || '') + ' gegen ' + (P[m.id]?.name || '') + ' von ' + e.da.von + ' getauscht.', 'gain'); clMsg = null; halleMerken(s); save(); clRender(); clGtsIntro(P[alt.id], alt, P[m.id], m, e); return; } }
   }
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' + clNeuBeere(r, P, r.event.offer.get) }; CL.endEvent(r); }
   else if (d.care != null && r.event?.type === 'daycare' && !r.event.gone) { const m = CL.toCare(r, +d.care, Math.random); if (m) r.event.gone = m.id; }
@@ -4385,7 +4422,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clGymNo' && CL.gymFrei(r)) { const n = CL.gymOf(r.gym).name; CL.skipGym(r); clMsg = { html: esc(n) + (/&/.test(n) ? ' warten' : ' wartet') + ' auf ein anderes Mal.' }; }
   else if (b.id === 'clRivalGo' && r.event?.type === 'rival') { const t = CL.rivalOf(r.event.tr); if (CL.acceptRival(r)) clMsg = { html: '⚔️ ' + esc(t.n) + ' wartet im Ring. Wähle deine Kämpfer!' + (r.rival.zerr ? '<br>🌀 Giratina zerrt ' + esc(P[r.rival.zerr]?.name || '') + ' in die Zerrwelt!' : '') }; }
   else if (b.id === 'clNext' && !KI.an && r.event?.type === 'slot' && CL.suchtOk(r)) { if (Date.now() < clSlotBis) return; r.event.auf = true; clSuchtAb = 0; } // erst das Angebot „Glücksspielsucht“
-  else if (b.id === 'clNo' || b.id === 'clNext') { if (r.event?.found === 'erbe') clMsg = { html: esc(CL.ITEMS[r.event.pick]?.n || 'Das Item') + ' ist weg.' }; CL.endEvent(r); clLearn = null; }
+  else if (b.id === 'clNo' || b.id === 'clNext') { if (b.id === 'clNo' && r.event?.anf) clMsg = { html: 'Du behältst ' + esc(P[r.event.wen]?.name || 'dein Pokémon') + '.' }; if (r.event?.found === 'erbe') clMsg = { html: esc(CL.ITEMS[r.event.pick]?.n || 'Das Item') + ' ist weg.' }; CL.endEvent(r); clLearn = null; }
   else if (d.learn != null && r.event?.move) {
     const j = +d.learn;
     if (!CL.canLearn(r, j, clPoolMap(s), r.event.move)) { /* Mew lernt nichts, andere kennen die Attacke schon */ }

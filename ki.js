@@ -314,6 +314,10 @@
     }
     if (e.type === 'gts') { // Globaler Tausch: alle Angebote ansehen, das beste nehmen
       if (e.da) return { ...weiter, txt: 'Freut sich über ' + name(x, e.da.id) }; if (e.aus) return { sel: '#clGtsWeg', txt: 'Geht weiter', why: 'Gerade ist kein anderer Spieler erreichbar.' }; if (!e.an) return null;
+      if (e.anf) { // Anfrage eines anderen Spielers: nur annehmen, wenn das Team dadurch stärker wird
+        const R = clone(r); CL.gtsTausch(R, e.wen); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w + 0.01;
+        return { sel: ja ? '#clGtsJa' : '#clNo', txt: ja ? 'Nimmt die Anfrage von ' + e.anf.von + ' an' : 'Lehnt die Anfrage von ' + e.anf.von + ' ab', why: ja ? vergleich(q, 1, 0) : 'Der Tausch macht das Team nicht stärker.' };
+      }
       if (e.wen) return { sel: '#clGtsJa', txt: 'Tauscht ' + name(x, e.wen) + ' gegen ' + name(x, e.an[e.wen].m.id), why: plan.gts || '', quick: true };
       const L = A.map(l => l[0].id).filter(id => e.an[id]), q = await werte(x, [{ own: own(r, P) }, ...L.map(id => { const R = clone(r); CL.gtsTausch(R, id); return { own: own(R, P) }; })]), i = L.reduce((b, _, i) => q.res[i + 1].w > q.res[b + 1].w ? i : b, 0);
       if (q.res[i + 1].w <= q.res[0].w + 0.01) return { sel: '#clNo', txt: 'Lehnt den Tausch ab', why: 'Kein Angebot macht das Team stärker.' };

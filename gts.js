@@ -1,15 +1,16 @@
-// Globaler Tausch (Event für Sinnoh, Jan, 02.01.2027): Man bietet ein Pokémon an und bekommt dafür eins aus dem Ruhmeshallen-Team eines anderen Spielers. Dort wird nur gelesen, er verliert nichts.
+// Globaler Tausch (Event für Sinnoh, Jan, 02.01.2027): Man bietet ein Pokémon an und bekommt dafür eins aus dem Team eines anderen Spielers, zu 50 % aus einem laufenden Run, sonst aus der Ruhmeshalle. Dort wird nur gelesen, er verliert nichts.
+// Laufender Run: Der andere bekommt beim nächsten Spielen eine Anfrage (run.event mit anf) und entscheidet unabhängig davon, ob er denselben Tausch auch macht. Lehnt er ab, behält er seins, und der erste behält trotzdem, was er bekommen hat
 // Oben die Regeln (ohne DOM, in Node testbar), unten der Globus. Anbindung an den Run: gts… in cardlocke.js, Szenen: clGts… in app.js. Prüfen: node tools/gts-pruefen.js
-// e = run.event: an = { eigene Karten-ID: { m: Pokémon, c: Kartenwerte, von: Name, st: Stufe seines Runs } }, steht nach dem Laden fest · orte = Namen auf dem Globus · wen = gerade angeboten · aus = 'netz' | 'leer' · da = { id, von, weg }
+// e = run.event: an = { eigene Karten-ID: { m: Pokémon, c: Kartenwerte, von: Name, st: Stufe seines Runs, an: ID seines laufenden Runs } }, steht nach dem Laden fest · orte = Namen auf dem Globus · wen = gerade angeboten · aus = 'netz' | 'leer' · da = { id, von, weg } · anf = { id, von }: Anfrage eines anderen Spielers, dann gibt es nur dieses eine Angebot
 (function (root) {
   'use strict';
-  const AB = 4, PCT = 3, N = 40; // ab Region 4 (Sinnoh), Anteil in %, so viele Pokémon werden höchstens geladen
+  const AB = 4, PCT = 3, N = 40, LAUF = 0.5; // ab Region 4 (Sinnoh), Anteil in %, so viele Pokémon werden höchstens geladen, Chance auf einen laufenden Run je Angebot (Jan)
   const key = n => String(n || '').trim().toLowerCase();
   const mix = (L, rnd) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
-  // Auswahl aus den Runs der Ruhmeshalle: nur beendete, nur andere Spieler. Reihum je Spieler eins, damit niemand überwiegt, der viele Runs hat. ok(k): Pokémon kommt infrage
-  function wahl(runs, ich, ok, rnd, n = N) {
+  // Auswahl aus den Runs der Ruhmeshalle: nur beendete (lauf: nur laufende), nur andere Spieler. Reihum je Spieler eins, damit niemand überwiegt, der viele Runs hat. ok(k): Pokémon kommt infrage
+  function wahl(runs, ich, ok, rnd, n = N, lauf = false) {
     const weg = new Set(ich.map(key)), M = new Map();
-    for (const e of runs) { const q = key(e.name); if (!e.ende || !q || weg.has(q)) continue; const L = M.get(q) || M.set(q, new Map()).get(q); for (const k of e.team || []) if (k.id && ok(k) && !L.has(k.id)) L.set(k.id, { k, e }); }
+    for (const e of runs) { const q = key(e.name); if (!e.ende !== lauf || !q || weg.has(q)) continue; const L = M.get(q) || M.set(q, new Map()).get(q); for (const k of e.team || []) if (k.id && ok(k) && !L.has(k.id)) L.set(k.id, { k, e }); }
     const S = mix([...M.values()].filter(L => L.size), rnd).map(L => mix([...L.values()], rnd)), out = [];
     for (let i = 0; out.length < n && S.some(L => L[i]); i++) for (const L of S) if (L[i] && out.length < n) out.push(L[i]);
     return out;
@@ -76,6 +77,6 @@
     };
     ruhig ? bild(t0) : requestAnimationFrame(bild);
   }
-  const api = { AB, PCT, N, wahl, passend, land, orte, globus };
+  const api = { AB, PCT, N, LAUF, wahl, passend, land, orte, globus };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Gts = api;
 })(typeof self !== 'undefined' ? self : this);

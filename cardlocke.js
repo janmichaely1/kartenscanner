@@ -1412,25 +1412,38 @@
     return run.snatch = { leg, from: g.name, geist: true };
   }
   // Globaler Tausch (gts.js): gleiches Level wie das angebotene (dazu neuPlus wie bei jeder neuen Karte), gleiche oder nächstliegende Seltenheit. Attacken, Items, Schillern und Animatic bringt es mit, genau wie ein Pokémon eines Geists
-  const gtsWahl = (run, runs, ich, rnd) => { const own = teamIds(run); return GTS.wahl(runs.filter(e => e.id !== run.halle), ich, k => !own.has(k.id) && !B.isRgbMew(k), rnd); };
+  const gtsAn = () => REGION_MAX >= GTS.AB; // erst dann fragt die App beim Server nach Anfragen
+  const gtsWahl = (run, runs, ich, rnd, n, lauf) => { const own = teamIds(run); return GTS.wahl(runs.filter(e => e.id !== run.halle), ich, k => !own.has(k.id) && !B.isRgbMew(k), rnd, n, lauf); };
+  function gtsMon(run, { k, e, c }, level) { // Pokémon k aus dem Run e, c: seine Kartenwerte
+    const q = geistMon(k, c), tr = geistTr(e), sec = trainerMods({ trainer: tr }, c, 0).second, mv = sec && B.moveNamed(sec); delete q.style;
+    for (const i of ['item', 'berry']) if (!q[i]) delete q[i]; if (mv) q.moves = [q.moves[0], mv];
+    return { m: { ...q, level: level + neuPlus(run), kos: 0, her: e.name }, c, von: e.name, st: e.stufe };
+  }
   function gtsStart(run, pool, poolMap, rnd) { // pool: [{ k, e, c }] mit geladenen Kartenwerten. Legt für jedes eigene Pokémon ein festes Angebot aus
-    const e = run.event; if (!e || e.type !== 'gts' || e.an) return false; const own = teamIds(run), L = pool.filter(x => x && x.c && !own.has(x.k.id)).map(x => ({ ...x, t: rarTier(mitRar(x.c, { rv: x.k.rv && x.k.rv.r ? x.k.rv : null }).rarEn || x.c.rar) })), an = {}, schon = new Set();
-    for (const m of [...run.team, ...(run.bank || [])]) {
-      const c = mitRar(poolMap[m.id], m), x = c && GTS.passend(L, rarTier(c.rarEn || c.rar), schon, rnd); if (!x) continue; schon.add(x.c.id);
-      const q = geistMon(x.k, x.c), tr = geistTr(x.e), sec = trainerMods({ trainer: tr }, x.c, 0).second, mv = sec && B.moveNamed(sec); delete q.style;
-      for (const k of ['item', 'berry']) if (!q[k]) delete q[k]; if (mv) q.moves = [q.moves[0], mv];
-      an[m.id] = { m: { ...q, level: m.level + neuPlus(run), kos: 0, her: x.e.name }, c: x.c, von: x.e.name, st: x.e.stufe };
+    const e = run.event; if (!e || e.type !== 'gts' || e.an) return false; const own = teamIds(run), L = pool.filter(x => x && x.c && !own.has(x.k.id)).map(x => ({ ...x, t: rarTier(mitRar(x.c, { rv: x.k.rv && x.k.rv.r ? x.k.rv : null }).rarEn || x.c.rar) })), an = {}, schon = new Set(), hat = new Map(L.filter(x => !x.e.ende).map(x => [x.e, teamIds(x.e)]));
+    for (const m of [...run.team, ...(run.bank || [])]) { // zu 50 % aus einem laufenden Run, passt dort nichts, aus der Ruhmeshalle (und umgekehrt). Wer das eigene schon hat, könnte es nicht annehmen
+      const c = mitRar(poolMap[m.id], m), t = c && rarTier(c.rarEn || c.rar), lauf = L.filter(x => hat.has(x.e) && !hat.get(x.e).has(m.id) && !B.isRgbMew(m)), alt = L.filter(x => x.e.ende), S = rnd() < GTS.LAUF ? [lauf, alt] : [alt, lauf];
+      const x = c && (GTS.passend(S[0], t, schon, rnd) || GTS.passend(S[1], t, schon, rnd)); if (!x) continue; schon.add(x.c.id);
+      an[m.id] = { ...gtsMon(run, x, m.level), ...(x.e.ende ? {} : { an: x.e.id }) };
     }
     if (!Object.keys(an).length) return false;
     e.orte = [...new Set(L.map(x => x.e.name))].slice(0, 9); for (const x of Object.values(an)) if (!e.orte.includes(x.von)) e.orte.push(x.von);
     e.an = an; delete e.aus; return true;
+  }
+  // Anfrage eines anderen Spielers, q: { id, will: eigene Karten-ID, k, e }, c: Kartenwerte von k. Gilt nur, solange man das gewünschte noch und das angebotene noch nicht hat. Jede Anfrage kommt höchstens einmal
+  function gtsGilt(run, q) { return !(run.gtsFertig || []).includes(q.id) && idxOf(run, q.will) != null && !teamIds(run).has(q.k.id) && !B.isRgbMew(q.k); }
+  function gtsAnfrage(run, q, c) {
+    if (!c || !freiJetzt(run) || !gtsGilt(run, q)) return false;
+    run.gtsFertig = [...(run.gtsFertig || []), q.id].slice(-40);
+    run.event = { type: 'gts', anf: { id: q.id, von: q.e.name }, an: { [q.will]: gtsMon(run, { ...q, c }, at(run, idxOf(run, q.will)).level) }, orte: [q.e.name], wen: q.will }; run.phase = 'event'; return true;
   }
   function gtsTausch(run, id) { // id: eigenes Pokémon. Seine Items bleiben beim Spieler (erben)
     const e = run.event, x = e && e.type === 'gts' && !e.da && e.an && e.an[id], i = x ? idxOf(run, id) : null; if (i == null) return null;
     const own = teamIds(run), { pick, ...m } = JSON.parse(JSON.stringify(x.m)); erben(run, at(run, i)); setAt(run, i, neuDabei(run, m));
     if (pick != null) (run.atk = run.atk || {})[m.id] = pick;
     run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([k]) => own.has(k) && k !== id), [m.id, x.c]]);
-    e.da = { id: m.id, von: x.von, weg: id }; delete e.an; delete e.wen; return m;
+    const g = duel(run); if (g && g.pick) g.pick = g.pick.filter(k => k !== id); // stand schon für den nächsten Kampf fest
+    e.da = { id: m.id, von: x.von, weg: id, ...(x.an ? { an: x.an } : {}) }; delete e.an; delete e.wen; return m;
   }
   // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Traineritem. Niederlage: Kämpfer −1 Level, kein Leben weg.
   function afterRival(run, res, won, rnd) {
@@ -2478,7 +2491,7 @@
   }
 
   const api = {
-    gtsWahl, gtsStart, gtsTausch, angelStart, angelWurf, angelReif, HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
+    gtsAn, gtsWahl, gtsStart, gtsGilt, gtsAnfrage, gtsTausch, angelStart, angelWurf, angelReif, HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
