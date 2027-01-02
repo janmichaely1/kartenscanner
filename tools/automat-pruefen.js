@@ -48,6 +48,9 @@ ok(!dreh('anim', { team: [{ ...mon(2), animatic: true }, mon(3)] })[0], 'schon A
 { const fot = {}; for (const c of require('../fossil-daten.js').KARTEN) fot[c.k] = { c: c.id, s: 1, da: [0, 1, 2, 3, 4, 5, 6].slice(0, require('../fossil.js').TEILE[c.k]) }; ok(!dreh('foteil', { fot })[0], 'alle Teile da: kein Gewinn'); }
 { let b = 0, l = 0; for (let i = 0; i < 60; i++) { const [r, sp] = dreh('kugel'); sp.ball === 'ball' ? b++ : l++; gleich(r.boosts.length, 1, 'Ball fehlt'); sp.ball === 'ball' ? gleich(CL.bankPlatz(r), CL.bankPlatz({}) + 1, 'Pokéball wirkt nicht') : gleich(CL.pickLevel(r), CL.pickLevel(neu()) + CL.LBALL_UP, 'Levelball wirkt nicht'); } ok(b > 12 && l > 12, 'Bälle ungleich: ' + b + ' zu ' + l);
   for (let i = 0; i < 20; i++) gleich(dreh('kugel', { boosts: [{ k: 'ball' }, { k: 'ball' }, { k: 'ball' }] })[1].ball, 'lball', 'vierter Pokéball'); }
+// Möbelstück (Jan, 02.01.2027): nur in Hoenn ab dem ersten Besuch in der Geheimbasis, sonst auch nicht zu sehen
+ok(!z.moebel, 'Möbelstück ohne Geheimbasis'); for (let i = 0; i < 2000; i++) ok(!CL.spinSlot(neu({ region: 3 }), R, P, rnd).g.flat().includes('moebel'), 'Möbelstück zu sehen, bevor man die Geheimbasis kennt');
+{ const B = { region: 3, basis: [{ k: 'bett', p: 3 }] }, [r, sp] = dreh('moebel', B); ok(r && r.moebel.length === 1 && r.moebel[0] === sp.mo && r.basis.length === 1, 'Möbelstück fehlt'); let t = 0, u = 0, n = 0; for (let i = 0; i < 15000; i++) { const w = CL.spinSlot(neu(JSON.parse(JSON.stringify(B))), R, P, rnd).win; n += !!w; t += w === 'moebel'; u += w === 'up2'; } ok(Math.abs(t / u - 1) < 0.35, 'Möbelstück nicht so oft wie +2 Level'); ok(Math.abs(n / 15000 - 0.3) < 0.012, 'Trefferchance mit Möbelstück'); console.log('Möbelstück in Hoenn: ' + (t / 150).toFixed(2) + ' % der Drehungen'); }
 // Jackpot (Jan, 01.01.2027): 1 % aller Drehungen, drei verschiedene Reihen, alle drei Gewinne wirken, Animatic bleibt selten
 ok(Math.abs(z.jackpot / N - CL.SLOT_JACK) < 0.0025 && CL.SLOT_JACK === 0.01, 'Jackpot ' + (z.jackpot / N * 100).toFixed(2) + ' % statt 1 %');
 { const je = {}, NJ = 3000; let mitAnim = 0;
@@ -62,7 +65,7 @@ ok(Math.abs(z.jackpot / N - CL.SLOT_JACK) < 0.0025 && CL.SLOT_JACK === 0.01, 'Ja
     if (e.ask) { ok(!!CL.slotSwap(r, false) && tl('item').nope, 'Jackpot: Item liegen lassen'); } if (e.tm) ok(CL.slotLearn(r, -1, P) && tl('tm').nope, 'Jackpot: nicht lernen');
     if (e.pack) { ok(CL.slotPack(r, R, rnd), 'Jackpot: Booster geht nicht auf'); gleich(r.phase, 'pick', 'Jackpot Booster'); } else ok(!!CL.spinSlot(r, R, P, rnd), 'nach dem Jackpot geht es nicht weiter');
   }
-  ok(mitAnim / NJ > 0.03 && mitAnim / NJ < 0.07, 'Animatic in ' + (mitAnim / NJ * 100).toFixed(1) + ' % der Jackpots statt rund 5 %'); for (const k of CL.SLOT) ok(['rip', 'swap'].includes(k) || je[k], k + ' nie im Jackpot');
+  ok(mitAnim / NJ > 0.03 && mitAnim / NJ < 0.07, 'Animatic in ' + (mitAnim / NJ * 100).toFixed(1) + ' % der Jackpots statt rund 5 %'); for (const k of CL.SLOT) ok(['rip', 'swap', 'moebel'].includes(k) || je[k], k + ' nie im Jackpot');
   console.log('Jackpot: ' + Object.entries(je).map(([k, v]) => k + ' ' + (v / NJ * 100).toFixed(1) + ' %').join(', ')); }
 // Jedes Symbol braucht Bild, Texte und Auftritt
 const lies = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), app = lies('app.js'), jp = lies('jackpot.js'), art = lies('clart.js');
