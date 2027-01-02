@@ -2,7 +2,7 @@
 // Die KI weiß nicht mehr als ein Spieler: Gegner, die das Spiel nicht zeigt, würfelt sie für ihre Probekämpfe selbst aus. Teams von Arenaleiter, Rivale und Team Rocket kennt sie, die zeigt auch der Team-Knopf.
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
-  const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke, GR = node ? require('./grabung.js') : root.Grabung, AL = node ? require('./alph.js') : root.Alph, AN = node ? require('./angeln.js') : root.Angeln;
+  const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke, GR = node ? require('./grabung.js') : root.Grabung, AL = node ? require('./alph.js') : root.Alph, AN = node ? require('./angeln.js') : root.Angeln, BAS = node ? require('./basis.js') : root.Basis;
 
   // ---------- Probekämpfe ----------
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -236,7 +236,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'angeln', 'alph', 'fossil', 'plant', 'apri', 'schmiede', 'tanz', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'safari', 'angeln', 'alph', 'fossil', 'plant', 'apri', 'schmiede', 'basis', 'tanz', 'daycare', 'trick', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -251,6 +251,14 @@
       return { sel: '[data-angel="' + AN.rat(e) + '"]', txt: 'Wirft die Angel aus', why: 'Das Feld passt zu allen Hinweisen.' };
     }
     if (e.type === 'tanz') return !e.f ? { sel: '#clTzGo', txt: 'Tanzt mit Pandir', why: 'Alle bekommen Erfahrung.' } : e.ende ? weiter : { sel: '[data-tanz="' + e.f[e.i] + '"]', txt: 'Tanzt die Schritte nach', why: '', quick: true };
+    if (e.type === 'basis') {
+      const nein = { sel: '#clNo', txt: 'Lässt die Geheimbasis, wie sie ist', why: 'Dort steht schon etwas Besseres.' };
+      if (e.da) return weiter; if (e.fund && !e.w && BAS.rat(r, e.m) == null) return nein;
+      if (!e.w) return { sel: '#clBaGo', txt: 'Geht in die Geheimbasis', why: '' };
+      if (e.z != null) return { sel: '#clBaJa', txt: 'Tauscht ein Möbelstück aus', why: BAS.MOEBEL[e.m].d + '.', quick: true };
+      if (e.m) { const p = BAS.rat(r, e.m); return p == null ? nein : { sel: '[data-baplatz="' + p + '"]', txt: 'Stellt es in die Höhle', why: '', quick: true }; }
+      const k = BAS.RANG.find(k => e.w.includes(k) && BAS.rat(r, k) != null); return k ? { sel: '[data-bamoebel="' + k + '"]', txt: 'Nimmt das Möbelstück ' + BAS.MOEBEL[k].n, why: BAS.MOEBEL[k].d + '.' } : nein;
+    }
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };
       if (e.ende && !(e.bon > 0)) return weiter;
@@ -416,7 +424,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'tanz', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'angeln', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'basis', 'tanz', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'angeln', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }

@@ -10,6 +10,7 @@
   const AL = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Erscheinungsjahr der Karten
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
+  const BAS = typeof module !== 'undefined' && module.exports ? require('./basis.js') : root.Basis; // Geheimbasis
   const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede; // Edelsteine: Granforgita und Zobiris
   const TZ = typeof module !== 'undefined' && module.exports ? require('./tanz.js') : root.Tanz; // Pandirs Tanz
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
@@ -48,7 +49,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0], basis: [0, 0, 0] /* Geheimbasis: eigene Regel, BAS.anteil in rollEvent */, tanz: [0, 0, 0], /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ angeln: [0, 0, 0] /* Barschwa angeln: nur Hoenn (HOENN_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
@@ -436,7 +437,7 @@
   // Achromas: Ist c das Pokémon mit dem niedrigsten Level im Team (Gleichstand: vorderer Platz), das höchste Level im Team, sonst 0
   function potenzial(run, c) { const L = run.team || []; if (L.length < 2) return 0; const u = L.reduce((a, b) => b.level < a.level ? b : a), hi = Math.max(...L.map(m => m.level)); return u.id === c.id && hi > u.level ? hi : 0; }
   // Werte, die der Trainer einer eigenen Karte im Kampf mitgibt; slot = Teamplatz (0 = erster), −1 = nicht im Team
-  const trainerMods = (run, c, slot) => apriMods(run, ALP.mods(run, trainerWerte(run, c, slot))); // dazu die Wörter der Icognito (run.icog, alph.js), gelten fürs ganze Team
+  const trainerMods = (run, c, slot) => BAS.mods(run, apriMods(run, ALP.mods(run, trainerWerte(run, c, slot)))); // dazu die Wörter der Icognito (run.icog, alph.js) und die Möbel der Geheimbasis (run.basis, basis.js), gelten fürs ganze Team
   function trainerWerte(run, c, slot) {
     switch (run && run.trainer) {
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
@@ -764,6 +765,7 @@
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true, won: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
+    if (!run.event && run.moebel) { const m = run.moebel.shift(); if (!run.moebel.length) delete run.moebel; if (m && BAS.offen(run)) run.event = { type: 'basis', fund: 'slot', m, w: [m] }; } // am Glücksautomaten gewonnenes Möbelstück aufstellen
     if (!run.event && (run.packs || []).length && run.team.length) { run.event = { type: 'booster', pk: run.packs.shift(), glow: false }; if (!run.packs.length) delete run.packs; } // Booster als Lohn eines Auftrags
     if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
@@ -1113,7 +1115,7 @@
       const alt = m.level, neu = reiseLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; if (m.reif) m.reif = { ...m.reif, ab: m.reif.ab - alt + neu }; lv.push([m.id, alt, neu]); // auf0, reif: Der Stand des Auftrags „Aufstieg“ und die Level-Ups von Barschwa bleiben
     }
     if (run.stark) run.stark = run.stark.map(reiseKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
-    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte;
+    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte; delete run.basis; delete run.basisN; delete run.moebel; // die Geheimbasis und ihre Boni bleiben in Hoenn (Jan, 02.01.2027)
     return run.ankunft = { n, lv }; // zeigt das Spiel einmal an, dann ankommen()
   }
   function ankommen(run) { if (!run.ankunft) return false; delete run.ankunft; return true; }
@@ -1183,12 +1185,12 @@
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
+    const roll = no => no !== 'basis' && !resting(run, 'basis') && BAS.anteil(run) && rnd() * 100 < BAS.anteil(run) ? 'basis' : pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
     const apri = apriDran(run); let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
     if (a === 'shop' && fossilDran(run) && rnd() < fossilP(run) * 100 / eventPct('shop', run.stage, run)) a = 'fossil';
     else if (a === 'shop' && apri && rnd() < APRI_PCT / (eventPct('shop', run.stage, run) - (fossilDran(run) ? fossilP(run) * 100 : 0))) a = 'apri'; // der Aprikoko-Hersteller nimmt seine 7 % auch vom Pokémon-Center. War er da, bekommt es sie zurück
     const b = run.trainer === 'tourist' ? roll(a) : null;
-    markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
+    if (a === 'basis' || b === 'basis') run.basisN = (run.basisN || 0) + 1; markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
     return b ? { type: 'choice', opts: [a, b] } : { type: a };
   }
   function chooseEvent(run, i) { const e = run.event; if (!e || e.type !== 'choice' || !e.opts[i]) return false; run.event = { type: e.opts[i] }; return true; }
@@ -1638,8 +1640,10 @@
   // Jan, 01.01.2027: anim = die Karte im Automaten wird Animatic, genau SLOT_ANIM aller Drehungen (steckt in SLOT_WIN) · foteil = ein Fossil-Teil (fossilGib) · kugel = zufällig Levelball oder Pokéball als Traineritem, ist der Pokéball schon BOOSTS.ball.max-mal da, immer der Levelball
   // jackpot (Jan, 01.01.2027): zu SLOT_JACK aller Drehungen (steckt auch in SLOT_WIN) stehen oben, in der Mitte und unten je 3 gleiche, und man bekommt alle drei Gewinne. Steht nicht in SLOT, weil es kein Symbol auf den Walzen ist.
   // sp.jack = drei Gewinne von oben nach unten, jeder wie eine eigene Drehung ({win, item, old, neu, ...}; old und neu = Karte vorher und nachher). Nie dabei: „Karte weg“ und „Wundertausch“, sie nähmen die Karte mit den anderen Gewinnen mit
+  // moebel (Jan, 02.01.2027): ein Möbelstück für die Geheimbasis, nur solange BAS.offen. Es wartet in run.moebel, bis der Automat fertig ist (popFind)
+  const slotNie = run => BAS.offen(run) ? [] : ['moebel']; // diese Symbole sind gar nicht auf den Walzen
   const SLOT_JACK = 0.01, JACK_OHNE = ['rip', 'swap'];
-  const SLOT_GOLD = 0.5, SLOT_ANIM = 0.005, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg', 'auftrag', 'anim', 'foteil', 'kugel'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
+  const SLOT_GOLD = 0.5, SLOT_ANIM = 0.005, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg', 'auftrag', 'anim', 'foteil', 'kugel', 'moebel'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
   const slotN = run => (neutral(run, 'Nau') ? 8 : SLOT_N) + (run.event && run.event.type === 'slot' && run.event.extra || 0); // extra: Spins aus „Glücksspielsucht“
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; delete e.plus; return true; }
@@ -1653,7 +1657,7 @@
     e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; delete e.auf; popFind(run); return n;
   }
   function slotSyms(run, idx, ranked, poolMap, sets) {
-    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */, auftrag: !!(run.auf && run.auf.b), anim: !!m.animatic, foteil: !fossilLage(run, sets || new Set()).da() };
+    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */, auftrag: !!(run.auf && run.auf.b), anim: !!m.animatic, foteil: !fossilLage(run, sets || new Set()).da(), moebel: !BAS.offen(run) };
     return SLOT.filter(k => !no[k]);
   }
   function slotWin(run, syms, rnd) { // welches Symbol gewinnt
@@ -1673,9 +1677,9 @@
     const e = run.event; if (!e || e.type !== 'slot' || !e.card || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return null;
     const idx = idxOf(run, e.card), m = idx == null ? null : at(run, idx); if (!m) return null;
     const syms = slotSyms(run, idx, ranked, poolMap, sets), x = rnd(), jack = x >= SLOT_ANIM && x < SLOT_ANIM + SLOT_JACK ? slotJack(run, syms, rnd) : null, win = jack ? 'jackpot' : x < SLOT_ANIM && syms.includes('anim') ? 'anim' : x < SLOT_WIN ? slotWin(run, syms, rnd) : null, item = pickItem(lootKeys(run), rnd); // item: Dieses Item zeigt das Item-Symbol in dieser Runde
-    let mid = [win, win, win]; if (!win) do mid = mid.map(() => slotBild(rnd)); while (mid[0] === mid[1] && mid[1] === mid[2]);
+    const nie = slotNie(run); let mid = [win, win, win]; if (!win) do mid = mid.map(() => slotBild(rnd, nie)); while (mid[0] === mid[1] && mid[1] === mid[2]);
     const dreifach = i => g[0][i] === g[1][i] && g[1][i] === g[2][i]; let g; // alle drei Reihen voll gibt es nur beim Jackpot
-    if (jack) g = [0, 1, 2].map(() => jack.slice()); else do g = mid.map(k => { const a = slotBild(rnd, [k]); return [a, k, slotBild(rnd, [k, a])]; }); while (dreifach(0) && dreifach(1) && dreifach(2));
+    if (jack) g = [0, 1, 2].map(() => jack.slice()); else do g = mid.map(k => { const a = slotBild(rnd, [k, ...nie]); return [a, k, slotBild(rnd, [k, a, ...nie])]; }); while (dreifach(0) && dreifach(1) && dreifach(2));
     const kopie = () => JSON.parse(JSON.stringify(m)), sp = { g, win, item, from: e.spin ? e.spin.g : e.g || null, old: kopie() };
     if (jack) { sp.jack = jack.map(k => { const z = { win: k, item, old: kopie() }; slotWirkt(run, idx, z, ranked, poolMap, rnd, sets); z.neu = kopie(); return z; }); const en = sp.jack.find(z => z.en); if (en) sp.en = en.en; }
     else slotWirkt(run, idx, sp, ranked, poolMap, rnd, sets);
@@ -1690,6 +1694,7 @@
     else if (win === 'anim') { sp.move = (m.moves || []).length < 2 ? animaticMove(poolMap[m.id], rnd, run) : null; makeAnimatic(m, sp.move); }
     else if (win === 'foteil') sp.fot = fossilGib(run, sets || new Set(), rnd);
     else if (win === 'kugel') { sp.ball = (run.boosts || []).filter(b => b.k === 'ball').length < BOOSTS.ball.max && rnd() < 0.5 ? 'ball' : 'lball'; addBoost(run, { k: sp.ball }); }
+    else if (win === 'moebel') (run.moebel = run.moebel || []).push(sp.mo = BAS.zufall(rnd));
     else if (win === 'up2') m.level += 2;
     else if (win === 'neulv') run.neuLv = neuPlus(run) + 1;
     else if (win === 'hp') m.hpUp = (m.hpUp || 0) + SLOT_HP;
@@ -1846,6 +1851,7 @@
   const FUND = { item: 50, bon: 15, bon2: 5, stone: 15, tm: 5, energy: 5, boost: 5 }, FUND_BON = { bon: 1, bon2: 2 };
   function findRoll(run, rnd, o = {}) {
     const e = run.event; if (!e || e.type !== 'find' || e.pick || e.ei || e.ende) return false; if (rnd() < EI_RATE) { e.ei = true; return true; }
+    if (BAS.offen(run) && rnd() < BAS.FUND) { e.type = 'basis'; e.fund = 'weg'; e.m = BAS.zufall(rnd); return true; } // Möbelstück für die Geheimbasis
     const P = o.P || {}; let x = rnd() * 100, k = 'item'; for (const q in FUND) if ((x -= FUND[q]) < 0) { k = q; break; }
     if (FUND_BON[k]) { e.bon = FUND_BON[k]; e.ende = true; return true; }
     if (k === 'stone') { e.type = 'stone'; e.weg = true; addStone(run, e.stone = stoneType(run, o.ranked || [], P, rnd)); return true; }
@@ -2215,7 +2221,7 @@
   const trankAuf = run => run.trainer === 'nurse' ? 2 : 1;
   function dameTrank(run) { if (run.trainer === 'nurse' && !hasBoost(run, 'potion')) addBoost(run, { k: 'potion', s: 1 }); }
   const pinMul = run => 1 + PIN_UP * (run.boosts || []).filter(b => b.k === 'pin').length; // Schillerpin: je Pin +100 %, bis zu 5 (Wunsch des Nutzers, v651)
-  const shinyRate = run => SHINY_RATE * pinMul(run) * (run.trainer === 'collector' ? 3 : 1) * (neutral(run, 'Nsc') ? 2 : 1); // Sammler: 3-mal so oft
+  const shinyRate = run => SHINY_RATE * pinMul(run) * (run.trainer === 'collector' ? 3 : 1) * (neutral(run, 'Nsc') ? 2 : 1) * BAS.wert(run, 'schiller'); // Sammler: 3-mal so oft
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie, egal wie viele; unabhängig vom Schillern
   const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1) * (neutral(run, 'Nan') ? 2 : 1);
@@ -2477,7 +2483,7 @@
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
-  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run); };
+  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run) * BAS.wert(run, 'xp'); };
   // Toxinrezept: so viel mehr Giftschaden, je Rezept +50 %
   const TOXIN_UP = 0.5, poisonBoost = run => TOXIN_UP * (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Trank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. potion = Stufe des Tranks (0 = keiner oder leer), potAuf = seine übrigen Aufladungen, cures = übrige Aufladungen
@@ -2488,7 +2494,7 @@
   }
   function restock(run) { const was = !!run.used; delete run.used; return was; }
   // Premium Power Pro: Lauftempo aller eigenen Pokémon, je Drink +10 %
-  const walkBoost = run => 1 + 0.1 * (run.boosts || []).filter(b => b.k === 'power').length;
+  const walkBoost = run => (1 + 0.1 * (run.boosts || []).filter(b => b.k === 'power').length) * BAS.wert(run, 'lauf');
   // Regenbogenorden: Abklingzeit-Faktor, −2 % je verschiedenem Kartentyp im Team (der Pokéball zählt nicht)
   const rainbow = (run, P) => hasBoost(run, 'rainbow') ? 1 - 0.02 * new Set(run.team.flatMap(m => typenVon(m, P)).filter(Boolean)).size : 1;
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
@@ -2521,7 +2527,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, WHEEL_UP, wheelPlus, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, trainXp, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, pickSelten, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, RGB_IDS, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, SLOT_JACK, slotBild, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, pickSelten, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, RGB_IDS, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, SLOT_JACK, slotBild, slotNie, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
