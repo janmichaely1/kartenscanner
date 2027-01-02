@@ -134,7 +134,7 @@
     if (r.phase === 'event' && r.event) return ereignis(x);
     if (r.phase !== 'fight') return null;
     if (CL.reiseDran(r)) return { sel: '#clReise', txt: 'Reist weiter nach ' + CL.REGIONEN[CL.reiseZiel(r)], why: 'Der Champion ist besiegt.' };
-    if (r.ankunft) return { sel: '#clAnkunft', txt: 'Kommt in ' + CL.REGIONEN[r.ankunft.n] + ' an', why: r.ankunft.n > 1 ? 'Alle Level sind halbiert, auch die der Gegner.' : 'Hier beginnt der Run.' };
+    if (r.ankunft) return { sel: '#clAnkunft', txt: 'Kommt in ' + CL.REGIONEN[r.ankunft.n] + ' an', why: r.ankunft.n > 1 ? 'Das Team hat 60 % seiner Level verloren, die Gegner 50 %.' : 'Hier beginnt der Run.' };
     if (r.arenaChoice) {
       if (r.arenaChoice.includes('dig')) return { sel: '[data-arena="dig"]', txt: 'Geht in den Untergrund', why: 'Dort stecken Energien und Sonderbonbons.' };
       const q = await werte(x, r.arenaChoice.map(id => ({ own: own(r, P), arena: id }))), i = q.res[1] && q.res[1].w > q.res[0].w ? 1 : 0;
