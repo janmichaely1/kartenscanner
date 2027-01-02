@@ -1096,6 +1096,7 @@
           const u = (j + 1) / (list.length + 1), ang = tm === 'p' ? Math.PI * (0.85 - 0.7 * u) : -Math.PI * (0.15 + 0.7 * u);
           this.queue.splice(this.queue.indexOf(f), 1); this.queue.unshift(f); this.enter(i++, null, ang);
         });
+        this.formation(by.p);
       } else if (this.tag) for (let i = 0, m = Math.min(SLOTS / 2, this.pairs.length); i < m; i++) this.enterPair(-Math.PI / 2 + i * 2 * Math.PI / m);
       else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
       this.done = false; this.ranking = null; this.winTeam = null; this.potUsed = []; this.cureN = 0; this.cureAt = CURE_EVERY; this.stromAt = this.slots.some(f => f && f.strom) ? STROM_T : Infinity; if (this.slots.some(f => f && f.rampe) || this.refill.some(f => f && f.rampe)) this.rampeAt = 2; /* Kamilla */ // Trank, Hyperheiler (Cardlocke)
@@ -1166,6 +1167,30 @@
         const c = o || h, dx = x - c.x || 0.5, dy = y - c.y || 0.5, l = Math.hypot(dx, dy) || 1; x += dx / l * 3; y += dy / l * 3; [x, y] = clampShape(sh, x, y, 0.95);
       }
       return [x, y];
+    }
+    // Startformation (Jan, 02.01.2027): f.pl = Feld 0 … 14 im Raster, 5 Spalten von links nach rechts, 3 Reihen von vorn (beim Gegner) nach hinten. Ohne pl bleibt der Bogen
+    formation(L) {
+      if (this.arena.reihe || !L.some(f => f.pl != null)) return; // Sperre auf dem zugewachsenen Weg: feste Plätze
+      const da = new Set(L.map(f => f.pl)), frei = [12, 11, 13, 10, 14, 7, 6, 8, 5, 9, 2, 1, 3, 0, 4].filter(p => !da.has(p)), steht = [];
+      for (const f of L) { if (f.pl == null) f.pl = frei.shift() ?? 12; } // Helfer ohne eigenen Platz
+      for (const f of [...L].sort((a, b) => a.pl - b.pl)) { [f.x, f.y] = this.formPlatz(f.pl, steht); steht.push(f); }
+    }
+    formPlatz(pl, steht) {
+      const A = this.arena, sh = A.feet, c = pl % 5, r = Math.floor(pl / 5), u = (c - 2) / 2, [cx, cy] = shapeCenter(sh), ys = sh.e ? [sh.e[1] - sh.e[3], sh.e[1] + sh.e[3]] : [Math.min(...sh.p.map(q => q[1])), Math.max(...sh.p.map(q => q[1]))], xs = sh.e ? [sh.e[0] - sh.e[2], sh.e[0] + sh.e[2]] : [Math.min(...sh.p.map(q => q[0])), Math.max(...sh.p.map(q => q[0]))];
+      let x, y;
+      if (A.pit) { const p = A.pit; x = (p.x0 + p.x1) / 2 + u * 92; y = p.y1 - 76 + r * 24; } // Burghof: alle drei Reihen im Hof, der Wehrgang hat hinten keinen Platz
+      else if (A.start) { const s = A.start[1]; if (r === 2) { x = s.deck[0] + u * 46; y = s.deck[1]; } else { x = s.sand[0] + u * 104; y = s.sand[1] - (r ? 0 : 24); } } // Schiffswrack: hinten ist das Deck
+      else if (A.spots) { const S = [...A.spots[1]].sort((a, b) => a[0] - b[0]), q = S[Math.round(c / 4 * (S.length - 1))]; x = q[0]; y = q[1] + (r - 1) * 20; } // Ufer und Inseln: Spalten an den festen Startplätzen
+      else {
+        y = (A.levels ? ys[1] - 26 - (2 - r) * 22 : cy + (ys[1] - ys[0]) / 2 * (0.32 + r * 0.22)); let a = cx, b = cx; // so breit, wie die Fläche dort ist
+        while (a > xs[0] && AR.inShape(sh, a - 2, y)) a -= 2; while (b < xs[1] && AR.inShape(sh, b + 2, y)) b += 2; x = (a + b) / 2 + u * Math.min((b - a) / 2 - 12, 92);
+      }
+      // nächste freie Stelle: auf der Fläche und der gleichen Ebene, nicht in Hindernis, Gefahr oder auf einem anderen
+      const eb = A.maze || A.levels ? (q => q.w ? null : q.z)(AR.cellAt(A, ...(A.spots && !A.pit ? [...A.spots[1]].sort((a, b) => a[0] - b[0])[Math.round(c / 4 * (A.spots[1].length - 1))] : [x, y]))) : null;
+      const geht = (x, y) => AR.inShape(sh, x, y) && AR.inShape(sh, x - 6, y) && AR.inShape(sh, x + 6, y) && AR.inShape(sh, x, y + 5) && (eb == null || (q => !q.w && q.z === eb)(AR.cellAt(A, x, y))) && !steht.some(f => Math.hypot(f.x - x, (f.y - y) / 0.75) < 17) &&
+        !this.rocks.some(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7) && !this.haz.some(h => !h.in && Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1) && !(this.env && this.env.crumb.some(c => Math.hypot(x - c.x, (y - c.y) / 0.75) < c.r + 6));
+      for (let d = 0; d <= 80; d += 4) for (let i = 0, n = d ? 16 : 1; i < n; i++) { const w = i * Math.PI * 2 / n, X = x + Math.cos(w) * d, Y = y + Math.sin(w) * d; if (Y > cy + 4 && geht(X, Y)) return [X, Y]; }
+      return clampShape(sh, x, y, 0.92);
     }
     clampXY(x, y, m = 1) { return clampShape(this.arena.feet, x, y, m); }
     swims(f) { return !!this.arena.swim && AR.typ(f, 'water'); } // Inselroute: Wasser-Pokémon gehen am Rand nicht unter
