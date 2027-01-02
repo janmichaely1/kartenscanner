@@ -14,7 +14,7 @@ for (let n = 0; n <= 8; n++) { // Erfahrung: Team und Pokéball, einmal am Ende
   console.log('Runde ' + n + ': ' + T.EP[n] + ' EP, Level 60 → ' + r.team[1].level + ', Level 100 → ' + r.team[0].level);
 }
 { const r = lauf({ team: [M('a', 100, { animatic: true }), M('b', 100, { item: 'luckyegg' })] }); CL.tanzStart(r, R); const e = tanze(r, 3, id => id === 'c' ? 1.5 : 1); assert.deepEqual(e.up.map(u => u[1]), [100, 50, 75], 'Animatic doppelt, Skill zählt, Glücks-Ei nicht'); CL.endEvent(r); assert.equal(r.phase, 'fight'); }
-{ const n = {}, r = lauf({ event: null }); for (let i = 0; i < 40000; i++) { const k = CL.rollEvent(r, R).type; n[k] = (n[k] || 0) + 1; } const soll = CL.HOENN_PCT.tanz || 0; assert(Math.abs((n.tanz || 0) / 400 - soll) < 0.6, 'Anteil'); console.log('Anteil in Hoenn: ' + soll + ' %'); }
+{ const n = {}, z = CL.newRun('nuzlocke'); for (let i = 0; i < 40000; i++) { const k = CL.rollEvent({ ...z, region: 3, stage: 380, wins: 379, seen: {}, boosts: [] }, R).type; n[k] = (n[k] || 0) + 1; } const soll = CL.HOENN_PCT.tanz || 0; assert(Math.abs((n.tanz || 0) / 400 - soll) < 0.6, 'Anteil'); console.log('Anteil in Hoenn: ' + soll + ' %'); }
 console.log('ok    Regeln');
 if (process.argv.includes('--regeln')) process.exit(0);
 // Oberfläche (braucht Playwright und Kartendaten von TCGdex)
